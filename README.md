@@ -8,7 +8,7 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 
 | Part | Where | State |
 |---|---|---|
-| Hole 13, playable | `site/course/` | Any date, hour and weather, two or more players on one screen, bags of up to 15 discs from 908 molds |
+| Hole 13, playable | `site/course/` | Any date, hour and weather, two or more players on one screen, bags of up to 15 discs from 908 molds. Throw by clicks on four timed gauges or by flicking the mouse, with a map and markers for the basket and your disc |
 | Skip range | `site/range/` | Ground physics, side-by-side comparison, table of every disc on every surface, calibration |
 | The other 17 holes | `archive/` | Only an early draft and the hole data |
 
@@ -49,7 +49,8 @@ Change a value, then run `calibrate`, `proof` and `test`, in that order.
 ```
 site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
-                           chains, rules), course + osm (the hole and the map), weather, astro, discs, bag, audio
+                           chains, rules), clicks (the four gauges and their green zones), hud (markers, flight line, map),
+                           course + osm (the hole and the map), weather, astro, discs, bag, audio
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
 tools/                     local server, table and calibration commands, and the scripts that baked trees, light and textures

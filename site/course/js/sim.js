@@ -47,7 +47,7 @@ export class Throw {
     this.o = o; this.b = body(o.disc, o.grams); this.s = release(o); this.t = 0; this.t0 = o.time || 0;
     this.env = { rho: o.rho ?? 1.225, wind: o.wind && ((x, y, z, t, w) => o.wind(x, y, z, t + this.t0, w)), wobble: o.wobble || 0 };
     this.R = rng((o.seed ?? 1) * 104729 + 7); this.mode = 'air'; this.events = []; this.bounces = 0; this.apex = o.y;
-    this.start = [o.x, o.z]; this.lastIn = [o.x, o.z]; this.missedMando = null; this.holed = false; this.alpha = 0; this.throughChains = false;
+    this.start = [o.x, o.z]; this.lastIn = [o.x, o.z]; this.missedMando = null; this.holed = false; this.alpha = 0; this.throughChains = false; this.clear = 1; // clear: the chance that no leaf has caught it so far
     this.m = o.hole ? mandos.filter((m) => m.hole === o.hole.n) : []; this.spinAngle = 0; this.obTick = 0;
     this.by = o.hole ? ground(...o.hole.basket) : 0;
   }
@@ -89,7 +89,8 @@ export class Throw {
         const mid = (t.base + t.h) / 2, half = (t.h - t.base) / 2, q = (d / t.r) ** 2 + ((h - mid) / half) ** 2;
         if (q < 1) {
           const ds = Math.hypot(s[0] - px, s[1] - py, s[2] - pz), lam = t.kind === 'bush' ? 0.9 : (0.05 + 0.3 * (1 - q)) * (t.kind === 'oak' ? 1.15 : t.kind === 'birch' ? 0.75 : 1);
-          if (R() < 1 - Math.exp(-lam * ds)) {
+          const pass = Math.exp(-lam * ds); this.clear *= pass;
+          if (R() < 1 - pass) {
             const k = 0.42 + 0.5 * R(), v = this.speed; this.say('leaves', v);
             const a = (R() - 0.5) * 0.5, c = Math.cos(a), g = Math.sin(a), vx = s[3], vz = s[5];
             s[3] = (vx * c - vz * g) * k; s[5] = (vx * g + vz * c) * k; s[4] = s[4] * k + (R() - 0.6) * 1.2;

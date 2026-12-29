@@ -33,6 +33,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 </head>
 <body>
 <canvas id="view" aria-label="First-person view of hole 13"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
 <style>
 .txt{position:fixed;z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);transition:opacity .5s}
 #lie{left:20px;bottom:16px;font:600 20px/1.15 var(--num)}#lie b{font-size:30px;font-weight:700}
@@ -40,9 +41,18 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 #msg{left:50%;transform:translateX(-50%);top:16%;text-align:center;width:min(92vw,760px)}#msg h2{font-size:clamp(34px,6vw,60px)}#msg p{margin:6px 0 0;font-weight:600;font-size:18px}
 #dot{position:fixed;z-index:1;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 3px rgba(0,0,0,.7);pointer-events:none;transition:opacity .3s}
 #tch button{position:fixed;z-index:3;touch-action:none}#tch button:not(.go){background:rgba(15,24,19,.6)}#tThrow{right:18px;bottom:26px;width:104px;height:104px;border-radius:50%;line-height:1.15;padding:0}#tMenu{right:14px;top:14px}#tGo{right:14px;top:118px}#tDisc{right:14px;top:66px}#tTilt{position:fixed;z-index:3;right:20px;bottom:142px;width:150px}
+#hud{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#map{position:fixed;z-index:2;right:16px;top:16px;width:190px;height:250px;border-radius:8px;overflow:hidden;pointer-events:none;box-shadow:0 0 0 1px var(--line),0 2px 14px rgba(0,0,0,.35)}#map canvas{width:100%;height:100%;display:block}#map small{position:absolute;left:0;right:0;bottom:0;padding:1px 6px;background:rgba(8,14,10,.55);font-size:10px;line-height:1.4;text-align:center}
+#gauge{position:fixed;z-index:3;left:50%;bottom:20px;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:12px 18px 10px;border-radius:10px;background:var(--panel);pointer-events:none}
+#gSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}#gSteps div{color:var(--dim);font-size:13px;line-height:1.2}#gSteps b{display:block;height:24px;font:700 21px/24px var(--num);color:var(--dim)}#gSteps .on{color:var(--ink)}#gSteps .on b{color:var(--ink)}#gSteps .hit b{color:#8be04e}
+#gBar{position:relative;height:22px;margin:14px 0 12px;border-radius:4px;background:rgba(255,255,255,.16)}#gBar i{position:absolute;display:block}#gGood{top:-5px;bottom:-5px;border-radius:4px;background:#5fae2e;border:2px solid #c9f5a0}#gOver{top:0;bottom:0;right:0;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,#c93a1e 0 5px,#7d2110 5px 10px)}#gMark{top:-9px;bottom:-9px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px rgba(8,14,10,.8)}
+#gEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}#gEnds span:nth-child(odd){color:var(--ink);font-weight:600}
+.touch #map{right:auto;left:20px;top:106px;width:116px;height:154px}.touch button{-webkit-tap-highlight-color:transparent}.touch #gBack{display:none}.touch #gauge{bottom:148px}@media(orientation:landscape){.touch #map{width:98px;height:130px}.touch #gauge{left:16px;bottom:14px;transform:none;width:calc(100vw - 154px)}}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#17301f;z-index:9;padding:20px}#load h1{font-size:clamp(40px,9vw,76px)}#load p{margin:0;color:var(--dim)}#load div{height:6px;width:min(420px,80vw);background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin:auto}#load i{display:block;height:100%;width:0;background:var(--orange)}
 </style>
 <div class="txt" id="lie"></div><div class="txt" id="set"></div><div class="txt" id="msg" role="status" style="opacity:0"><h2></h2><p></p></div><div id="dot"></div>
+<div id="map" hidden><canvas></canvas><small>© OpenStreetMap</small></div>
+<div id="gauge" hidden><div id="gSteps"><div><span></span><b></b></div><div><span></span><b></b></div><div><span></span><b></b></div><div><span></span><b></b></div></div><div id="gBar"><i id="gGood"></i><i id="gOver"></i><i id="gMark"></i></div><div id="gEnds"><span id="gLo"></span><span id="gBack">Right click goes back one</span><span id="gHi"></span></div></div>
 <div id="tch" hidden><button id="tMenu">Menu</button><button id="tDisc">Disc</button><button id="tGo">To the disc</button><input type="range" id="tTilt" min="-45" max="45" value="0" aria-label="Release angle"><button id="tThrow" class="go">Pull, flick</button></div>
 <div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading hole 13</p></div>
 
@@ -58,7 +68,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 #start .foot{margin-top:22px;font-size:13px;color:var(--dim)}#start .foot a{color:var(--ink)}
 .pl{grid-template-columns:44px minmax(0,1fr) auto auto}
 #menu label.r{display:block;font-size:14px;color:var(--dim);margin-top:8px}#menu label.r output{float:right;color:var(--ink);font-weight:600}
-#menu .row2 input{display:block}.touch #set{bottom:auto;top:64px;left:20px;transform:none;font-size:17px;max-width:62vw;white-space:normal;text-align:left}.touch #lie{bottom:auto;top:18px}.touch #msg{top:24%}#bag [aria-pressed=true] small{color:#3c4a41}
+#menu .row2 input{display:block}.touch #set{bottom:auto;top:64px;left:20px;transform:none;font-size:17px;max-width:62vw;white-space:normal;text-align:left}.touch #lie{bottom:auto;top:18px}.touch #msg{top:34%}@media(orientation:landscape){.touch #msg{top:14%}}#bag [aria-pressed=true] small{color:#3c4a41}
 #menu details{margin-top:18px;font-size:14px;color:var(--dim)}#menu summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}#menu li{margin:4px 0}#menu ul{padding-left:18px;margin:0}
 #go{width:100%;min-height:54px;font-size:20px}
 </style>
@@ -72,10 +82,13 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
   <h2>Weather</h2><div class="seg" id="wx"></div><div class="seg" style="margin-top:6px"><button id="live" aria-pressed="false">Let it change while I play</button></div>
   <label class="r">Wind <output id="wo"></output><input type="range" id="wind" min="0" max="16" step="0.5"></label>
   <h2>Players</h2><div id="players"></div><button id="addp">Add player</button>
-  <h2>Throwing</h2><p class="sub" style="margin:0">Look where the throw should start. Hold the left button, pull the mouse back, then flick it forward. A straight flick flies straight; a faster one flies farther. The wheel tilts the disc; Shift and the wheel tips its nose.</p>
-  <label class="r">Flick sensitivity <output id="so"></output><input type="range" id="sens" min="0.5" max="2" step="0.05"></label>
+  <h2>Throwing</h2><div class="seg" id="how"></div>
+  <p class="sub" style="margin:8px 0 0" data-how="click">Look where the throw should start and click. Four gauges run one after another: direction, height, disc angle and power. Click to stop each one. The line shows where the throw would go, and the green stretch is where it ends closest to the basket. Past full power the disc comes out late, nose up and fluttering.</p>
+  <label class="r" data-how="click">Gauge speed <output id="po"></output><input type="range" id="pace" min="0.4" max="1.6" step="0.05"></label>
+  <p class="sub" style="margin:8px 0 0" data-how="flick">Look where the throw should start. Hold the left button, pull the mouse back, then flick it forward. A straight flick flies straight; a faster one flies farther. The wheel tilts the disc; Shift and the wheel tips its nose.</p>
+  <label class="r" data-how="flick">Flick sensitivity <output id="so"></output><input type="range" id="sens" min="0.5" max="2" step="0.05"></label>
   <h2>Graphics</h2><div class="seg" id="quality"></div><div class="seg" style="margin-top:6px"><button id="mute" aria-pressed="false">Mute</button><button id="fulls">Full screen</button></div>
-  <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>Hold Space for a throw without the mouse</li><li>C follows the disc in flight, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
+  <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With clicks, Space also stops a gauge, and the right button or Backspace goes back one</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C follows the disc in flight, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
   <details><summary>Positions to check</summary><ul><li>Basket 13: club map laid over OpenStreetMap, good to about 5 m</li><li>All three tees: placed at the official 37, 52 and 68 m; the club map draws them farther out</li><li>The fallen trunk near the red tee: drawn on the club map, size guessed</li><li>Single trees: the wood's outline is mapped, the stems inside it are not</li><li>Ground heights: guessed, no elevation data yet</li><li>Out of bounds along the gravel path by the white and yellow tees</li><li>Mat, frame, sign and plate details</li></ul></details>
   <details><summary>Sources</summary><p>Unofficial fan game. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Course map and lengths from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Sky after Hillaire 2020. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, bark from ambientCG. Brand and disc names belong to their owners.</p></details>
 </main>

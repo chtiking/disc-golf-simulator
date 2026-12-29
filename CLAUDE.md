@@ -8,7 +8,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 ## Agreed order
 
-1. One wooded hole, finished in every light and weather. **Built (hole 13). The owner has not reviewed it yet.**
+1. One wooded hole, finished in every light and weather. **Built (hole 13). The owner asked for a map, markers and a click throw after a first look; those are built and wait for a verdict on the feel.**
 2. Ground physics on a separate test range. **Built and calibrated to estimates. The owner has not approved the feel yet.**
 3. Move the ground physics into the course. **Not started. Do not touch the course until the owner says the range feels right.**
 4. One open hole, then a review.
@@ -17,6 +17,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 ## Next steps
 
 - Get the owner's verdict on hole 13 and on the range.
+- Tune the click throw to the owner's feel: sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
 - Replace the estimates in `TARGETS` (site/range/js/tune.js) when real throws are measured.
 - Step 3 means replacing the skip part of `site/course/js/sim.js` with `simulate()` from `site/range/js/skip.js`, feeding it the course's height, wetness, frost and surface at each point, and keeping trees, chains and rules in sim.js. The course has 908 molds, the range has 5: the missing cross-section values (parting line, edge radius, flat, bead) must be estimated from the certified dimensions and marked as estimates.
 - Both pages now draw on the owner's graphics card, but the frame rate has not been measured. Do that.
@@ -26,6 +27,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 - Every number in tune.js carries its basis: published, derived or estimated. Never present an estimate as a measurement.
 - After changing physics: `npm run calibrate`, `npm run proof`, `npm test`. Results must stay bit-identical for the same input, so skip.js uses only + - * / and sqrt while simulating (its own sin, cos, atan, exp). Do not add Math.sin, Math.pow or random numbers there.
 - shotshaper is GPL. It was used to compare results only. Do not copy from it.
+- The green zones and the flight line come out of the same `Throw` as the real throw. Never draw a line the physics did not fly, and keep showing where leaves are likely to catch it.
 - At most 16 textures per shader. Software renderers allow 32 and hide the mistake; `npm test` checks the count. The four ground materials are layers of one texture array for this reason.
 - The map credits to OpenStreetMap and Try Discs must stay visible.
 - The owner prefers critical, honest feedback over agreement, with reasons.
