@@ -1,14 +1,13 @@
-// Throwing by clicks: four gauges in a row, each stopped by a click. No page and no drawing in here, so the tests can play it.
-import { Throw, ruling, THROW } from './sim.js';
+// Throwing by clicks. You aim by looking: the first click takes direction and height from there. Then two gauges run, each stopped
+// by a click. No page and no drawing in here, so the tests can play it.
+import { Throw, ruling, remaining, THROW } from './sim.js';
 
-export const STEPS = ['dir', 'lift', 'hyzer', 'power'], STOPS = 33;
+export const STEPS = ['hyzer', 'power'], STOPS = 33;
 const deg = (v, a, b, zero) => (Math.round(v) ? `${Math.abs(Math.round(v))}° ${v > 0 ? a : b}` : zero);
 /** lo is the left end of the bar, hi the right end, time the seconds from one to the other. side: 1 when the disc fades left, -1 when it fades right. */
 export function gauges(type, side) {
   const putt = type === 'putt', a = putt ? 25 : 40;
   return {
-    dir: { name: 'Direction', ends: ['Left', 'Right'], lo: putt ? -8 : -15, hi: putt ? 8 : 15, time: 1.7, text: (v) => deg(v, 'right', 'left', 'Straight') },
-    lift: { name: 'Height', ends: ['Low', 'High'], lo: -2, hi: putt ? 30 : 24, time: 1.6, text: (v) => deg(v, 'up', 'down', 'Level') },
     // The left end tips the disc's left edge down, as you see it in your hand. That is hyzer or anhyzer depending on the throw.
     hyzer: { name: 'Disc angle', ends: side > 0 ? ['Hyzer', 'Anhyzer'] : ['Anhyzer', 'Hyzer'], lo: a * side, hi: -a * side, time: 1.7, text: (v) => deg(v, 'hyzer', 'anhyzer', 'Flat') },
     power: { name: 'Power', ends: ['Soft', 'Too hard'], lo: 0.15, hi: 1.1, time: 1.6, text: (v) => `${Math.round(v * 100)}%` },
@@ -23,7 +22,7 @@ export function preview(o, tee) {
   while (th.step()) { const hit = !touch && th.events.length, brush = !leaf && !touch && th.clear < 0.5; if (hit || brush || ++n % 5 === 0) path.push([th.s[0], th.s[1], th.s[2]]); if (hit) touch = path.length - 1; if (brush) leaf = path.length - 1; }
   path.push([th.s[0], th.s[1], th.s[2]]); const r = ruling(th, o.hole, tee), B = o.hole.basket;
   const left = th.holed ? 0 : Math.hypot(r.lie[0] - B[0], r.lie[1] - B[1]);
-  const from = Math.hypot(o.x - B[0], o.z - B[1]), cost = th.holed ? 0 : left + 3 + r.penalty * 20; // 3: another throw is needed, however short
+  const from = remaining(o.hole, tee, o.x, o.z), cost = th.holed ? 0 : remaining(o.hole, tee, ...r.lie) + 3 + r.penalty * 20; // 3: another throw is needed, however short
   return { path, touch: touch || path.length - 1, leaf, hit: th.events[0]?.type || '', holed: th.holed, left, cost: cost * th.clear + (0.6 * from + 3) * (1 - th.clear) }; // caught by leaves it drops somewhere on the way
 }
 /** The stretch of a gauge that ends closest to the basket, as two shares of the bar. cost: what each of the evenly spaced stops leaves to play. Each stop counts with its neighbours, so a gap you can hit beats a lucky one between two trunks. */
@@ -34,13 +33,22 @@ export function zone(cost, reach) {
   return [Math.max(0, (i - 1.5) / n), Math.min(1, (j + 1.5) / n)];
 }
 
+/** What shows before the first click: the line a throw would take from where you look, at the power that leaves the least to play. */
+export class Aim {
+  constructor(type, tee) { this.p = gauges(type, 1).power; this.tee = tee; this.power = 0.7; this.key = ''; this.cost = []; this.todo = 0; this.line = null; }
+  /** One frame. make and v as for Shot, key anything that changes when they do. One power is tried a frame, as if no tree stood in the way. */
+  move(make, v, key) {
+    if (key !== this.key) { this.key = key; this.todo = 36; } if (this.todo <= 0) return; const at = (k) => this.p.lo + (1 - this.p.lo) * k / 17, none = strain(0, 1);
+    this.todo--; this.cost.push(preview({ ...make({ ...v, power: at(this.cost.length) }, none), open: true }, this.tee).cost); if (this.cost.length === 18) { this.power = at(this.cost.indexOf(Math.min(...this.cost))); this.cost = []; }
+    this.line = preview(make({ ...v, power: this.power }, none), this.tee);
+  }
+}
+
 export class Shot {
-  /** make(values, slip) returns the Throw options for those gauge values and what overthrowing adds to them. */
-  constructor({ make, type, left, tee, reach, hyzer = 0, pace = 1 }) {
+  /** make(values, slip) returns the Throw options for those gauge values and what overthrowing adds to them. lift and power come from the aim. */
+  constructor({ make, type, left, tee, reach, lift, power, hyzer = 0, pace = 1 }) {
     this.make = make; this.tee = tee; this.reach = reach; this.pace = pace; this.side = THROW[type].spin * (left ? -1 : 1); this.g = gauges(type, this.side);
-    this.v = { dir: 0, lift: type === 'putt' ? 10 : 8, hyzer, power: 0.7 }; this.good = {}; this.i = 0;
-    // The first gauges need some power to show a line with: enough to reach the basket if no tree stood in the way.
-    const p = this.g.power, tries = Array.from({ length: 18 }, (_, k) => p.lo + (1 - p.lo) * k / 17), far = tries.map((power) => preview({ ...this.throwOf({ ...this.v, power }), open: true }, tee).cost); this.v.power = tries[far.indexOf(Math.min(...far))];
+    this.v = { lift, hyzer, power }; this.good = {}; this.i = 0;
     this.start();
   }
   get slip() { return strain(this.v.power, this.side); }
@@ -51,7 +59,7 @@ export class Shot {
   move(dt) {
     this.t += dt * this.pace / this.g[this.key].time; const x = this.t % 2; this.u = x < 1 ? x : 2 - x; this.v[this.key] = this.at(this.u); this.line = preview(this.throwOf(this.v), this.tee);
     // The zone is worked out a few throws a frame, so starting a gauge never stalls the picture.
-    for (let k = 0; k < 4 && !this.zone; k++) { this.cost.push(preview(this.throwOf({ ...this.v, [this.key]: this.at(this.cost.length / (STOPS - 1)) }), this.tee).cost); if (this.cost.length === STOPS) this.zone = zone(this.cost, this.reach); }
+    for (let k = 0; k < 3 && !this.zone; k++) { this.cost.push(preview(this.throwOf({ ...this.v, [this.key]: this.at(this.cost.length / (STOPS - 1)) }), this.tee).cost); if (this.cost.length === STOPS) this.zone = zone(this.cost, this.reach); }
   }
   get onZone() { return !!this.zone && this.u >= this.zone[0] && this.u <= this.zone[1]; }
   /** Stops the gauge at what was last on screen. True when that was the last one. */

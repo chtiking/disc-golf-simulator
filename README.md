@@ -8,20 +8,30 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 
 | Part | Where | State |
 |---|---|---|
-| Hole 13, playable | `site/course/` | Any date, hour and weather, two or more players on one screen, bags of up to 15 discs from 908 molds. Throw by clicks on four timed gauges or by flicking the mouse, with a map and markers for the basket and your disc |
+| The course, 18 holes | `site/course/` | Red, yellow and white tees, mandos, drop zones and out of bounds, a scorecard. Any date, hour and weather, one to six players on one screen, bags of up to 15 discs from 908 molds. Aim by looking and click, then stop two timed gauges, or flick the mouse. A map, and markers for the basket and your disc |
 | Skip range | `site/range/` | Ground physics, side-by-side comparison, table of every disc on every surface, calibration |
-| The other 17 holes | `archive/` | Only an early draft and the hole data |
+| First draft | `archive/` | An early three.js version, and the club map's data the holes are placed from |
 
-**The course does not use the new ground physics yet.** Hole 13 still has its older, simpler skip. The range comes first, and moves into the course once it feels right.
+**The course does not use the new ground physics yet.** It still has its older, simpler skip. The range comes first, and moves into the course once it feels right.
 
 ## Run it
 
 ```
 npm start            # http://localhost:8080
-npm test             # physics, calibration and site checks, a few minutes
+npm test             # physics, calibration, every hole and site checks, a few minutes
 ```
 
 Node 20 or newer. `npm install` is only needed for baking trees.
+
+## Move a tee, a basket or a tree
+
+Positions come from the club map in `archive/course18-data/mapdata.js`, fitted to OpenStreetMap by `tools/course/place-holes.mjs`. Trees are generated in `site/course/js/course.js`. After changing either:
+
+```
+npm run place        # writes site/course/js/holes.js and says how well the map fits
+npm run bake:light   # light for all holes, about a minute and a half. Add hole numbers after -- for some of them
+npm test             # fails if a line is blocked or out of bounds, or the light is older than the trees
+```
 
 ## Put it online
 
@@ -49,11 +59,12 @@ Change a value, then run `calibrate`, `proof` and `test`, in that order.
 ```
 site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
-                           chains, rules), clicks (the four gauges and their green zones), hud (markers, flight line, map),
-                           course + osm (the hole and the map), weather, astro, discs, bag, audio
+                           chains, rules), clicks (the aim line, the two gauges and their green zones), hud (markers, flight
+                           line, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
-tools/                     local server, table and calibration commands, and the scripts that baked trees, light and textures
+tools/                     local server, table and calibration commands, and the scripts that place the holes and bake trees,
+                           light and textures
 tests/                     run by `npm test` and on every push
 archive/                   the first 18-hole draft in three.js and its hole data
 ```
@@ -64,7 +75,7 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 - The frame rate has not been measured. If the course stutters, set Graphics to Medium or Light in its menu.
 - Ground heights in the park are guessed. Single tree positions are generated inside mapped wood outlines.
-- Basket 13 is placed to about 5 m. The course menu lists every position to check.
+- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. The course menu lists every position to check.
 - Only short grass is calibrated. Other surfaces are ordered sensibly around it.
 
 ## Licence

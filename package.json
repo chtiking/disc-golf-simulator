@@ -7,9 +7,10 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "node --test tests/physics.test.mjs tests/calibration.test.mjs tests/clicks.test.mjs tests/site.test.mjs",
+    "test": "node --test tests/physics.test.mjs tests/calibration.test.mjs tests/clicks.test.mjs tests/course.test.mjs tests/site.test.mjs",
     "calibrate": "node tools/range/calibrate.mjs",
     "proof": "node tools/range/proof.mjs",
+    "place": "node tools/course/place-holes.mjs",
     "bake:trees": "node tools/course/bake-trees.mjs",
     "bake:light": "node tools/course/bake-light.mjs"
   },

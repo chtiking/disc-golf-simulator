@@ -23,7 +23,7 @@ export class Program {
   use(set = {}) { this.ready(); if (bound !== this) { gl.useProgram(this.p); bound = this; } for (const k in set) this.set(k, set[k]); return this; }
   set(k, v) {
     if (this.tex[k] !== undefined) { gl.activeTexture(gl.TEXTURE0 + this.tex[k]); gl.bindTexture(v.target, v.t); return; } const q = this.u[k]; if (!q) return; const [l, t, n] = q;
-    if (t === gl.FLOAT) n > 1 ? gl.uniform1fv(l, v) : gl.uniform1f(l, v); else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v); else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (t === gl.FLOAT_MAT4) gl.uniformMatrix4fv(l, false, v); else if (t === gl.INT) gl.uniform1i(l, v);
+    if (t === gl.FLOAT) n > 1 ? gl.uniform1fv(l, v) : gl.uniform1f(l, v); else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v); else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (t === gl.FLOAT_MAT4) gl.uniformMatrix4fv(l, false, v); else if (t === gl.INT) gl.uniform1i(l, v); else if (t === gl.INT_VEC2) gl.uniform2iv(l, v);
   }
 }
 const FMT = () => ({ rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], r11: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], r16f: [gl.R16F, gl.RED, gl.HALF_FLOAT], r32f: [gl.R32F, gl.RED, gl.FLOAT], depth: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT] });
@@ -46,6 +46,8 @@ export const FULL_VS = 'out vec2 vUV; void main(){ vUV = vec2((gl_VertexID << 1)
 export const buffer = (d, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return b; };
 /** attrs: [location, buffer, size, type, normalized, stride, offset, divisor] */
 export function vao(attrs, index) { const v = gl.createVertexArray(); gl.bindVertexArray(v); for (const [l, b, n, t, z, s, o, d] of attrs) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, !!z, s || 0, o || 0); if (d) gl.vertexAttribDivisor(l, d); } let n = 0, it = 0; if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); n = index.length; it = index.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; } gl.bindVertexArray(null); return { v, n, it }; }
+/** Deletes a mesh made by vao, with its buffers. */
+export function drop(m) { if (!m) return; gl.bindVertexArray(m.v); const b = [gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), ...[0, 1, 2, 3, 4, 5].map((i) => gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING))]; gl.bindVertexArray(null); gl.deleteVertexArray(m.v); new Set(b).forEach((q) => q && gl.deleteBuffer(q)); }
 export async function image(url, o) { const b = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: o.flip ? 'flipY' : 'none' }); const t = texture(b.width, b.height, o.linear ? 'rgba8' : 'srgb8', { img: b, mips: true, repeat: true, aniso: 8, ...o, flip: false }); b.close(); return t; }
 /** Unpacks the files written by tools/pack.mjs. */
 export async function unpack(url) {

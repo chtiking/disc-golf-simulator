@@ -10,6 +10,7 @@ export async function loadDiscs(url) {
   byId = new Map(discs.map((d) => [d.id, d])); return discs;
 }
 export const BAGS = {
+  MVP: ['MVP|Octane', 'MVP|Wave', 'MVP|Photon', 'MVP|Tesla', 'MVP|Volt', 'MVP|Terra', 'MVP|Servo', 'MVP|Relay', 'MVP|Reactor', 'MVP|Matrix', 'MVP|Uplink', 'MVP|Deflector', 'MVP|Entropy', 'MVP|Atom', 'MVP|Ion'],
   'All-round': ['Innova|Destroyer', 'Innova|Wraith', 'Discraft|Force', 'Innova|Firebird', 'Discraft|Undertaker', 'Innova|TeeBird', 'Kastaplast|Falk', 'Latitude 64|River', 'Axiom|Hex', 'Discraft|Buzzz', 'Innova|Roc3', 'Discraft|Zone', 'Kastaplast|Berg', 'Kastaplast|Reko', 'Innova|Aviar'],
   Beginner: ['Latitude 64|Diamond', 'Innova|Leopard', 'Dynamic Discs|Maverick', 'Latitude 64|River', 'Innova|Leopard3', 'Discraft|Buzzz SS', 'Discraft|Buzzz', 'Axiom|Hex', 'Westside|Harp', 'Dynamic Discs|Judge', 'Latitude 64|Pure', 'Innova|Aviar'],
   'Windy day': ['Innova|Destroyer', 'Westside|King', 'Discraft|Nuke OS', 'Discraft|Force', 'Dynamic Discs|Enforcer', 'Innova|Firebird', 'Discmania|PD', 'Latitude 64|Explorer', 'Kastaplast|Kaxe', 'Innova|Roc3', 'Dynamic Discs|Justice', 'Westside|Harp', 'Discraft|Zone', 'Kastaplast|Berg', 'Innova|AviarX3'],
@@ -17,7 +18,7 @@ export const BAGS = {
 };
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const entry = (id) => ({ id, g: Math.min(byId.get(id).maxg, byId.get(id).speed < 5 ? 174 : 173), color: COLORS[hash(id) % COLORS.length] });
-export const presetBag = (n) => BAGS[n].filter((id) => byId.has(id)).slice(0, 15).map(entry);
+export const presetBag = (n = 'MVP') => BAGS[n].filter((id) => byId.has(id)).slice(0, 15).map(entry);
 const memo = new Map();
 /** Flat backhand on open ground at a player's arm speed: used for the chart and to pick a disc. */
 export function chart(d, arm, g) { const k = [d.id, arm.toFixed(1), g].join(); let r = memo.get(k); if (!r) { if (memo.size > 3000) memo.clear(); r = fly(d, { speed: arm * (0.9 + 0.1 * Math.min(1, d.speed / 9)), grams: g, dt: 1 / 60 }); memo.set(k, r); } return r; }
