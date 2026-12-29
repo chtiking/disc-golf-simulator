@@ -1,0 +1,20 @@
+// The click throw, played without a page: the gauges sweep, the green stretch is good advice, and the line on screen is the throw you get.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import * as C from '../site/course/js/course.js'; import { params, makeWind, THROW } from '../site/course/js/sim.js'; import { loadDiscs, byId } from '../site/course/js/discs.js'; import { Shot, STEPS, gauges, strain, preview, zone } from '../site/course/js/clicks.js';
+globalThis.fetch = async () => ({ text: async () => readFileSync(new URL('../site/course/data/discs.csv', import.meta.url), 'utf8') }); await loadDiscs();
+const hole = C.hole, B = hole.basket, RAD = Math.PI / 180;
+function shot(from, id, type = 'back', left = false) {
+  const aim = Math.atan2(B[1] - from[1], B[0] - from[0]), wind = makeWind(3, 1, 0);
+  return new Shot({ type, left, tee: 'white', reach: Math.hypot(from[0] - B[0], from[1] - B[1]), make: (v, e) => ({ ...params({ arm: 26, left }, { type, disc: { disc: byId.get(id), g: 174 }, yaw: aim + (v.dir + e.late) * RAD, hyzer: v.hyzer, launch: v.lift, nose: e.nose, power: v.power }, from), hole, wind, wobble: e.wobble }) });
+}
+/** Stops every gauge where pick(zone) says, as shares of the bar, and returns the metres left. */
+function play(s, pick) { for (;;) { while (!s.zone) s.move(1 / 60); const u = pick(s.zone); for (let i = 0; Math.abs(s.u - u) > 0.012 && i < 900; i++) s.move(1 / 60); if (s.click()) return s.line.left; } }
+
+test('the marker sweeps the whole bar and comes back', () => { const s = shot(hole.tee.red, 'Discraft|Buzzz'); let lo = 1, hi = 0; for (let i = 0; i < 260; i++) { s.move(1 / 60); lo = Math.min(lo, s.u); hi = Math.max(hi, s.u); } assert.ok(lo < 0.02 && hi > 0.98); assert.equal(s.key, 'dir'); });
+test('four clicks throw, and going back undoes one gauge at a time', () => { const s = shot(hole.tee.red, 'Discraft|Buzzz'); s.click(); s.click(); assert.equal(s.key, 'hyzer'); assert.ok(s.back()); assert.equal(s.key, 'lift'); assert.ok(s.back()); assert.equal(s.back(), false); assert.deepEqual(STEPS.map(() => s.click()), [false, false, false, true]); });
+test('green zones lead to the basket and careless clicks do not', () => { const good = [], bad = []; for (const t of ['red', 'yellow', 'white']) { good.push(play(shot(hole.tee[t], 'Discraft|Buzzz'), ([a, b]) => (a + b) / 2)); bad.push(play(shot(hole.tee[t], 'Discraft|Buzzz'), ([a, b]) => ((a + b) / 2 > 0.5 ? 0.06 : 0.94))); } assert.ok(good.every((m) => m < 10), `left ${good}`); assert.ok(Math.min(...bad) > Math.max(...good), `careless left ${bad}`); });
+test('a putt from 8 m goes in when every gauge is stopped in the green', () => { assert.equal(play(shot([B[0] + 0.4037 * 8, B[1] + 0.9149 * 8], 'Innova|Aviar', 'putt'), ([a, b]) => (a + b) / 2), 0); });
+test('a zone is the widest good stretch, not a lucky point', () => { const cost = Array(33).fill(40); cost[4] = 0; for (let i = 18; i < 25; i++) cost[i] = 5; const [a, b] = zone(cost, 50); assert.ok(a > 0.5 && b < 0.8 && b - a > 0.1, `${a} ${b}`); });
+test('the hyzer end of the bar tips the disc the way it fades', () => { for (const [type, left] of [['back', false], ['back', true], ['fore', false], ['fore', true]]) { const side = THROW[type].spin * (left ? -1 : 1), g = gauges(type, side).hyzer; assert.equal(g.ends[g.lo > 0 ? 0 : 1], 'Hyzer'); assert.equal(g.lo > 0, side > 0); assert.match(g.text(g.lo), g.lo > 0 ? / hyzer/ : / anhyzer/); } });
+test('nothing is lost up to full power, and overthrowing always costs', () => { assert.deepEqual(strain(1, 1), { nose: 0, wobble: 0, late: 0 }); const a = strain(1.1, 1), b = strain(1.1, -1); assert.ok(a.nose > 0 && a.wobble > 0 && a.late > 0); assert.equal(b.late, -a.late); });
+test('the same gauge values always draw the same line', () => { const s = shot(hole.tee.white, 'Discraft|Buzzz'), a = preview(s.throwOf(s.v), 'white'), b = preview(s.throwOf(s.v), 'white'); assert.deepEqual(a, b); assert.ok(a.touch > 0 && a.touch < a.path.length); });
