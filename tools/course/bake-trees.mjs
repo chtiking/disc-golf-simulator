@@ -30,7 +30,7 @@ V.forEach((v, k) => {
         const x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i); let nx = a.normal.getX(i), ny = a.normal.getY(i), nz = a.normal.getZ(i), ao = 1; const id = leaf ? h2((i >> 2) * 1.37 + k * 13 + l) : 0;
         if (leaf) { const cy = B + (H - B) * 0.45; let ox = x / R, oy = (y - cy) / (H - cy), oz = z / R; const d = Math.hypot(ox, oy, oz); ao = 0.3 + 0.7 * st(0.2, 1, d); const s = (nx * ox + ny * oy + nz * oz) < 0 ? -1 : 1, e = 1 / (d || 1); nx = nx * s * 0.6 + ox * e * 0.55; ny = ny * s * 0.6 + oy * e * 0.55 + 0.1; nz = nz * s * 0.6 + oz * e * 0.55; }
         const e = 1 / (Math.abs(nx) + Math.abs(ny) + Math.abs(nz) || 1); nx *= e; ny *= e; nz *= e; let u = nx, w = nz; if (ny < 0) { u = (1 - Math.abs(nz)) * Math.sign(nx || 1); w = (1 - Math.abs(nx)) * Math.sign(nz || 1); }
-        pos.set([Math.round(x / M * 32767), Math.round(y / M * 32767), Math.round(z / M * 32767), 0], i * 4); aux.set([Math.round((u * 0.5 + 0.5) * 255), Math.round((w * 0.5 + 0.5) * 255), Math.round(ao * 255), Math.round(id * 255)], i * 4);
+        pos.set([...[x, y, z].map((v) => Math.max(-32767, Math.min(32767, Math.round(v / M * 32767)))), 0], i * 4); aux.set([Math.round((u * 0.5 + 0.5) * 255), Math.round((w * 0.5 + 0.5) * 255), Math.round(ao * 255), Math.round(id * 255)], i * 4);
         u16[i * 2] = Math.round((a.uv.getX(i) / uvM * 0.5 + 0.5) * 65535); u16[i * 2 + 1] = Math.round((a.uv.getY(i) / uvM * 0.5 + 0.5) * 65535);
       }
       const key = `${k}_${l}_${part[0]}`; arrays[key + 'p'] = pos; arrays[key + 'a'] = aux; arrays[key + 't'] = u16; arrays[key + 'i'] = n > 65535 ? Uint32Array.from(ix) : Uint16Array.from(ix); L[part] = { key, n: ix.length, uvM };

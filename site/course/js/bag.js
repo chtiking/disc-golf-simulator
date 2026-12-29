@@ -9,7 +9,7 @@ export function initBag() {
   $('#list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.more) { shown += 80; return list(); } sel = b.dataset.id; if (b.classList.contains('add')) { const i = P.bag.findIndex((x) => x.id === sel); if (i >= 0) P.bag.splice(i, 1); else if (P.bag.length < 15) P.bag.push(entry(sel)); } else if (innerWidth <= 900) tab(2); draw(); });
   $('#slots').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, x = P.bag[i]; if (b.classList.contains('rm')) P.bag.splice(i, 1); else if (b.classList.contains('dd')) x.color = COLORS[(COLORS.indexOf(x.color) + 1) % COLORS.length]; else sel = x.id; draw(); });
   $('#dw').addEventListener('input', (e) => { const x = P.bag.find((q) => q.id === sel); if (x) x.g = +e.target.value; detail(); }); $('#tabs').addEventListener('click', (e) => { const i = [...$('#tabs').children].indexOf(e.target); if (i >= 0) tab(i); });
-  $('#bagX').addEventListener('click', () => $('#bag').close()); $('#bag').addEventListener('close', () => { if (!P.bag.length) P.bag = presetBag('All-round'); done?.(); });
+  $('#bagX').addEventListener('click', () => $('#bag').close()); $('#bag').addEventListener('close', () => { if (!P.bag.length) P.bag = presetBag(); done?.(); });
 }
 const tab = (i) => { $('#bag').dataset.tab = i; [...$('#tabs').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (i === 2) detail(); };
 export function openBag(p, cb) { P = p; done = cb; sel = p.bag[0]?.id || discs[0].id; $('#bagT').textContent = `${p.name}'s bag`; $('#bag').showModal(); tab(1); draw(); }

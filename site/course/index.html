@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Valbyparken disc golf</title>
-<meta name="claude:search" content="A first-person, photorealistic disc golf game set on hole 13 of the Valbyparken course in Copenhagen, on a custom WebGL engine with HDR and live global illumination. The player walks the wooded hole, flicks the mouse to throw, and picks the date, time and weather. One to six players share a screen and build bags of up to 15 real disc molds. Also: frisbee golf simulator, sports simulation, walking simulator.">
+<meta name="claude:search" content="A first-person, photorealistic disc golf game of the 18-hole Valbyparken course in Copenhagen, on a custom WebGL engine with HDR and live global illumination. The player walks the park, aims by looking, stops two gauges to throw, and picks the hole, date, time and weather. One to six players share a screen and build bags of up to 15 real disc molds. Also: frisbee golf simulator, sports simulation, walking simulator.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -32,7 +32,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 </style>
 </head>
 <body>
-<canvas id="view" aria-label="First-person view of hole 13"></canvas>
+<canvas id="view" aria-label="First-person view of the course"></canvas>
 <canvas id="hud" aria-hidden="true"></canvas>
 <style>
 .txt{position:fixed;z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);transition:opacity .5s}
@@ -44,7 +44,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 #hud{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #map{position:fixed;z-index:2;right:16px;top:16px;width:190px;height:250px;border-radius:8px;overflow:hidden;pointer-events:none;box-shadow:0 0 0 1px var(--line),0 2px 14px rgba(0,0,0,.35)}#map canvas{width:100%;height:100%;display:block}#map small{position:absolute;left:0;right:0;bottom:0;padding:1px 6px;background:rgba(8,14,10,.55);font-size:10px;line-height:1.4;text-align:center}
 #gauge{position:fixed;z-index:3;left:50%;bottom:20px;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:12px 18px 10px;border-radius:10px;background:var(--panel);pointer-events:none}
-#gSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}#gSteps div{color:var(--dim);font-size:13px;line-height:1.2}#gSteps b{display:block;height:24px;font:700 21px/24px var(--num);color:var(--dim)}#gSteps .on{color:var(--ink)}#gSteps .on b{color:var(--ink)}#gSteps .hit b{color:#8be04e}
+#gSteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center}#gSteps div{color:var(--dim);font-size:13px;line-height:1.2}#gSteps b{display:block;height:24px;font:700 21px/24px var(--num);color:var(--dim)}#gSteps .on{color:var(--ink)}#gSteps .on b{color:var(--ink)}#gSteps .hit b{color:#8be04e}
 #gBar{position:relative;height:22px;margin:14px 0 12px;border-radius:4px;background:rgba(255,255,255,.16)}#gBar i{position:absolute;display:block}#gGood{top:-5px;bottom:-5px;border-radius:4px;background:#5fae2e;border:2px solid #c9f5a0}#gOver{top:0;bottom:0;right:0;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,#c93a1e 0 5px,#7d2110 5px 10px)}#gMark{top:-9px;bottom:-9px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px rgba(8,14,10,.8)}
 #gEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}#gEnds span:nth-child(odd){color:var(--ink);font-weight:600}
 .touch #map{right:auto;left:20px;top:106px;width:116px;height:154px}.touch button{-webkit-tap-highlight-color:transparent}.touch #gBack{display:none}.touch #gauge{bottom:148px}@media(orientation:landscape){.touch #map{width:98px;height:130px}.touch #gauge{left:16px;bottom:14px;transform:none;width:calc(100vw - 154px)}}
@@ -52,14 +52,14 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 </style>
 <div class="txt" id="lie"></div><div class="txt" id="set"></div><div class="txt" id="msg" role="status" style="opacity:0"><h2></h2><p></p></div><div id="dot"></div>
 <div id="map" hidden><canvas></canvas><small>© OpenStreetMap</small></div>
-<div id="gauge" hidden><div id="gSteps"><div><span></span><b></b></div><div><span></span><b></b></div><div><span></span><b></b></div><div><span></span><b></b></div></div><div id="gBar"><i id="gGood"></i><i id="gOver"></i><i id="gMark"></i></div><div id="gEnds"><span id="gLo"></span><span id="gBack">Right click goes back one</span><span id="gHi"></span></div></div>
+<div id="gauge" hidden><div id="gSteps"><div><span></span><b></b></div><div><span></span><b></b></div></div><div id="gBar"><i id="gGood"></i><i id="gOver"></i><i id="gMark"></i></div><div id="gEnds"><span id="gLo"></span><span id="gBack">Right click goes back one</span><span id="gHi"></span></div></div>
 <div id="tch" hidden><button id="tMenu">Menu</button><button id="tDisc">Disc</button><button id="tGo">To the disc</button><input type="range" id="tTilt" min="-45" max="45" value="0" aria-label="Release angle"><button id="tThrow" class="go">Pull, flick</button></div>
-<div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading hole 13</p></div>
+<div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading the course</p></div>
 
 <style>
 #menu{position:fixed;inset:0 auto 0 0;z-index:5;width:min(500px,100%);background:linear-gradient(90deg,rgba(13,22,16,.95),rgba(13,22,16,.80));padding:24px 26px 36px}
 #menu h1{font-size:clamp(40px,6vw,58px)}#menu .sub{margin:6px 0 16px;color:var(--dim)}#menu h2{font-size:23px;margin:22px 0 8px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;padding:0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}#holes{display:grid;grid-template-columns:repeat(9,1fr)}#holes button{padding:0}#holes .old:not([aria-pressed=true]){color:#8be04e}.seg button{flex:1 1 auto;padding:0 12px}
 .pl{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
 .pl .sw{padding:0;border:0;width:44px;border-radius:50%;min-height:44px;box-shadow:inset 0 0 0 7px rgba(13,22,16,.9)}
 .pl .more{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;color:var(--dim);font-size:14px}
@@ -73,8 +73,9 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 #go{width:100%;min-height:54px;font-size:20px}
 </style>
 <main id="menu" class="scroll" hidden>
-  <h1>Hole 13</h1><p class="sub">Valbyparken's tightest wooded hole, the first of eighteen. Real positions, real sun, any weather.</p>
+  <h1>Valbyparken</h1><p class="sub">Eighteen holes in Copenhagen. Mapped positions, real sun, any weather.</p>
   <button id="go" class="go">Play</button>
+  <h2>Hole</h2><div class="seg" id="holes"></div><p class="sub" id="par" style="margin:8px 0 0"></p>
   <h2>Tee</h2><div class="seg" id="tee"></div>
   <h2>Moment</h2><div class="seg" id="moment"></div>
   <div class="row2" style="margin-top:8px"><label>Date<input type="date" id="date"></label><label>Time runs<select id="speed"><option value="1">As it happens</option><option value="60">A minute each second</option><option value="600">Ten minutes each second</option></select></label></div>
@@ -83,19 +84,19 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
   <label class="r">Wind <output id="wo"></output><input type="range" id="wind" min="0" max="16" step="0.5"></label>
   <h2>Players</h2><div id="players"></div><button id="addp">Add player</button>
   <h2>Throwing</h2><div class="seg" id="how"></div>
-  <p class="sub" style="margin:8px 0 0" data-how="click">Look where the throw should start and click. Four gauges run one after another: direction, height, disc angle and power. Click to stop each one. The line shows where the throw would go, and the green stretch is where it ends closest to the basket. Past full power the disc comes out late, nose up and fluttering.</p>
+  <p class="sub" style="margin:8px 0 0" data-how="click">Look where the throw should go: the line shows its direction and height. Click to fix both. Then two gauges run, disc angle and power, and a click stops each. The line shows where the throw would go, and the green stretch is where it ends closest to the basket. Past full power the disc comes out late, nose up and fluttering.</p>
   <label class="r" data-how="click">Gauge speed <output id="po"></output><input type="range" id="pace" min="0.4" max="1.6" step="0.05"></label>
   <p class="sub" style="margin:8px 0 0" data-how="flick">Look where the throw should start. Hold the left button, pull the mouse back, then flick it forward. A straight flick flies straight; a faster one flies farther. The wheel tilts the disc; Shift and the wheel tips its nose.</p>
   <label class="r" data-how="flick">Flick sensitivity <output id="so"></output><input type="range" id="sens" min="0.5" max="2" step="0.05"></label>
   <h2>Graphics</h2><div class="seg" id="quality"></div><div class="seg" style="margin-top:6px"><button id="mute" aria-pressed="false">Mute</button><button id="fulls">Full screen</button></div>
-  <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With clicks, Space also stops a gauge, and the right button or Backspace goes back one</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C follows the disc in flight, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
-  <details><summary>Positions to check</summary><ul><li>Basket 13: club map laid over OpenStreetMap, good to about 5 m</li><li>All three tees: placed at the official 37, 52 and 68 m; the club map draws them farther out</li><li>The fallen trunk near the red tee: drawn on the club map, size guessed</li><li>Single trees: the wood's outline is mapped, the stems inside it are not</li><li>Ground heights: guessed, no elevation data yet</li><li>Out of bounds along the gravel path by the white and yellow tees</li><li>Mat, frame, sign and plate details</li></ul></details>
+  <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee, and on to the next hole</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With clicks, Space also stops a gauge, and the right button or Backspace goes back one</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C follows the disc in flight, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
+  <details><summary>Positions to check</summary><ul><li>Surveyed in OpenStreetMap, so exact: baskets 1, 4, 5, 14, 16 and 17, and eleven of the 54 tees</li><li>All other baskets and tees: the club map laid over mapped paths, good to about 6 m, in the worst case 14 m. Tees are moved along their line to the official length</li><li>Holes 3, 5, 7, 10, 15, 16 and 18: the surveyed points give up to 16 m more or less than the official length</li><li>Hole 13: basket good to about 5 m, tees at the official 37, 52 and 68 m</li><li>Mandos and drop zones: from the club map. Two mandos, on holes 6 and 8, stood on or close to the line and were moved aside by 1 and 7 m</li><li>Out of bounds: the club map's dotted lines, laid on the mapped paths</li><li>The lake on hole 17: drawn on the club map, missing in OpenStreetMap</li><li>Single trees on the lawns: from the club map, moved aside where they would stand in a fairway. Trees inside the woods are generated, and so are the widths of the lanes</li><li>Ground heights: guessed, no elevation data yet</li><li>The fallen trunk on hole 13, and the look of mats, signs and plates</li></ul></details>
   <details><summary>Sources</summary><p>Unofficial fan game. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Course map and lengths from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Sky after Hillaire 2020. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, bark from ambientCG. Brand and disc names belong to their owners.</p></details>
 </main>
 <style>
-#card table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#card td,#card th{padding:9px 10px;text-align:center;border-bottom:1px solid var(--line)}#card th{color:var(--dim);font-weight:500}#card td:first-child,#card th:first-child{text-align:left;padding-left:18px;font-weight:600}
+#card table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#card td,#card th{padding:9px 6px;text-align:center;border-bottom:1px solid var(--line)}#card th{color:var(--dim);font-weight:500}#card td:first-child,#card th:first-child{text-align:left;padding-left:18px;font-weight:600}
 </style>
-<dialog id="card" aria-label="Scorecard" style="width:min(640px,calc(100vw - 20px))"><div class="dh"><h2>Scorecard</h2><button id="cClose" class="go">Close</button></div><div class="scroll" id="tbl" style="max-height:60dvh"></div></dialog>
+<dialog id="card" aria-label="Scorecard" style="width:min(860px,calc(100vw - 20px))"><div class="dh"><h2>Scorecard</h2><button id="cClose" class="go">Close</button></div><div class="scroll" id="tbl" style="max-height:60dvh"></div></dialog>
 <style>
 #bag{height:calc(100dvh - 20px)}#bag[open]{display:flex;flex-direction:column}
 #bag .in{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 300px;min-height:0}#bag .in>div{padding:14px 16px;min-height:0;display:flex;flex-direction:column;gap:10px}#bag .in>div+div{border-left:1px solid var(--line)}

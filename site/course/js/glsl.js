@@ -59,9 +59,9 @@ float sunVis(vec3 P, vec3 N, vec2 fc){
 struct SH { vec4 r, g, b; };
 SH skySH(){ return SH(texelFetch(uSkySH, ivec2(0,0), 0), texelFetch(uSkySH, ivec2(1,0), 0), texelFetch(uSkySH, ivec2(2,0), 0)); }
 const float LV[6] = float[6](.35, 1.6, 3.6, 6.5, 10.5, 16.);
-/** Bounced and sky light arriving at a point, from the relit probes; plain sky beyond the baked area. */
+/** Bounced and sky light arriving at a point, from the relit probes. Beyond the baked area the outermost probes fade into plain sky, dimmed to what they see of it. */
 SH probe(vec3 P, vec3 N, float gy){
-  vec2 g = (P.xz + N.xz * .35 - uPG.xy) / uPG.z; vec2 n = vec2(uPG.w, uPG2.x); vec2 e = min(g, n - 1. - g); float in_ = smoothstep(-.5, 2., min(e.x, e.y)); SH s = skySH(); float o = uPG2.z; s.r *= o; s.g *= o; s.b *= o; if (in_ <= 0.) return s;
+  vec2 g = (P.xz + N.xz * .35 - uPG.xy) / uPG.z; vec2 n = vec2(uPG.w, uPG2.x); vec2 e = min(g, n - 1. - g); float in_ = smoothstep(-12., 1., min(e.x, e.y)); SH s = skySH(); float o = uPG2.z; s.r *= o; s.g *= o; s.b *= o; if (in_ <= 0.) return s;
   g = clamp(g, vec2(0.), n - 1.); float h = P.y - gy + N.y * .2; int l = h < LV[1] ? 0 : h < LV[2] ? 1 : h < LV[3] ? 2 : h < LV[4] ? 3 : 4; float f = clamp((h - LV[l]) / (LV[l+1] - LV[l]), 0., 1.);
   vec2 sz = vec2((uPG.w + 2.) * 6., uPG2.x), a = (vec2(float(l) * (uPG.w + 2.) + 1.5, .5) + g) / sz, b = a + vec2((uPG.w + 2.) / sz.x, 0.);
   SH q = SH(mix(textureLod(uSHr, a, 0.), textureLod(uSHr, b, 0.), f), mix(textureLod(uSHg, a, 0.), textureLod(uSHg, b, 0.), f), mix(textureLod(uSHb, a, 0.), textureLod(uSHb, b, 0.), f));
