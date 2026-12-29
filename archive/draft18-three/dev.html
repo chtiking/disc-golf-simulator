@@ -1,0 +1,6 @@
+<!DOCTYPE html><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><style>body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import * as THREE from 'three';import {buildWorld,discMesh} from './js/world.js';import * as C from './js/course.js';window.C=C;window.THREE=THREE;window.discMesh=discMesh;
+const t0=performance.now();const w=await buildWorld(document.getElementById('c'),{quality:'high'},(p,s)=>console.log(p.toFixed(2),s,(performance.now()-t0|0)));window.w=w;
+w.renderer.setSize(innerWidth,innerHeight,false);w.camera.aspect=innerWidth/innerHeight;w.camera.updateProjectionMatrix();await w.setLight('midday',.4);console.log('lit',performance.now()-t0|0);window.ready=1;
+window.view=(x,y,z,tx,ty,tz,t=3)=>{w.camera.position.set(x,C.ground(x,z)+y,z);w.camera.lookAt(tx,C.ground(tx,tz)+ty,tz);w.frame(t,new THREE.Vector2(3,1));w.frame(t,new THREE.Vector2(3,1));return w.renderer.info.render.triangles+' tris '+w.renderer.info.render.calls+' calls'};
+</script>

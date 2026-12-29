@@ -1,0 +1,12 @@
+<!DOCTYPE html><style>body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type=module>
+import {makeRenderer} from './js/render.js';import {Weather} from './js/weather.js';import * as C from './js/course.js';import {localToUTC} from './js/astro.js';import * as M from './js/mathx.js';
+window.C=C;const t0=performance.now();
+try{const q=new URLSearchParams(location.search).get('q')||'high';const R=await makeRenderer(document.getElementById('c'),q,(p,s)=>{});window.R=R;R.warm();console.log('built',performance.now()-t0|0);
+let clock=20;
+window.look=(o)=>{const W=new Weather(localToUTC(...o.date),o.wx);W.set(o.wx,true);W.settle();if(o.wet!=null)W.wet=o.wet;if(o.puddle!=null)W.puddle=o.puddle;if(o.snow!=null)W.snowD=o.snow;const s=W.frame(R.sky.sunlight,clock);
+ const p=[o.p[0],C.ground(o.p[0],o.p[2])+o.p[1],o.p[2]],a=[o.at[0],C.ground(o.at[0],o.at[2])+o.at[1],o.at[2]];const f=M.norm(M.sub(a,p)),r=M.norm(M.cross(f,[0,1,0])),u=M.cross(r,f);
+ Object.assign(s,{cam:p,fwd:f,right:r,up:u,fov:(o.fov||62)*Math.PI/180,items:o.items||[],lamps:o.lamps||[],hit:[0,0,0,-99],dt:1/60,instant:true});
+ for(let i=0;i<(o.n||3);i++){s.t=clock+=1/30;R.render(s);s.instant=i<1}
+ const e=document.createElement('canvas').getContext('webgl2');return {pre:s.pre.toExponential(2),sun:s.sunAlt.toFixed(1)+'/'+s.sunAz.toFixed(0),moon:s.moonAlt.toFixed(0)+' '+s.moonLit.toFixed(2),leaf:s.leafOn.toFixed(2),temp:s.temp.toFixed(1),keyC:s.keyC.map(v=>v.toFixed(3)).join()}};
+window.look2=o=>{const W=window.WW||(window.WW=new Weather(localToUTC(...o.date),o.wx));W.set(o.wx,true);const s=W.frame(R.sky.sunlight,clock+=1/60);const p=[o.p[0],C.ground(o.p[0],o.p[2])+o.p[1],o.p[2]],a=[o.at[0],C.ground(o.at[0],o.at[2])+o.at[1],o.at[2]];const f=M.norm(M.sub(a,p)),r=M.norm(M.cross(f,[0,1,0]));Object.assign(s,{cam:p,fwd:f,right:r,up:M.cross(r,f),fov:1.1,items:[],lamps:[],hit:[0,0,0,-99],dt:1/60,instant:false});R.render(s)};window.ready=1}catch(e){console.log('FAIL',e.message)}
+</script>

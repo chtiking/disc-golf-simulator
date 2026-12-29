@@ -1,0 +1,148 @@
+// The frame: shadows, sky, relit probes, HDR scene with MSAA, volumetric light, exposure, lens.
+import { gl, initGL, Program, texture, target, msaa, free, bind, full, FULL_VS, buffer, vao, image, unpack } from './gl.js';
+import * as M from './mathx.js';
+import * as S from './shaders.js';
+import { FRAME } from './glsl.js';
+import { makeSky } from './sky.js';
+import { makeGI } from './gi.js';
+import * as C from './course.js';
+import * as G from './geo.js';
+
+const SHN = 2048, SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple' };
+
+export async function makeRenderer(canvas, quality, progress) {
+  initGL(canvas); const Q = { low: { res: 0.62, ms: 0, tuft: 4000, lit: 2000, near: 0.6, fog: 3 }, medium: { res: 0.85, ms: 2, tuft: 11000, lit: 5000, near: 0.85, fog: 2 }, high: { res: 1, ms: 4, tuft: 20000, lit: 9000, near: 1.1, fog: 2 } }[quality];
+  const discs = new Map();
+  let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
+  const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], out: ['lens', FULL_VS, S.outFS] };
+  for (const k in P) P[k] = new Program(...P[k]);
+  const B = C.hole.basket;
+  // --- Data
+  const tx = {}, names = ['oak_bark', 'ash_bark', 'smooth_bark'], lin = ['oak_bark_n', 'ash_bark_n', 'smooth_bark_n'], png = ['ash_leaf', 'oak_leaf', 'maple_leaf', 'leaves'];
+  const [td, light, body] = await Promise.all([unpack('data/trees.json').then((x) => (step(0.12, 'Growing the wood'), x)), unpack('data/light.json').then((x) => (step(0.08, 'Reading how light travels'), x)), unpack('data/body.json'), soils().then((x) => { tx.soil = x; step(0.14, 'Loading bark and soil'); }), ...names.map(async (n) => { tx[n] = await image(`tex/${n}.jpg`, {}); step(0.02, 'Loading bark and soil'); }), ...lin.map(async (n) => { tx[n] = await image(`tex/${n}.jpg`, { linear: true }); step(0.02, 'Loading bark and soil'); }), ...png.map(async (n) => { tx[n] = await image(`tex/${n}.png`, { flip: n !== 'leaves', wrapT: gl.CLAMP_TO_EDGE, repeat: n !== 'leaves' }); step(0.02, 'Loading leaves'); })]);
+  step(0.05, 'Mixing the sky'); await tick(); const sky = makeSky(), gi = makeGI(light, sky);
+  step(0.1, 'Laying the ground'); await tick();
+  const hgt = texture(C.GRID.w, C.GRID.h, 'r32f', { data: C.heights, nearest: !gl.getExtension('OES_texture_float_linear') }), shel = texture(C.SH.w, C.SH.h, 'r8', { data: Uint8Array.from(C.shelterGrid, (v) => v * 255) });
+  const grid = [C.GRID.x0, C.GRID.z0, C.GRID.w, C.GRID.h], near = [-134, -192, 108, 162], shelBox = [C.GRID.x0 - 2.5, C.GRID.z0 - 2.5, C.SH.w * 5, C.SH.h * 5], ctl = paint(grid[0], grid[1], grid[2] - 1, grid[3] - 1, 720, 800), ctlN = paint(...near, 1024, 1536);
+  const ground = terrain(), pond = ponds();
+  // --- Trees: one buffer per kind and detail level, refilled when the camera moves.
+  const kinds = td.meta.kinds.map((k, i) => { const list = C.trees.filter((t) => t.k === i), lods = k.lods.map((L, l) => { const ib = buffer(new Float32Array(Math.max(1, list.length) * 8), true), o = { ib, n: 0, data: new Float32Array(Math.max(1, list.length) * 8) }; for (const part of ['branches', 'leaves']) { const q = L[part]; if (!q) continue; const a = buffer(td[q.key + 'p']), b = buffer(td[q.key + 'a']), c = buffer(td[q.key + 't']); o[part] = vao([[0, a, 4, gl.SHORT, true], [1, b, 4, gl.UNSIGNED_BYTE, true], [2, c, 2, gl.UNSIGNED_SHORT, true], [4, ib, 4, gl.FLOAT, false, 32, 0, 1], [5, ib, 4, gl.FLOAT, false, 32, 16, 1]], td[q.key + 'i']); } return o; }); return { ...k, i, list, lods, sh: [0, 1, 2].map(() => ({ n: 0 })) }; });
+  for (const t of C.trees) { const d = C.along(C.hole.route.white, [t.x, t.z]), k = kinds[t.k]; const amt = t.k < 5 ? Math.max(0, 1 - Math.max(0, d.d - 1.8) / 4) * (0.5 + 0.5 * t.ph) : 0; const from = C.pointAt(C.hole.route.white, Math.max(0, d.s - 9)), a = Math.atan2(from[1] - t.z, from[0] - t.x); const face = (((a + t.yaw) / 6.28318) % 1 + 1) % 1; t.inst = [t.x, t.y - 0.04, t.z, t.h / k.H, t.yaw, t.ph, t.lean, Math.floor(face * 63.99) + Math.min(0.98, amt)]; }
+  const quad = gl.createVertexArray(), rnd = (n, s) => { const r = C.rng(s), a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = r(); return buffer(a); };
+  const tuft = tuftMesh(rnd(Q.tuft, 3)), litter = vao([[4, rnd(Q.lit, 4), 4, gl.FLOAT, false, 0, 0, 1]], new Uint16Array([0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4, 3, 4, 6, 4, 7, 6, 4, 5, 7, 5, 8, 7])), drops = vao([[4, rnd(9000, 5), 4, gl.FLOAT, false, 0, 0, 1]]);
+  // --- Course furniture
+  step(0.1, 'Hanging the chains'); await tick();
+  const white = G.canvasTex(4, 4, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 4, 4); }), chTex = G.chainTex(), bm = G.basketMesh(), cm = G.chainMesh(), stat = [], gyB = C.ground(...B);
+  const hand = G.upload(body.handp, body.handn, body.handc, body.handi), shoe = G.upload(body.shoep, body.shoen, body.shoec, body.shoei);
+  furniture();
+  const ubo = gl.createBuffer(), UB = new Float32Array(16 * 6 + 4 * 26); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, UB.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
+  const shTex = texture(SHN, SHN, 'depth', { depth: 3, array: true, levels: 1, compare: true }), shF = [0, 1, 2].map((i) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, shTex.t, 0, i); gl.drawBuffers([gl.NONE]); return f; }), shM = [IDENT, IDENT, IDENT];
+  step(0.1, 'Compiling the light'); await tick();
+  let R = null, prevVP = IDENT, frame = 0, eCur = 0, lastPre = 0, first = true, primed = false; const expo = [0, 1].map(() => target([texture(1, 1, 'r16f', { nearest: true })]));
+  
+
+  function size() {
+    const dpr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.75 : 1.25), W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const w = Math.max(2, Math.round(W * api.scale)), h = Math.max(2, Math.round(H * api.scale)); if (R && R.w === w && R.h === h) return; if (R) R.all.forEach(free);
+    const ms = Math.min(Q.ms, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0), mk = (a, b, f = 'rgba16f', o) => target([texture(a, b, f, o)]), dep = () => texture(w, h, 'depth', { nearest: true });
+    R = { w, h, ms: ms > 1 ? msaa(w, h, ms) : null, hdr: [0, 1].map(() => target([texture(w, h, 'rgba16f')], dep())), fog: [0, 1].map(() => mk(Math.ceil(w / Q.fog), Math.ceil(h / Q.fog))), ao: [0, 1].map(() => mk(w >> 1, h >> 1, 'rgba8')), bloom: [] }; for (let a = w >> 1, b = h >> 1, i = 0; i < 7 && a > 4 && b > 4; i++, a >>= 1, b >>= 1) R.bloom.push([mk(a, b), mk(a, b)]); R.all = [R.ms, ...R.hdr, ...R.fog, ...R.ao, ...R.bloom.flat()].filter(Boolean); first = true;
+  }
+  function lodFill(cam, VP) {
+    const pl = M.planes(VP), [cx, , cz] = cam, n = Q.near;
+    for (const k of kinds) { k.lods.forEach((l) => { l.n = 0; }); for (const t of k.list) { const d = Math.hypot(t.x - cx, t.z - cz), r = t.h * 0.62 + 1; if (d > 420 && k.i !== 7) continue; if (!M.seen(pl, t.x, t.y + t.h * 0.5, t.z, r)) continue; const l = k.lods[d < (k.i > 2 ? 17 : 13) * n ? 0 : d < 38 * n ? 1 : 2]; l.data.set(t.inst, l.n++ * 8); } for (const l of k.lods) if (l.n) { gl.bindBuffer(gl.ARRAY_BUFFER, l.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.data, 0, l.n * 8); } }
+  }
+  const treeUni = (k, w) => ({ uKind: [k.M, k.H, k.tr, k.i === 5 || k.i === 6 || k.i === 8 ? 1 : 0], uShelBox: shelBox, uShel: shel, uOn: w.on[k.sp] });
+  function shadows(s) {
+    const L = s.key, up = Math.abs(L[1]) > 0.98 ? [1, 0, 0] : [0, 1, 0], z = L, x = M.norm(M.cross(up, z)), y = M.cross(z, x); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.colorMask(false, false, false, false); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2.5);
+    for (let c = 0; c < 3; c++) {
+      if (!first && frame % (c === 0 ? 2 : c === 1 ? 4 : 16) !== (c === 0 ? 0 : c === 1 ? 1 : 3)) continue; // one cascade a frame at most
+      const r = SPLIT[c], f = r * (c === 2 ? 0.0 : 0.55), ctr = [s.cam[0] + s.fwd[0] * f, s.cam[1], s.cam[2] + s.fwd[2] * f], tx_ = 2 * r / SHN, px = Math.round(M.dot(ctr, x) / tx_) * tx_, py = Math.round(M.dot(ctr, y) / tx_) * tx_, pz = M.dot(ctr, z), p = [0, 1, 2].map((k) => x[k] * px + y[k] * py + z[k] * pz); const mm = shM[c] = M.mul(M.ortho(-r, r, -r, r, -170, 170), M.view(x, y, z, p));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shF[c]); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); const pl = M.planes(mm);
+      for (const k of kinds) { const lod = k.lods[c === 0 ? 1 : 2], buf = k.shB ||= new Float32Array(Math.max(1, k.list.length) * 8), ib = lod.ib; let n = 0; for (const t of k.list) { if (Math.hypot(t.x - ctr[0], t.z - ctr[2]) > r + 45 || !M.seen(pl, t.x, t.y + t.h * 0.5, t.z, t.h * 0.6)) continue; buf.set(t.inst, n++ * 8); } if (!n) continue; gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n * 8);
+        const u = { ...treeUni(k, s), uM: mm }; P.tsh.use({ ...u, uLeaf: 0, uTex: tx[LEAFT[k.sp] + '_leaf'] }); gl.bindVertexArray(lod.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, lod.branches.n, lod.branches.it, 0, n); if (lod.leaves && s.on[k.sp] > 0.01) { P.tsh.use({ uLeaf: 1 }); gl.bindVertexArray(lod.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, lod.leaves.n, lod.leaves.it, 0, n); } }
+      if (c < 2 || first) { P.psh.use({ uL: mm }); for (const o of [...stat, ...s.items]) if (o.shadow !== false && (c || !o.farOnly)) { P.psh.use({ uM: o.m }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); } }
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
+  }
+  function frameBlock(s, VP) {
+    const u = UB; let o = 0; const m = (a) => { u.set(a, o); o += 16; }, v = (...a) => { u.set(a.length === 1 ? a[0] : a, o); o += 4; }; m(VP); m(M.invert(VP)); m(prevVP); shM.forEach(m);
+    v([...s.cam, s.t]); v([...s.key, 0]); v([...s.keyC, s.cloudShadow]); v(s.wind.d[0], s.wind.d[1], s.wind.v, s.wind.gust); s.wind.waves.forEach((w) => v(w.k, w.a, w.p, w.skew)); v(s.wet, s.puddle, s.snow, s.rain); v(s.leafOn, s.autumn, s.fresh, s.frost); v(s.fog, s.fogFall, s.mist, s.night); v(s.cloudOff[0], s.cloudOff[1], s.cover, s.soft); v(...SPLIT, 0);
+    for (const l of [0, 1, 2]) { const q = s.lamps[l]; v(q ? [...q.p, q.r] : [0, 0, 0, 0]); v(q ? [q.c[0] * s.pre, q.c[1] * s.pre, q.c[2] * s.pre, 1] : [0, 0, 0, 0]); } v(gi.meta.x0, gi.meta.z0, gi.meta.s, gi.meta.nx); v(gi.meta.nz, 6, 0.5, frame % 4096); v(R.w, R.h, 0, 0); v([...s.glow, 0]); v(0, 0, 0, 0); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u);
+  }
+  function scene(s, VP) {
+    const lit = { uShadow: shTex, ...gi.tex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise }, gr = { uHgt: hgt, uCtl: ctl, uCtlN: ctlN, uGrid: grid, uNear: near, uShelBox: shelBox, uShel: shel };
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); lodFill(s.cam, VP);
+    P.prop.use(lit); for (const o of [...s.items, ...stat]) { if (o.ghost) continue; P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }
+    if (api.sub) api.sub('props'); P.bark.use(lit); for (const k of kinds) { const b = BARK[k.sp]; P.bark.use({ ...treeUni(k, s), uTex: tx[b + '_bark'], uNrm: tx[b + '_bark_n'], uTint: k.sp === 'maple' ? [0.82, 0.78, 0.74, 1] : k.sp === 'hazel' ? [0.62, 0.5, 0.4, 1] : [0.9, 0.86, 0.8, 1] }); for (const l of k.lods) if (l.n) { gl.bindVertexArray(l.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, l.branches.n, l.branches.it, 0, l.n); } }
+    if (api.sub) api.sub('bark'); if (R.ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); P.leaf.use(lit); for (const k of kinds) { if (s.on[k.sp] < 0.01) continue; P.leaf.use({ ...treeUni(k, s), uTex: tx[LEAFT[k.sp] + '_leaf'], uTintL: s.tint[k.sp], uAut: s.aut[k.sp], uBlos: [0, 0, 0, k.sp === 'hawthorn' ? s.blossom : 0] }); for (const l of k.lods) if (l.n && l.leaves) { gl.bindVertexArray(l.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, l.leaves.n, l.leaves.it, 0, l.n); } } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    if (api.sub) api.sub('leaf'); P.ter.use({ ...lit, ...gr, uMat: tx.soil, uGrassT: s.grass, uPrev: R.hdr[1 - (frame & 1)].tex[0], uPrevD: R.hdr[1 - (frame & 1)].depth }); gl.bindVertexArray(ground.v); gl.drawElements(gl.TRIANGLES, ground.n, ground.it, 0);
+    if (api.sub) api.sub('terrain'); P.water.use(lit); gl.bindVertexArray(pond.v); gl.drawElements(gl.TRIANGLES, pond.n, pond.it, 0);
+    const foc = (r) => [s.cam[0] + s.fwd[0] * r * 0.6, 0, s.cam[2] + s.fwd[2] * r * 0.6]; P.tuft.use({ ...lit, ...gr, uR: 14, uGrassT: s.grass, uFoc: foc(14) }); gl.bindVertexArray(tuft.v); gl.drawElementsInstanced(gl.TRIANGLES, tuft.n, tuft.it, 0, Q.tuft);
+    if (s.snow < 0.03) { P.lit.use({ ...lit, ...gr, uR: 6.5, uFoc: foc(6.5), uTex: tx.leaves, uFall: s.fall }); gl.bindVertexArray(litter.v); gl.drawElementsInstanced(gl.TRIANGLES, litter.n, litter.it, 0, Q.lit); }
+    if (api.sub) api.sub('grass'); P.sky.use({ uTrans: sky.trans, uView: sky.view, uCloudA: sky.a, uCloudB: sky.b, uCloudMix: sky.mix, uTrueSun: s.sun, uMoonD: s.moon, uMoonC: s.moonC, uSunDisc: s.sunDisc, uGmst: s.gmst, uPre: s.pre }); gl.depthMask(false); full(); gl.bindVertexArray(null);
+    if (s.rain > 0.01 || s.snowing > 0.01) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const [k, amt, sn, R0, v] of [['r', s.rain, 0, 9, 7.6], ['s', s.snowing, 1, 8, 1.25]]) if (amt > 0.01) { P.pre.use({ ...lit, ...gr, uP: [sn, R0, v, amt] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sn ? 9000 : 8000); } if (s.rain > 0.01) { P.spl.use({ ...lit, ...gr, uP: [0, 0, 0, s.rain] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 900); } gl.disable(gl.BLEND); }
+    gl.depthMask(true);
+  }
+
+  const api = {
+    quality, scale: Q.res, kinds, sky, stat, white, G, tx, hand, shoe,
+    disc(d) { let m = discs.get(d.id); if (!m) discs.set(d.id, m = { mesh: G.discMesh(d), tex: G.discTex(d) }); return m; },
+    warm() { for (const k in P) P[k].ready(); },
+    render(s) {
+      const pf = api.prof ? (n) => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4)); const t = performance.now(); api.prof[n] = (api.prof[n] || 0) + t - api.pt; api.pt = t; } : () => {}; if (api.prof) { bind(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); api.pt = performance.now(); }
+      size(); const asp = R.w / R.h, V = M.view(s.right, s.up, [-s.fwd[0], -s.fwd[1], -s.fwd[2]], s.cam), VP = M.mul(M.persp(s.fov, asp, 0.06, 1400), V); if (first) prevVP = VP;
+      gl.disable(gl.SCISSOR_TEST); frameBlock(s, VP); sky.update({ sun: s.sun, E: 10 * s.pre, haze: s.haze, cloud: s.cloud, instant: s.instant || first, speedUp: s.fast }); pf('sky'); shadows(s); if (api.prof) { bind(expo[0]); pf('shadow'); } frameBlock(s, VP);
+      const lit = { uShadow: shTex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise, uHgt: hgt }, ex = { uTrueSun: s.sun, uLeafC: s.leafGIset, uBare: s.grass.map((v, i) => v * [0.10, 0.135, 0.04][i]), uGrid: grid }; for (let i = primed && !s.instant ? 1 : 5; i--;) gi.update(lit, ex, !primed || s.instant); primed = true; pf('gi');
+      const cur = R.hdr[frame & 1]; bind(R.ms || cur); scene(s, VP);
+      if (R.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, R.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, cur.f); gl.blitFramebuffer(0, 0, R.w, R.h, 0, 0, R.w, R.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.blitFramebuffer(0, 0, R.w, R.h, 0, 0, R.w, R.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
+      bind(cur); pf('scene'); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); const D = cur.depth;
+      const blur = (a) => { const q = 1 / a[0].w, r = 1 / a[0].h; bind(a[1]); P.blur.use({ uT: a[0].tex[0], uD: D, uS: [q, 0] }); full(); bind(a[0]); P.blur.use({ uT: a[1].tex[0], uS: [0, r] }); full(); };
+      bind(R.fog[0]); P.fog.use({ ...lit, ...gi.tex, uTrans: sky.trans, uView: sky.view, uCloudA: sky.a, uCloudB: sky.b, uCloudMix: sky.mix, uD: D, uGrid: grid, uTrueSun: s.sun }); full(); blur(R.fog); pf('fog'); bind(R.ao[0]); P.ao.use({ uD: D }); full(); blur(R.ao); if (api.prof) { bind(expo[0]); pf('ao'); }
+      let src = cur.tex[0]; R.bloom.forEach((b, i) => { bind(b[0]); P.down.use({ uT: src, uS: [0.5 / b[0].w, 0.5 / b[0].h], uFirst: i ? 0 : 1 }); full(); src = b[0].tex[0]; });
+      pf('down'); const l = R.bloom.length - 1, ch = lastPre ? lastPre / s.pre : 1; bind(expo[1 - eCur]); P.exp.use({ uT: R.bloom[l][0].tex[0], uOld: expo[eCur].tex[0], uK: first || s.instant ? 1 : 1 - Math.exp(-s.dt * 1.5), uScale: ch, uMin: 0.03, uMax: 60, uKey: s.key0 }); full(); eCur = 1 - eCur; lastPre = s.pre;
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l; i > 0; i--) { bind(R.bloom[i - 1][0]); P.up.use({ uT: R.bloom[i][0].tex[0], uS: [1 / R.bloom[i][0].w, 1 / R.bloom[i][0].h] }); full(); } gl.disable(gl.BLEND);
+      pf('up'); bind(null); P.out.use({ uT: cur.tex[0], uFogT: R.fog[0].tex[0], uAO: R.ao[0].tex[0], uBloom: R.bloom[0][0].tex[0], uExp: expo[eCur].tex[0], uFade: s.fade ?? 1, uSat: s.sat, uGrain: 0.02 + 0.026 * s.night }); full(); prevVP = VP; frame++; first = false; if (api.prof) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now(); api.prof.out = (api.prof.out || 0) + t - api.pt; }
+    },
+  };
+  return api;
+
+  /** Grass, litter, soil and gravel as one layered texture, height in alpha: graphics cards allow only 16 textures per shader. */
+  async function soils() {
+    const n = 1024, all = new Uint8Array(n * n * 4 * 4), px = async (f) => { const b = await createImageBitmap(await (await fetch(`tex/${f}.jpg`)).blob(), { colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, n, n); b.close(); return g.getImageData(0, 0, n, n).data; };
+    await Promise.all(['grass', 'litter', 'dirt', 'gravel'].map(async (f, l) => { const [c, h] = await Promise.all([px(f), l < 3 ? px(f + '_h') : null]), o = l * n * n * 4; for (let i = 0; i < c.length; i += 4) { all[o + i] = c[i]; all[o + i + 1] = c[i + 1]; all[o + i + 2] = c[i + 2]; all[o + i + 3] = h ? h[i] : 255; } }));
+    return texture(n, n, 'srgb8', { depth: 4, array: true, data: all, mips: true, repeat: true, aniso: 8 });
+  }
+  // --- Builders ------------------------------------------------------------------------------------
+  function paint(x0, z0, w, h, W, H) { // R worn soil, G wood floor, B gravel
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), sx = W / w; const run = (ch, fn, bl) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(W / w, 0, 0, H / h, -x0 * W / w, -z0 * H / h); g.lineCap = g.lineJoin = 'round'; g.filter = `blur(${(bl * sx).toFixed(2)}px)`; fn(); const d = g.getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i += 4) out[i + ch] = d[i]; }, out = new Uint8Array(W * H * 4).fill(255);
+    const path = (l) => { g.beginPath(); l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); }, line = (l, wd, s) => { path(l); g.lineWidth = wd; g.strokeStyle = s; g.stroke(); }, dot = (x, z, r, s) => { g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = s; g.fill(); };
+    run(1, () => { g.fillStyle = '#fff'; for (const p of [...C.WOODSX]) { path(p); g.closePath(); g.fill(); } }, 1.4);
+    run(0, () => { g.globalCompositeOperation = 'lighter'; C.trails.forEach((t, i) => { line(t, i ? 0.9 : 2.2, '#565656'); line(t, i ? 0.45 : 0.9, '#8a8a8a'); }); dot(...B, 3.4, '#555'); dot(...B, 1.7, '#999'); for (const t of Object.values(C.hole.tee)) { dot(...t, 2.6, '#666'); dot(...t, 1.4, '#888'); } const r = C.rng(8); for (let i = 0; i < 260; i++) { const p = C.pointAt(C.hole.route.white, r() * 70); dot(p[0] + (r() - 0.5) * 4, p[1] + (r() - 0.5) * 4, 0.2 + r() * 0.5, '#444'); } }, 0.24);
+    run(2, () => { for (const l of C.gravel) line(l, 2.1, '#fff'); for (const l of [...C.asphalt, ...C.roads]) line(l, 2.6, '#fff'); }, 0.12); return texture(W, H, 'rgba8', { data: out, mips: false });
+  }
+  function terrain() {
+    const p = [], n = [], idx = []; const patch = (x0, z0, x1, z1, st, skip) => { const nx = Math.round((x1 - x0) / st), nz = Math.round((z1 - z0) / st), o = p.length / 3; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * st, z = z0 + j * st, a = (C.ground(x - 1, z) - C.ground(x + 1, z)) / 2, b = (C.ground(x, z - 1) - C.ground(x, z + 1)) / 2, l = Math.hypot(a, 1, b); p.push(x, C.ground(x, z), z); n.push(a / l * 127, 127 / l, b / l * 127, 0); if (i < nx && j < nz && !(skip && x >= skip[0] - 0.01 && x + st <= skip[2] + 0.01 && z >= skip[1] - 0.01 && z + st <= skip[3] + 0.01)) { const e = o + j * (nx + 1) + i; idx.push(e, e + nx + 1, e + 1, e + 1, e + nx + 1, e + nx + 2); } } };
+    patch(-126, -186, -34, -42, 0.5); patch(-230, -330, 130, 70, 2, [-126, -186, -34, -42]); patch(-1190, -1290, 1090, 1030, 40, [-230, -330, 130, 70]); return vao([[0, buffer(new Float32Array(p)), 3, gl.FLOAT], [1, buffer(new Int8Array(n)), 4, gl.BYTE, true]], new Uint32Array(idx));
+  }
+  function ponds() { const p = [], idx = []; for (const q of C.ponds) { const o = p.length / 3, cx = q.reduce((s, v) => s + v[0], 0) / q.length, cz = q.reduce((s, v) => s + v[1], 0) / q.length; p.push(cx, C.WATER_Y, cz); q.forEach(([x, z]) => p.push(cx + (x - cx) * 1.12, C.WATER_Y, cz + (z - cz) * 1.12)); q.forEach((_, i) => idx.push(o, o + 1 + i, o + 1 + (i + 1) % q.length)); } return vao([[0, buffer(new Float32Array(p)), 3, gl.FLOAT]], new Uint16Array(idx)); }
+  function tuftMesh(ib) { const p = [], t = [], ix = [], r = C.rng(5); for (let b = 0; b < 6; b++) { const a = r() * 6.28, d = 0.012 + r() * 0.07, cx = Math.cos(a * 3) * d, cz = Math.sin(a * 3) * d, w = 0.0024 + r() * 0.0014, h = 0.6 + r() * 0.5, le = 0.02 + r() * 0.07, o = p.length / 3; for (let s = 0; s <= 2; s++) { const u = s / 2, ww = w * (1 - u * u * 0.95), bx = cx + Math.cos(a) * le * u * u, bz = cz + Math.sin(a) * le * u * u; p.push(bx - Math.sin(a) * ww, h * u, bz + Math.cos(a) * ww, bx + Math.sin(a) * ww, h * u, bz - Math.cos(a) * ww); t.push(0, u, 1, u); if (s < 2) { const i = o + s * 2; ix.push(i, i + 1, i + 2, i + 2, i + 1, i + 3); } } } return vao([[0, buffer(new Float32Array(p)), 3, gl.FLOAT], [3, buffer(new Float32Array(t)), 2, gl.FLOAT], [4, ib, 4, gl.FLOAT, false, 0, 0, 1]], new Uint16Array(ix)); }
+  function furniture() {
+    const at = (x, y, z, a = 0) => M.model([Math.cos(a), 0, -Math.sin(a)], [0, 1, 0], [Math.sin(a), 0, Math.cos(a)], [x, y, z]), put = (mesh, m, o = {}) => stat.push({ mesh, m, snowy: true, ...o });
+    put(bm, at(B[0], gyB, B[1]), { gy: gyB }); put(cm, at(B[0], gyB, B[1]), { gy: gyB, tex: chTex });
+    // Round number plate above the chains, with the arrow that points to the next tee.
+    const toNext = Math.atan2(C.nextTee[1] - B[1], C.nextTee[0] - B[0]); const plate = (arrow) => G.canvasTex(256, 256, (x) => { x.clearRect(0, 0, 256, 256); x.fillStyle = '#2b3a33'; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill(); x.strokeStyle = '#c9cec8'; x.lineWidth = 7; x.stroke(); x.fillStyle = '#eef1ec'; x.textAlign = 'center'; x.font = '700 142px "Barlow Condensed",sans-serif'; x.fillText('13', 128, 158); x.fillStyle = '#ff7a1a'; x.save(); x.translate(128, 206); x.scale(arrow, 1); x.beginPath(); x.moveTo(-34, -7); x.lineTo(8, -7); x.lineTo(8, -20); x.lineTo(38, 0); x.lineTo(8, 20); x.lineTo(8, 7); x.lineTo(-34, 7); x.fill(); x.restore(); });
+    const face = Math.atan2(C.hole.route.white.at(-2)[1] - B[1], C.hole.route.white.at(-2)[0] - B[0]), Rv = [-Math.sin(face), Math.cos(face)]; const nx = Math.cos(toNext) * Rv[0] + Math.sin(toNext) * Rv[1]; const r = 0.115; const card = (w, h, uv = [[0, 1], [1, 1], [1, 0], [0, 0]]) => new G.Mesh().quad([[-w, -h, 0], [w, -h, 0], [w, h, 0], [-w, h, 0]], uv).build(); const cd = card(r, r);
+    // A card's own right-hand side is seen on the viewer's right; +z faces the viewer.
+    put(cd, at(B[0] + Math.cos(face) * 0.034, gyB + 1.62, B[1] + Math.sin(face) * 0.034, Math.PI / 2 - face), { gy: gyB, tex: plate(nx > 0 ? -1 : 1) }); put(cd, at(B[0] - Math.cos(face) * 0.034, gyB + 1.62, B[1] - Math.sin(face) * 0.034, -Math.PI / 2 - face), { gy: gyB, tex: plate(nx > 0 ? 1 : -1) });
+    const TC = { white: '#e9e9e2', yellow: '#e5bd1f', red: '#b92a20' };
+    for (const t in C.hole.tee) { // turf mat in a plank frame, colour post, sign
+      const p = C.hole.tee[t], q = C.pointAt(C.hole.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]), y = C.ground(...p), rgb = TC[t].match(/\w\w/g).map((v) => parseInt(v, 16)), m = new G.Mesh(); m.box([-1.25, 0.0, 0], [1.5, 0.03, 0.75], [62, 92, 58], t === 'red' ? 0 : 3); if (t === 'red') { m.p.length = m.n.length = m.c.length = m.t.length = m.i.length = 0; }
+      for (const s of [-1, 1]) m.box([-1.25, 0.012, s * 0.785], [1.57, 0.045, 0.035], [112, 88, 62], 2); m.box([0.285, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2); m.box([-2.785, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2); for (const s of [-1, 1]) m.box([0.36, 0.19, s * 0.9], [0.045, 0.2, 0.045], rgb, 0);
+      m.box([0.15, 0.62, -1.55], [0.05, 0.68, 0.05], [104, 80, 56], 2); const M0 = at(p[0], y, p[1], -a); put(m.build(), M0, { gy: y });
+      const img = G.canvasTex(384, 512, (x, W, H) => { x.fillStyle = '#23392d'; x.fillRect(0, 0, W, H); x.fillStyle = TC[t]; x.fillRect(0, 0, W, 20); x.fillStyle = '#f1f3ec'; x.font = '700 150px "Barlow Condensed",sans-serif'; x.fillText('13', 26, 146); x.textAlign = 'right'; x.font = '600 48px "Barlow Condensed",sans-serif'; x.fillText('Par 3', W - 26, 82); x.fillText(`${C.hole.m[t]} m`, W - 26, 134); const o = C.hole.tee.white, u = [B[0] - o[0], B[1] - o[1]], L = Math.hypot(...u), f = (d, s) => [W * 0.36 + s * 4.2, H - 74 - d * 4.1], loc = (q2) => { const dx = q2[0] - o[0], dz = q2[1] - o[1]; return f((dx * u[0] + dz * u[1]) / L, (-dx * u[1] + dz * u[0]) / L * -1 * -1); }; x.fillStyle = '#31533c'; x.fillRect(26, 172, W * 0.56, H - 240); x.strokeStyle = '#8fbf72'; x.lineWidth = 26; x.lineCap = 'round'; x.beginPath(); C.hole.route.white.forEach((q2, i) => (i ? x.lineTo(...loc(q2)) : x.moveTo(...loc(q2)))); x.stroke(); x.fillStyle = '#23452c'; for (const T of C.trees) { const d = C.along(C.hole.route.white, [T.x, T.z]); if (d.d > 2.2 && d.d < 10 && T.k < 5) { const e = loc([T.x, T.z]); if (e[0] > 34 && e[0] < W * 0.56 + 18 && e[1] > 180 && e[1] < H - 76) { x.beginPath(); x.arc(...e, 6, 0, 7); x.fill(); } } } for (const k in TC) { const e = loc(C.hole.tee[k]); x.fillStyle = TC[k]; x.fillRect(e[0] - 9, e[1] - 6, 18, 12); } const b = loc(B); x.fillStyle = '#ff7a1a'; x.beginPath(); x.arc(...b, 9, 0, 7); x.fill(); x.fillStyle = '#f1f3ec'; x.textAlign = 'left'; x.font = '600 34px "Barlow Condensed",sans-serif'; x.fillText('Next tee', W * 0.66, 300); x.fillText('14', W * 0.66, 340); x.fillStyle = '#ff7a1a'; x.save(); x.translate(W * 0.80, 390); x.rotate(-2.3); x.beginPath(); x.moveTo(-40, -8); x.lineTo(8, -8); x.lineTo(8, -24); x.lineTo(42, 0); x.lineTo(8, 24); x.lineTo(8, 8); x.lineTo(-40, 8); x.fill(); x.restore(); });
+      const ca = Math.cos(a), sa = Math.sin(a), sx = p[0] + ca * 0.09 + sa * 1.55, sz = p[1] + sa * 0.09 - ca * 1.55; put(card(0.21, 0.28), at(sx, y + 1.12, sz, -Math.PI / 2 - a + 0.0), { gy: y, tex: img }); const bk = new G.Mesh().box([0, 0, -0.012], [0.215, 0.285, 0.008], [92, 72, 50], 2).build(); put(bk, at(sx, y + 1.12, sz, -Math.PI / 2 - a), { gy: y });
+    }
+    { const { a, b, r: rr } = C.log, m = new G.Mesh(), y = (q) => C.ground(...q); m.tube([a[0], y(a) + rr, a[1]], [b[0], y(b) + rr * 0.9, b[1]], rr, rr * 0.82, 20, [96, 78, 60], 2, true); put(m.build(), IDENT, { gy: y(a) }); }
+  }
+}

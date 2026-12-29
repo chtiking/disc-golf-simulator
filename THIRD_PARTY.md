@@ -1,0 +1,19 @@
+# Third-party parts
+
+| What | Where | Terms |
+|---|---|---|
+| Map data: ponds, paths, woods, hedges, poplars | `site/course/js/osm.js`, `archive/` | © OpenStreetMap contributors, Open Database License. Credit is required and is shown in the pages |
+| EZ-Tree by Daniel Greenheck | `tools/course/vendor/eztree/`, used to grow `site/course/data/trees.json` | MIT, licence file included |
+| Bark and leaf pictures shipped with EZ-Tree | `tools/course/source/`, textures made from them in `site/course/tex/` | Came with EZ-Tree. Its bark credits ambientCG. Check before selling anything that uses them |
+| Disc flight numbers | `site/course/data/discs.csv` | Disc data by Try Discs. They ask for a visible credit, which the course page has. Check their terms before commercial use |
+| Disc dimensions | `discs.csv`, `site/range/js/tune.js` | Facts from PDGA certification sheets |
+| Course positions, lengths and pars | `site/course/js/course.js`, `archive/` | From the Valbyparken Disc Golf site, mhaegeman/kbh-disc-golf. That repository had no licence file when this was made, so its owner's permission applies |
+| three.js | development only, for baking and the archived draft | MIT |
+
+The aerodynamics follow published papers, not copied code. `shotshaper` (GPL) was used only to compare results and is not included.
+
+Disc and brand names belong to their owners. This is an unofficial fan project.
+
+## Read, not copied
+
+Vortica Disc Golf, *How to skip discs: an introduction*. Disc Golf Set, *Skip shot guide*. DG Puttheads flight charts, distances read by eye. Li, Zhang and Goldman, *Science* 339 (2013). Clanet, Hersen and Bocquet, *Nature* 427 (2004). Giljarhus et al., *Sports Engineering* 25 (2022).

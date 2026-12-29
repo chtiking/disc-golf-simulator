@@ -1,0 +1,17 @@
+{
+  "name": "valbyparken-disc-golf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A first-person disc golf game of Valbyparken in Copenhagen, and the range its ground physics is calibrated on",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/physics.test.mjs tests/calibration.test.mjs tests/site.test.mjs",
+    "calibrate": "node tools/range/calibrate.mjs",
+    "proof": "node tools/range/proof.mjs",
+    "bake:trees": "node tools/course/bake-trees.mjs",
+    "bake:light": "node tools/course/bake-light.mjs"
+  },
+  "devDependencies": { "three": "0.180.0" }
+}

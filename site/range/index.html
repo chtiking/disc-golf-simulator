@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skip range</title>
+<meta name="claude:search" content="A disc golf skip simulator and test range. Pick a disc, a surface, its wetness, speed, spin, height and landing angle, and throw the same shot on several surfaces side by side in 3D with slow motion. Shows skip distance, height, turn, speed and spin, a table of every disc on every surface, and every tunable physics value.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151716);--panel:light-dark(#f0f2f0,#1f2321);--ink:light-dark(#141a17,#eef1ee);--dim:light-dark(#56605a,#a3ada7);--line:light-dark(#d3d9d5,#363d39);--hot:#ff6a1f;--on:#1a0d04;--f:"Barlow",system-ui,sans-serif;--fc:"Barlow Condensed","Barlow",system-ui,sans-serif;
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
+h1,h2,h3{font-family:var(--fc);line-height:1.05;margin:0;font-weight:700}h1{font-size:34px}h2{font-size:32px}h3{font-size:20px;margin-bottom:8px}p{margin:0 0 12px;max-width:68ch}
+.wrap{padding-inline:max(16px,env(safe-area-inset-left,0px));max-width:1560px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;padding-block:16px 12px}header p{margin:0;color:var(--dim)}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+section.band{padding-block:clamp(36px,4vw,60px) 0}
+button,select,input{font:inherit;color:inherit}button,select{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 12px;cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.go{background:var(--hot);border-color:var(--hot);color:var(--on);font-weight:700}select{width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;width:100%;height:32px;margin:0;display:block;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--line)}input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--line)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border-radius:50%;background:var(--hot);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--hot)}input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--hot);border:2px solid var(--bg)}input:disabled{opacity:.4}input[type=number],input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;width:100%}
+#ctl{display:grid;gap:18px}#ctl fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font:700 20px/1.1 var(--fc);padding:0 0 8px}label{display:block;font-size:15px}label span{float:right;font-weight:600;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{flex:1 1 auto;padding:0 10px;font-size:15px}
+#discs{display:grid;gap:4px}#discs button{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;text-align:left;padding:4px 10px;line-height:1.15}#discs small{display:block;opacity:.75;font-size:13px}#discs svg{width:86px;height:30px;display:block}
+#stage{position:relative;height:clamp(420px,64vh,760px);background:#9fb0b8;border-radius:8px;overflow:hidden;touch-action:pan-y}#stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.tag{position:absolute;color:#fff;pointer-events:none;padding:10px 12px;text-shadow:0 1px 3px #000c,0 0 14px #0008;line-height:1.15}.tag b{font:700 21px/1.1 var(--fc);display:flex;align-items:center;gap:7px}.tag i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff}.tag strong{font:700 38px/1 var(--fc);display:block;margin-top:4px;font-variant-numeric:tabular-nums}.tag em{font-style:normal;font-size:14px;font-weight:600}
+.rule{position:absolute;background:#fff;pointer-events:none}
+#bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:10px;align-items:center}#bar .chips{flex:0 1 auto;flex-wrap:nowrap}#scrub{flex:1 1 180px}#clock{font-variant-numeric:tabular-nums;font-weight:600;min-width:64px;text-align:right}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{font-weight:600;color:var(--dim);font-size:14px;vertical-align:bottom}
+#res tbody tr{cursor:pointer}#res tr.on td{background:var(--panel)}#res td:first-child b{display:inline-flex;gap:8px;align-items:center}.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;margin-top:24px}svg text{fill:var(--dim);font:13px var(--f)}svg .ink{fill:var(--ink);font-weight:600}.cap{color:var(--dim);font-size:14px;margin:4px 0 0}
+#tip{position:fixed;z-index:9;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:5px;font-size:14px;line-height:1.35;pointer-events:none;max-width:240px}
+#proof td{padding:0;border:0}#proof td:first-child{padding:0 12px 0 0;font-weight:600}#proof td button{width:100%;min-height:40px;border:0;border-radius:0;background:var(--c,transparent);color:var(--t,inherit);padding:0 6px;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px var(--bg)}#proof th[colspan]{text-align:left;color:var(--ink);font:700 18px var(--fc);padding-left:6px;border:0}#proof th{border:0;padding:6px}#proof thead tr+tr th{text-align:center}.ground{display:grid;gap:10px 24px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}#mode{margin-bottom:8px}#surf{margin-bottom:10px}#surf button{min-height:44px}#res th,#res td{padding-inline:7px}#res th{white-space:normal}#res td:last-child{min-width:84px}.pip{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid #ff6a1f;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;pointer-events:none}
+#calt input{width:74px;text-align:right}#calt td{padding-block:5px}#calt td:nth-child(9),#calt td:nth-child(10),#beh td{text-align:left;white-space:normal}#calt td:nth-child(9){min-width:150px}#beh td{vertical-align:top;font-size:15px}.ok{font-weight:600}.off{font-weight:600;color:light-dark(#b3261e,#ff8f85)}
+#wrong{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px 36px;margin-top:18px}#wrong p{margin:0}
+#tune .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 20px;margin-top:14px}#tune .grid label{color:var(--dim);font-size:14px;line-height:1.3}#tune .grid b{display:block;color:var(--ink);font-size:15px}#tune input{margin-top:4px}#tune .mod{border-color:var(--hot);border-width:2px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>label{flex:1 1 200px;max-width:320px}.row>button{flex:none}
+footer{padding-block:44px 60px}#src td{white-space:normal;text-align:left;vertical-align:top}
+@media(max-width:1060px){main{grid-template-columns:minmax(0,1fr)}#ctl{order:1}#ctl{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:24px}.two{grid-template-columns:minmax(0,1fr)}#stage{height:clamp(420px,58vh,640px)}}
+@media(max-width:600px){.tag{padding:6px 8px}.tag b{font-size:17px}.tag strong{font-size:28px}.tag em{font-size:13px}#bar .chips{flex:1 1 100%}th,td{padding:7px 8px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Skip range</h1><p>One shot, several grounds. Change anything and it throws again.</p></header>
+<main>
+<div id="ctl">
+<fieldset><legend>Disc</legend><div id="discs"></div>
+<div class="chips" id="plastic"></div>
+<label for="wear">Wear <span></span><input type="range" id="wear" min="0" max="1" step="0.05"></label>
+<div class="chips" id="clean"></div></fieldset>
+<fieldset><legend>Shot at the first touch</legend><div class="chips" id="shots"></div>
+<label for="speed">Speed <span></span><input type="range" id="speed" min="5" max="30" step="0.5"></label>
+<label for="rpm">Spin <span></span><input type="range" id="rpm" min="200" max="1800" step="50"></label>
+<label for="down">Landing angle <span></span><input type="range" id="down" min="2" max="60" step="1"></label>
+<label for="hyzer">Tilt <span></span><input type="range" id="hyzer" min="-60" max="80" step="1"></label>
+<label for="nose">Nose <span></span><input type="range" id="nose" min="-30" max="25" step="1"></label>
+<label for="height">Falls from <span></span><input type="range" id="height" min="0.5" max="8" step="0.5"></label>
+<div class="chips" id="hand"></div></fieldset>
+</div>
+<div>
+<div class="chips" id="mode"></div><div class="chips" id="surf"></div>
+<div id="stage"><canvas id="cv" aria-label="The same shot on each surface, side by side"></canvas></div>
+<div id="bar"><button class="go" id="play">Throw</button><div class="chips" id="rate"></div><input type="range" id="scrub" min="0" max="1" step="0.001" aria-label="Time"><span id="clock"></span><div class="chips" id="cam"></div><button id="snd" aria-pressed="false">Sound</button></div>
+<div class="scroll"><table id="res"><thead><tr><th></th><th>Skip distance</th><th>Longest hop</th><th>Highest</th><th>Direction change</th><th>Finishes</th><th>Speed, km/h</th><th>Spin, rpm</th><th>Touches</th><th>Ends</th><th>10 spots</th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:12px"><button id="ten">Throw it at 10 spots</button><p class="cap" id="stat" role="status" style="margin:0;align-self:center"></p></div>
+<h2 style="margin:30px 0 14px">The ground</h2><div class="ground"><label for="wet">Wetness <span></span><input type="range" id="wet" min="0" max="1" step="0.02"></label>
+<label for="firm">Firmness of the soil <span></span><input type="range" id="firm" min="0" max="1" step="0.05"></label>
+<label for="length">Length of the short grass <span></span><input type="range" id="length" min="10" max="130" step="5"></label>
+<label for="dry">Drying time <span></span><input type="range" id="dry" min="0" max="240" step="5"></label>
+<label for="temp">Temperature <span></span><input type="range" id="temp" min="-10" max="30" step="1"></label>
+<label for="spot">Spot on the ground <span></span><input type="range" id="spot" min="0" max="40" step="1"></label>
+<label for="side">Ground tilts across <span></span><input type="range" id="side" min="-0.3" max="0.3" step="0.01"></label>
+<label for="up">Ground tilts along <span></span><input type="range" id="up" min="-0.3" max="0.3" step="0.01"></label>
+<label for="then">Changes to<select id="then"></select></label>
+<label for="at">after <span></span><input type="range" id="at" min="0" max="20" step="0.1"></label></div>
+</div>
+</main>
+
+<section class="band"><div class="two" style="margin-top:0"><div><h2 style="margin-bottom:14px">The path</h2><h3>From the side</h3><svg id="side2" width="100%" height="230" role="img" aria-label="Height against distance for each lane"></svg><h3 style="margin-top:14px">From above</h3><svg id="top2" width="100%" height="230" role="img" aria-label="Sideways position against distance for each lane"></svg><p class="cap">Metres from the first touch. Heights are of the lowest point of the rim.</p></div>
+<div><h2 style="margin-bottom:14px" id="rimh">The rim in the ground</h2><svg id="rim" width="100%" height="270" role="img" aria-label="Cross-section of the disc at its deepest"></svg><p class="cap" id="rimc"></p><h3 style="margin-top:22px">Touch by touch</h3><div class="scroll"><table id="hits"><thead><tr><th></th><th>Speed</th><th>Spin</th><th>Tilt</th><th>Nose</th><th>Force</th><th>Depth</th></tr></thead><tbody></tbody></table></div></div></div></section>
+<section class="band"><h2>Every disc on every surface</h2><p style="margin-top:10px" id="pshot"></p><div class="chips" id="pick" style="max-width:720px"></div><div class="scroll" style="margin-top:12px"><table id="proof"></table></div><div class="row" style="margin-top:14px"><button id="same">Check that this device gets the same result</button><p class="cap" id="samec" role="status" style="margin:0;align-self:center"></p></div></section>
+<section class="band" id="cal"><h2>Calibration</h2><p style="margin-top:10px" id="calp">The lawn is tuned until these throws come out right. Every target below is an estimate until someone measures real throws and replaces it.</p>
+<div class="scroll"><table id="calt"><thead><tr><th>Lawn</th><th>Least, m</th><th>Aim, m</th><th>Most, m</th><th>Now</th><th>Range</th><th>Highest hop</th><th>Finishes</th><th style="text-align:left">Verdict</th><th style="text-align:left">Basis</th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:14px"><button id="calcheck">Check again</button><button id="calfit">Fit the lawn to these</button><button id="calundo" disabled>Undo the fit</button><button id="calcopy">Copy the targets</button><p class="cap" id="cals" role="status" style="margin:0;align-self:center"></p></div>
+<div class="two"><div><h3>What players describe</h3><p class="cap" style="margin-bottom:8px">Behaviours from two skip guides. Neither gives distances, so these only pass or fail.</p><div class="scroll"><table id="beh"><tbody></tbody></table></div><button id="behgo" style="margin-top:10px">Check these again</button></div>
+<div><h3>Add your own throws</h3><p class="cap" style="margin-bottom:8px">Measure from the first mark on the ground to where the disc lies. Three throws or more on the same lawn work best. The row uses the wetness, firmness and grass length you type here.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label for="m-metres" style="grid-column:1/-1">Lengths in metres<input type="text" id="m-metres" placeholder="8.2, 9.5, 7.9"></label><label for="m-wet">Wetness, %<input type="number" id="m-wet" min="0" max="100" value="5"></label><label for="m-firm">Firmness, %<input type="number" id="m-firm" min="0" max="100" value="70"></label><label for="m-len">Grass length, mm<input type="number" id="m-len" min="10" max="130" value="25"></label><label for="m-carry">Flight before that, m<input type="number" id="m-carry" min="20" max="150" value="80"></label></div><button class="go" id="madd" style="margin-top:12px">Add as a measured target</button><p class="cap" id="mmsg" role="status"></p></div></div></section>
+<section class="band"><h2>What a real player would question</h2><div id="wrong"></div></section>
+<section class="band" id="tune"><h2>Tune it</h2><p style="margin-top:10px">These are the live values from <code>js/tune.js</code>. A change applies to the next throw, on this page only, until you copy it into the file.</p><div class="row"><label for="tw">Values for<select id="tw"></select></label><button id="copy">Copy my changes</button><button id="reset">Undo all changes</button></div><div class="grid" id="tg"></div></section>
+<footer><h2>Where the numbers come from</h2><div class="scroll" style="margin-top:10px"><table id="src" class="stack"><thead><tr><th>Value</th><th style="text-align:left">Basis</th><th style="text-align:left">Source</th></tr></thead><tbody></tbody></table></div></footer>
+</div>
+<div id="tip" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

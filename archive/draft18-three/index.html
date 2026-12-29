@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valbyparken disc golf</title>
+<meta name="claude:search" content="A 3D disc golf game on the 18-hole Valbyparken course in Copenhagen. One to six players share a screen, build bags of up to 15 discs from a catalogue of 908 real molds, and throw with simulated lift, drag, spin and wind. Shows a realistic park with trees, ponds, chain baskets, a wind gauge, a course map and a scorecard. Also: frisbee golf simulator, browser sports game, pass and play.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Tee signs, mando orange, chain grey: the interface borrows from what stands on the course. */
+:root{color-scheme:dark;--ink:#f6f7f2;--dim:#b9c2b8;--panel:rgba(15,24,19,.80);--solid:#101a14;--line:rgba(255,255,255,.15);--orange:#ff7a1a;--yellow:#f7d420;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#101a14;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.07);cursor:pointer;font-weight:600}
+button:hover{background:rgba(255,255,255,.15)}button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--orange);border-color:var(--orange);color:#1c0d00}button.go:hover{background:#ff9340}
+button[aria-pressed=true]{background:var(--ink);color:#122018;border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+input[type=text],input[type=search],select{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#1b2920;width:100%;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--orange);background:none}
+h1,h2,h3,.num{font-family:var(--num);font-weight:700;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.scroll{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the course. Drag to aim."></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#17301f;z-index:9;padding:20px}
+#load h1{font-size:clamp(40px,9vw,76px)}#load p{margin:0;color:var(--dim)}
+#load div{height:6px;width:min(420px,80vw);background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin:auto}#load i{display:block;height:100%;width:0;background:var(--orange)}
+</style>
+<div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading the course</p></div>
+
+<style>
+#start{position:fixed;inset:0;display:flex;z-index:5}
+#start>.scroll{width:min(560px,100%);max-height:100%;background:linear-gradient(90deg,rgba(13,22,16,.95),rgba(13,22,16,.86));padding:28px 28px 40px}
+#start h1{font-size:clamp(44px,7vw,68px)}#start .sub{margin:8px 0 22px;color:var(--dim);max-width:44ch}
+#start h2{font-size:24px;margin:24px 0 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;padding:0 12px}
+.pl{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.pl .sw{padding:0;border:0;width:44px;border-radius:50%;min-height:44px;box-shadow:inset 0 0 0 7px rgba(13,22,16,.9)}
+.pl .more{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;color:var(--dim);font-size:14px}
+.pl .more button{min-height:36px;padding:0 10px;font-size:14px}.pl .more label{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row2 label{font-size:14px;color:var(--dim)}
+#start .foot{margin-top:22px;font-size:13px;color:var(--dim)}#start .foot a{color:var(--ink)}
+#begin{width:100%;min-height:56px;font-size:20px;margin-top:24px}
+@media(max-width:600px){#start>.scroll{padding:20px 16px 32px}.pl{grid-template-columns:44px minmax(0,1fr) auto}.pl .x{grid-row:1;grid-column:3}.pl .bagb{grid-column:2/-1}}
+</style>
+<main id="start" hidden><div class="scroll">
+  <h1>Valbyparken</h1>
+  <p class="sub">18 holes in Copenhagen's largest park, laid out from the club's own course map. Pass the controls between up to six players.</p>
+  <button id="resume" class="go" hidden style="width:100%;margin-bottom:8px">Continue your round</button>
+  <h2 style="margin-top:0">Players</h2><div id="players"></div><button id="addp">Add player</button> <button id="addc">Add computer</button>
+  <h2>Tees</h2><div class="seg" id="tee"></div>
+  <h2>Holes</h2><div class="row2"><div class="seg" id="len"></div><label>First hole<select id="first"></select></label></div>
+  <h2>Wind</h2><div class="seg" id="wind"></div>
+  <h2>Time of day</h2><div class="seg" id="time"></div>
+  <h2>Flight preview</h2><div class="seg" id="assist"></div>
+  <h2>Graphics</h2><div class="seg" id="quality"></div>
+  <button id="begin" class="go">Tee off</button>
+  <p class="foot">Unofficial fan game. Course map, tees, baskets and mandos from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>; hills and tree species are approximate. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA approved list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>. Brand and disc names belong to their owners.</p>
+</div></main>
+
+<style>
+.hud{position:fixed;z-index:2;background:var(--panel);border-radius:8px}
+#hole{top:12px;left:12px;display:grid;grid-template-columns:auto auto;align-items:stretch;overflow:hidden}
+#hole .n{font-size:52px;padding:6px 16px;display:grid;place-items:center;background:var(--tee,#f7d420);color:#14201a;line-height:1}
+#hole .t{padding:7px 16px 8px 14px}#hole .t b{font:700 24px/1.1 var(--num);display:block}#hole .t span{color:var(--dim);font-size:14px;display:block}
+#who{top:90px;left:12px;padding:6px 14px 6px 10px;display:flex;gap:9px;align-items:center;font-weight:600}#who i{width:14px;height:14px;border-radius:50%;flex:none}
+#side{top:12px;right:12px;width:188px;overflow:hidden}#map{display:block;width:188px;height:212px;cursor:pointer}
+#wd{display:grid;grid-template-columns:46px 1fr;align-items:center;padding:6px 10px 8px;gap:8px}#wd svg{width:44px;height:44px}#wd b{font:700 24px/1 var(--num)}#wd span{display:block;color:var(--dim);font-size:13px;line-height:1.2}
+#tools{top:12px;left:50%;transform:translateX(-50%);display:flex;background:none;gap:6px}#tools button{padding:0 12px;background:var(--panel);font-size:14px;min-height:40px}
+#ctl{left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr) 210px;gap:18px;padding:12px 14px;max-width:1080px;margin:auto}
+#disc{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;text-align:left;width:100%;padding:8px 10px;height:auto}
+.dd{width:52px;height:52px;border-radius:50%;flex:none;display:block;box-shadow:inset 0 0 0 5px rgba(0,0,0,.17),inset 0 0 0 6px rgba(255,255,255,.3)}
+#disc b{font:italic 700 24px/1.05 var(--num);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#disc small{color:var(--dim);font-size:13px;font-weight:500}
+.fn{font:600 18px/1.2 var(--num);display:block;letter-spacing:.02em}
+#type{display:flex;gap:6px;margin-top:8px}#type button{flex:1;padding:0 4px;font-size:14px;min-height:40px}
+#knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 18px;align-content:center}#knobs label{font-size:14px;color:var(--dim);display:block}#knobs output{float:right;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#knobs .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:-6px}
+#shoot{display:grid;gap:8px;align-content:center}#throw{min-height:58px;font:700 26px/1 var(--num);touch-action:none}#cad{min-height:36px;font-size:14px}
+#meter{position:relative;height:18px;border-radius:4px;background:linear-gradient(90deg,#a92a1d 0 14%,#c98a1c 14% 30%,#d8c63a 30% 42%,#5fbf4a 42% 58%,#d8c63a 58% 70%,#c98a1c 70% 86%,#a92a1d 86%);opacity:.45}#meter.on{opacity:1}#meter i{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;left:0;box-shadow:0 0 0 2px #101a14}
+#pin,#tag{position:fixed;z-index:1;transform:translate(-50%,-100%);pointer-events:none;font:700 18px/1 var(--num);padding:5px 9px;background:var(--panel);border-radius:5px;white-space:nowrap}
+.lie{position:fixed;z-index:1;transform:translate(-50%,-100%);pointer-events:none;font-size:13px;font-weight:600;padding:2px 7px;border-radius:4px;color:#101a14;white-space:nowrap}
+#msg{position:fixed;z-index:3;left:50%;top:21%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 16px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.6);width:min(92vw,720px)}#msg h2{font-size:clamp(38px,7vw,68px)}#msg p{margin:6px 0 0;font-size:18px;font-weight:600}
+#fly{left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:22px;padding:9px 18px}#fly div{font-size:13px;color:var(--dim);white-space:nowrap}#fly b{display:block;color:var(--ink);font:700 25px/1.05 var(--num);font-variant-numeric:tabular-nums;min-width:58px}
+#next{left:50%;transform:translateX(-50%);bottom:84px;background:none;display:flex;gap:8px}#next button{background:var(--solid)}#next .go{background:var(--orange)}
+@media(max-width:860px){
+#tools{top:auto;bottom:auto;left:12px;top:132px;transform:none;flex-direction:column}#tools button{min-width:44px;padding:0 10px}
+#ctl{grid-template-columns:minmax(0,1fr) 124px;gap:8px 10px;padding:10px;left:0;right:0;bottom:0;border-radius:10px 10px 0 0}#knobs{grid-column:1/-1;grid-row:2;gap:0 14px;grid-template-columns:1fr 1fr}#knobs .ends{display:none}#knobs input{height:28px}#shoot{gap:6px;align-content:start}#disc{padding:5px 8px;grid-template-columns:40px minmax(0,1fr)}.dd{width:40px;height:40px}#disc b{font-size:21px}#type{margin-top:6px}
+#side{width:132px}#map{width:132px;height:150px}#wd{grid-template-columns:34px 1fr;padding:4px 7px 6px;gap:6px}#wd svg{width:32px;height:32px}#wd b{font-size:20px}#wd span{font-size:13px}#hole .n{font-size:40px;padding:4px 12px}#hole .t{padding:5px 12px 6px 10px}#hole .t b{font-size:21px}#who{top:78px}#fly{gap:12px;padding:8px 12px}#fly b{font-size:21px;min-width:44px}
+}
+@media(max-height:480px) and (min-width:600px){#side{width:120px}#map{width:120px;height:104px}#ctl{grid-template-columns:200px minmax(0,1fr) 130px;padding:6px 10px;gap:10px;bottom:4px}#knobs{grid-column:auto;grid-row:auto;grid-template-columns:repeat(4,minmax(0,1fr))}#disc small{display:none}#throw{min-height:46px}#cad{min-height:30px}}
+</style>
+<div id="play" hidden>
+  <div class="hud" id="hole"><div class="n num" id="hn">1</div><div class="t"><b id="hd"></b><span id="ht"></span></div></div>
+  <div class="hud" id="who"><i></i><span></span></div>
+  <div class="hud" id="tools"><button id="bCard">Scores</button><button id="bCam">Camera</button><button id="bSnd" aria-pressed="false">Mute</button><button id="bMenu">Menu</button></div>
+  <div class="hud" id="side"><canvas id="map" aria-label="Map of the hole. Press to enlarge."></canvas><div id="wd"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle r="20" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><path id="wa" d="M0 -16L9 6L0 1L-9 6Z" fill="#fff"/></svg><div><b id="ws"></b><span id="wt"></span></div></div></div>
+  <div id="pin" hidden></div><div id="lies"></div>
+  <div id="msg" hidden role="status"><h2></h2><p></p></div>
+  <div class="hud" id="fly" hidden><div><b id="fd"></b>distance</div><div><b id="fs"></b>km/h</div><div><b id="fh"></b>height</div><div><b id="fr"></b>rpm</div></div>
+  <div class="hud" id="next" hidden><button id="again">Take it back</button><button id="cont" class="go">Continue</button></div>
+  <div class="hud" id="ctl" hidden>
+    <div><button id="disc"><i class="dd"></i><span><b></b><span class="fn"></span><small></small></span></button><div id="type"></div></div>
+    <div id="knobs">
+      <label>Power <output></output><input type="range" id="kp" min="15" max="100" step="1"></label>
+      <label>Height <output></output><input type="range" id="kl" min="-4" max="35" step="0.5"></label>
+      <label>Release angle <output></output><input type="range" id="kh" min="-50" max="50" step="1"></label>
+      <label>Nose <output></output><input type="range" id="kn" min="-8" max="10" step="0.5"></label>
+    </div>
+    <div id="shoot"><div id="meter"><i></i></div><button id="throw" class="go">Throw</button><button id="cad">Ask the caddie</button></div>
+  </div>
+</div>
+
+<style>
+dialog{border:0;border-radius:10px;background:var(--solid);color:var(--ink);padding:0;width:min(1120px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);overflow:hidden}
+dialog::backdrop{background:rgba(5,10,7,.6)}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.dh h2{font-size:30px;flex:1}
+#card table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#card td,#card th{padding:7px 4px;text-align:center;min-width:34px;font-weight:500;border-bottom:1px solid var(--line)}#card th{color:var(--dim)}
+#card .name{text-align:left;position:sticky;left:0;background:var(--solid);padding:0 12px 0 18px;font-weight:600;color:var(--ink);min-width:120px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#card td span{display:inline-grid;place-items:center;width:28px;height:28px;border:2px solid transparent}#card .bird span{border-color:var(--yellow);border-radius:50%}#card .eag span{background:var(--yellow);color:#14201a;border-radius:50%}#card .bog span{border-color:#8a968c}#card .dbl span{background:#59645c}
+#card .tot{font:700 22px/1 var(--num)}#card .scroll{touch-action:pan-x pan-y;max-height:60dvh}#card .st{padding:14px 18px;display:grid;gap:4px;color:var(--dim)}#card .st b{color:var(--ink)}
+#mapd canvas{display:block;margin:auto;max-width:100%;max-height:calc(100dvh - 100px)}#mapd{width:auto}
+#pick .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;padding:14px 18px 20px;max-height:70dvh}
+.dbtn{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;text-align:left;align-items:center;height:auto;padding:8px 10px}.dbtn .dd{width:42px;height:42px}.dbtn b{font:italic 700 20px/1.1 var(--num);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbtn small{color:var(--dim);font-weight:500;font-size:13px}.dbtn[aria-pressed=true] small{color:#3c4a41}
+</style>
+<dialog id="card" aria-label="Scorecard"><div class="dh"><h2>Scorecard</h2><button id="cClose" class="go">Close</button></div><div class="scroll" id="tbl"></div><div class="st" id="stats"></div></dialog>
+<dialog id="mapd" aria-label="Hole map"><div class="dh"><h2 id="mapt"></h2><button data-close>Close</button></div><canvas></canvas></dialog>
+<dialog id="pick" aria-label="Choose a disc"><div class="dh"><h2>Choose a disc</h2><button data-close>Close</button></div><div class="g scroll"></div></dialog>
+<dialog id="menu" aria-label="Menu" style="width:min(420px,calc(100vw - 20px))"><div class="dh"><h2>Menu</h2><button data-close>Close</button></div><div style="padding:18px;display:grid;gap:10px"><button id="mBag">Edit this player's bag</button><button id="mFull">Full screen</button><button id="mQuit">Save and leave the round</button><p id="keys" style="margin:4px 0 0;color:var(--dim);font-size:14px">Drag to aim, or use the arrow keys. W and S set power, Q and E tilt the disc, Z and X tip the nose, 1 to 3 change grip, Tab swaps disc, Space throws, C changes camera, M opens the map.</p></div></dialog>
+
+<style>
+#bag{height:calc(100dvh - 20px)}#bag[open]{display:flex;flex-direction:column}
+#bag .in{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 300px;min-height:0}#bag .in>div{padding:14px 16px;min-height:0;display:flex;flex-direction:column;gap:10px}#bag .in>div+div{border-left:1px solid var(--line)}
+#bag h3{font-size:22px}.slot{display:grid;grid-template-columns:34px minmax(0,1fr) 40px;gap:8px;align-items:center;margin-bottom:4px}.slot .dd{width:32px;height:32px;min-height:0;padding:0;border:0}.slot>button.nm{height:auto;min-height:40px;padding:3px 8px;text-align:left;line-height:1.15;border-color:transparent}.slot b{font:italic 700 18px/1.1 var(--num)}.slot small{color:var(--dim);font-size:13px;display:block;font-weight:500}.slot .rm{padding:0;min-height:40px}
+#filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,38px) 76px;align-items:center;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.it>span{text-align:center;font:600 19px/1 var(--num)}.it>button.nm{border:0;background:none;text-align:left;height:auto;min-height:48px;padding:4px 4px;line-height:1.2}.it small{display:block;color:var(--dim);font-size:13px;font-weight:500}.it.on{background:rgba(255,255,255,.08)}.it .add{min-height:38px;padding:0 6px}
+.hd{color:var(--dim);font-size:13px}.hd>span{font:500 13px/1.6 Barlow,sans-serif}
+#chart{width:100%;flex:1;min-height:200px;display:block}#det p{margin:0;color:var(--dim);font-size:14px}#det b{color:var(--ink)}
+#tabs{display:none}
+@media(max-width:900px){#bag .in{grid-template-columns:minmax(0,1fr)}#bag .in>div{display:none;border:0!important}#bag[data-tab="0"] .in>div:nth-child(1),#bag[data-tab="1"] .in>div:nth-child(2),#bag[data-tab="2"] .in>div:nth-child(3){display:flex}#tabs{display:flex;padding:10px 16px 0}#filters{grid-template-columns:1fr 1fr}.it{grid-template-columns:minmax(0,1fr) repeat(4,30px) 62px}.dh h2{font-size:24px}}
+</style>
+<dialog id="bag" data-tab="1" aria-label="Bag builder"><div class="dh"><h2 id="bagT"></h2><button id="bagX" class="go">Done</button></div>
+  <div class="seg" id="tabs"><button>Bag</button><button>Discs</button><button>Flight</button></div>
+  <div class="in">
+    <div><h3 id="bagN"></h3><select id="fill" aria-label="Fill the bag with a set"></select><div class="scroll" id="slots" style="flex:1"></div></div>
+    <div><div id="filters"><input type="search" id="q" placeholder="Search 908 discs" aria-label="Search discs"><select id="fb" aria-label="Brand"></select><select id="ft" aria-label="Type"></select><select id="fs2" aria-label="Sort"><option value="name">By name</option><option value="speed">Fastest first</option><option value="over">Most overstable</option><option value="under">Most understable</option><option value="glide">Most glide</option></select></div><div class="it hd"><span style="text-align:left" id="cnt"></span><span>Speed</span><span>Glide</span><span>Turn</span><span>Fade</span><span></span></div><div class="scroll" id="list" style="flex:1"></div></div>
+    <div id="det"><h3 id="dn"></h3><p id="ds"></p><label id="dwl" style="font-size:14px">Weight <b id="dwv"></b><input type="range" id="dw" min="150" max="180" step="1"></label><svg id="chart" role="img" aria-label="Simulated flight seen from above"></svg><p id="dc"></p></div>
+  </div>
+</dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
