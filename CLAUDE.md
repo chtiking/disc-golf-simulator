@@ -35,11 +35,12 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Clean releases pay up to par, and a hole pays once a round unless you do better.
    - Load pictures and data with `get` in files.js, or the release cannot find them.
 
-9. New look, "Chainsong". **Built on 2026-12-30 on branch `chainsong-ui`, waiting for a verdict.** From the owner's design folder `chainsong/`, which stays out of this repository. Taken over: screens, disc pictures, chains, icon. Left out: its song and its packs (Part 3).
+9. New look, "Chainsong". **Built on 2026-12-30 on branch `chainsong-ui`, waiting for a verdict.** From the owner's design folder `chainsong/`, which stays out of this repository. Taken over: screens, disc pictures, chains, icon. Left out: its packs (Part 3) and its song, because the owner wanted one from scratch (`song.js`).
    - The park is the background. One coral button on a screen, white round plates with dark text, big words, few words. No dark see-through panels.
    - Holes hang as chains (`chains.js`): length is the hole's length, gold is under par or all three stars, dark is over par.
    - Every mold has a print drawn in code (`prints.js`), the same in the menus and on the disc in the game. No maker's stamp is copied.
    - The small map is gone from the throw screen and sits behind the pause button. Ask the owner whether it is missed.
+   - The song: "zen tune notes from hitting the metallic baskets". Every basket is a metal bowl with one note of D E G A C, long holes low, and the 18 notes in order are a tune (`TUNE`). Chains, tray and band ring it, a finger along the chains plays it, the round page plays it back with the scores. Other sounds stay on those five notes. Nobody has judged it by ear yet: speed is `BEAT`, how long it rings is `BOWL`.
    - White words need shade behind them: check new ones in snow at noon. Check every screen upright, sideways and on a computer.
 
 ## Next steps

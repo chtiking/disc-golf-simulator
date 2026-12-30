@@ -23,6 +23,7 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 - **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the gold. Settings also has the two timed gauges (the default with a mouse) and a flick.
 - **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
 - **Holes are chains.** On the first screen every hole hangs from a rod, as long as the hole itself. Run a finger along them to choose one.
+- **The song.** Every basket is a metal bowl with a note of its own, and the 18 notes in order are one slow tune. A disc in the chains rings it, and after a round you hear how you played it.
 - **Stars.** Three goals on every hole, 54 in all.
 - **Skills.** Playing earns experience. Each level gives a point for power, accuracy, putting or wet grip.
 - **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a count of the days you played, and a result to share as text. There is no server: the date decides the holes.
