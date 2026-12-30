@@ -1,9 +1,9 @@
 // Course furniture built from primitives. Vertex: position, normal, colour, material code, uv.
-// Material codes: 0 plain, 1 metal, 2 wood, 3 turf, 4 skin, 5 cloth, 6 disc, 7 chain, 8 printed (uses the texture).
+// Material codes: 0 plain, 1 metal, 2 wood, 3 turf, 4 skin, 5 cloth, 6 disc, 7 chain, 8 printed (uses the texture), 9 the foil of a pack.
 import { gl, buffer, vao, texture } from './gl.js';
 import { BASKET, drape } from './sim.js';
-import { rng } from './course.js';
-import { printOf } from './prints.js';
+import { holes, rng } from './course.js';
+import { skinOf } from './prints.js';
 export class Mesh {
   constructor() { this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
   tri(v, n, c, m, uv) { const o = this.p.length / 3; for (let k = 0; k < v.length; k++) { this.p.push(...v[k]); this.n.push(...n[k].map((x) => Math.round(x * 127))); if (this.n.length % 4) this.n.push(0); this.c.push(...c, m); this.t.push(...(uv ? uv[k] : [0, 0])); } return o; }
@@ -45,5 +45,17 @@ export function discMesh(d) {
   const R = d.dia / 200, h = d.height / 100, w = Math.min(d.rim / 100, R * 0.3), rd = Math.min(d.rimDepth / 100, h - 0.002), o = h * 0.45, V = (x, y) => [x, y - o], m = new Mesh();
   m.lathe([V(0.0001, h), V(R * 0.3, h), V(R * 0.6, h * 0.99), V(R - w * 1.5, h * 0.965), V(R - w * 0.9, h * 0.88), V(R - w * 0.35, h * 0.66), V(R - w * 0.06, h * 0.46), V(R, h * 0.36), V(R - w * 0.08, h * 0.22), V(R - w * 0.45, h * 0.05), V(R - w * 0.8, 0), V(R - w, h * 0.04), V(R - w, rd * 0.86), V(R - w * 1.2, rd), V(R * 0.4, rd * 1.02), V(0.0001, rd * 1.02)].reverse(), 64, [255, 255, 255], 6, R); return m.build();
 }
-/** White plastic and a black print: the shader gives both their colour. */
-export function discTex(d) { return canvasTex(512, 512, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); const p = printOf(d), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 512; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, 512, 512); x.drawImage(k, 0, 0); }); }
+/** Plastic and print of a disc of somebody's own. own: it is our print, which the shader inks, and not an official stamp in its own colours. */
+export function discTex(x) { const { data, own } = skinOf(x); return Object.assign(texture(512, 512, 'srgb8', { data, mips: true, aniso: 8 }), { own }); }
+/** A foil bag for discs, 26 cm wide and 34 high, its middle at 0. The strip above the seam is a piece of its own: the shader curls it back as it tears. */
+export const PACK = { w: 0.13, h: 0.17, seam: 0.135 };
+export function packMesh() {
+  const { w, h, seam } = PACK, m = new Mesh(), NX = 26, sheet = (y0, y1, ny, strip) => { for (const f of [1, -1]) { const at = (i, j) => { const x = (i / NX * 2 - 1) * w, y = y0 + (y1 - y0) * j / ny, u = x / w, v = y / (h * 0.86); return [x, y, f * (0.0012 + 0.027 * Math.sqrt(Math.max(0, 1 - u * u)) * Math.max(0, 1 - v * v) ** 0.6)]; }, V = [], N = [], U = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= NX; i++) { const p = at(i, j), a = at(Math.min(NX, i + 1), j), b = at(Math.max(0, i - 1), j), c = at(i, Math.min(ny, j + 1)), d = at(i, Math.max(0, j - 1)), e = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], g = [c[0] - d[0], c[1] - d[1], c[2] - d[2]], n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], l = Math.hypot(...n) || 1; V.push(p); N.push(n.map((q) => q / l * f)); U.push([f > 0 ? i / NX : 1 - i / NX, 0.5 - p[1] / h / 2]); } const o = m.tri(V, N, [strip ? 255 : 0, 0, 0], 9, U), W = NX + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < NX; i++) { const k = o + j * W + i; m.i.push(k, k + 1, k + W, k + W, k + 1, k + W + 1); } } };
+  sheet(-h, seam, 26, false); sheet(seam, h, 4, true); return m.build();
+}
+/** The front of a pack. The words are ours, the chains are the holes. */
+export function packTex({ name, discs, tint }) { return canvasTex(512, 670, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, tint[0]); g.addColorStop(1, tint[1]); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.55)'; for (const y of [0, h - 34]) for (let k = 0; k < 6; k++) x.fillRect(0, y + 4 + k * 5.4, w, 1.6);
+  x.textAlign = 'center'; x.fillStyle = '#14181f'; x.font = 'condensed 800 112px "Bricolage Grotesque",sans-serif'; x.fillText('Chainsong', w / 2, 178, w - 40); x.strokeStyle = '#fff6ea'; x.lineWidth = 5; x.beginPath(); x.moveTo(34, 206); x.lineTo(w - 34, 206); x.stroke(); x.lineWidth = 2.6; const l = holes.map((q) => q.m.yellow), top = Math.max(...l);
+  l.forEach((v, i) => { const X = 46 + i * (w - 92) / 17, n = Math.round(5 + 19 * v / top); for (let k = 0; k < n; k++) { x.beginPath(); x.ellipse(X, 217 + k * 12, k % 2 ? 2.2 : 4.6, 8, 0, 0, 7); x.stroke(); } }); x.fillStyle = '#fff6ea'; x.font = '800 38px "Bricolage Grotesque",sans-serif'; x.fillText(name, w / 2, 566); x.font = '600 26px "Instrument Sans",sans-serif'; x.fillText(`${discs} discs`, w / 2, 600);
+}); }

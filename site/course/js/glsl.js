@@ -87,7 +87,7 @@ vec3 shade(Surf s, vec2 fc){
   float Fe = s.f0 + (max(1. - s.rough, s.f0) - s.f0) * pow(max(1. - nv, 0.), 5.); vec3 R = reflect(-V, s.N); float occ = clamp(lum(irr(q, R)) / (lum(irr(skySH(), R)) + 1e-9), 0., 1.); c += envAt(R, s.rough) * Fe * occ * s.ao * (1. - .45 * thin);
 
 #else
-  c += vec3(q.r.x, q.g.x, q.b.x) * .28 * (s.f0 + .10 * (1. - s.rough) * pow(max(1. - nv, 0.), 4.)) * s.ao;
+  c += (s.f0 > .6 ? irr(q, reflect(-V, s.N)) * .5 : vec3(q.r.x, q.g.x, q.b.x) * .28) * (s.f0 + .10 * (1. - s.rough) * pow(max(1. - nv, 0.), 4.)) * s.ao;
 #endif
   c += lamp(uL0P, uL0C, s, V) + lamp(uL1P, uL1C, s, V) + lamp(uL2P, uL2C, s, V); return c; }
 /** Water film: darker, smoother. */
