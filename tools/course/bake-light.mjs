@@ -9,7 +9,7 @@ const RAYS = 64, LY = [0.35, 1.6, 3.6, 6.5, 10.5, 16], dirs = [];
 function grid(h) { const l = Object.values(h.route).flat(), x = l.map((p) => p[0]), z = l.map((p) => p[1]), x0 = Math.min(...x) - 22, z0 = Math.min(...z) - 22, w = Math.max(...x) + 22 - x0, d = Math.max(...z) + 22 - z0, s = Math.max(3, Math.sqrt(w * d / 1200)); return { x0: Math.round(x0), z0: Math.round(z0), s: Math.round(s * 100) / 100, nx: Math.ceil(w / s) + 1, nz: Math.ceil(d / s) + 1, y: LY, rays: RAYS, wood: woodMark }; }
 for (let i = 0; i < RAYS; i++) { const y = 1 - 2 * (i + 0.5) / RAYS, r = Math.sqrt(1 - y * y), a = i * 2.399963; dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
 const oct = (n) => { const e = 1 / (Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2])); let x = n[0] * e, z = n[2] * e; if (n[1] < 0) { const q = x; x = (1 - Math.abs(z)) * Math.sign(q || 1); z = (1 - Math.abs(q)) * Math.sign(z || 1); } return [Math.round((x * 0.5 + 0.5) * 255), Math.round((z * 0.5 + 0.5) * 255)]; };
-const GM = { grass: 2, litter: 1, dirt: 3, gravel: 3, asphalt: 3 }, LEAF = [6, 5, 7, 5, 6, 7, 7, 7, 7], DENS = [0.42, 0.45, 0.42, 0.5, 0.42, 0.7, 1.0, 0.9, 0.5];
+const GM = { grass: 2, litter: 1, dirt: 3, gravel: 3, asphalt: 3 }, LEAF = [6, 5, 7, 5, 6, 7, 7, 7, 7, 5, 5, 7], DENS = [0.42, 0.45, 0.42, 0.5, 0.42, 0.7, 1.0, 0.9, 0.5, 0.45, 1.2, 0.4];
 let R; function trace(o, d, noLeaves) {
   const leafAt = new Map(); let t = 0.02, x, y, z; const max = 70;
   while (t < max) { // short steps are enough: trunks are found analytically inside each step

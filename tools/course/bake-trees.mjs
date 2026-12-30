@@ -12,12 +12,17 @@ const V = [
   { sp: 'hawthorn', p: 'bush_1', seed: 91, o: (t) => { t.leaves.count = Math.round(t.leaves.count * 1.4); } },
   { sp: 'poplar', p: 'ash_medium', seed: 77, o: (t) => { pole(t, { a: 17, n: 34, l: 17, s: 0.06 }); t.branch.radius[0] = 0.75; t.branch.length[0] = 60; t.leaves.count = 9; t.leaves.size = 3; } },
   { sp: 'maple', p: 'ash_medium', seed: 8, o: (t) => { pole(t, { a: 55, n: 9, l: 9, s: 0.25 }); t.branch.length[0] = 26; t.branch.radius[0] = 0.34; t.leaves.size = 3.6; t.leaves.count = 5; } },
+  // From the owner's photos: a trunk a metre thick that forks low, ivy to put around a trunk, and a birch with hanging twigs.
+  { sp: 'oak', p: 'oak_medium', seed: 23, o: (t) => { Object.assign(t.branch.radius, { 0: 2.1, 1: 0.6 }); Object.assign(t.branch.length, { 0: 34, 1: 17 }); Object.assign(t.branch.taper, { 0: 0.5 }); t.branch.start[1] = 0.34; t.branch.children[0] = 6; t.branch.segments[0] = 15; t.branch.gnarliness[1] = 0.06; t.branch.force.strength = 0.006; t.leaves.count = 14; } },
+  { sp: 'ivy', p: 'ash_medium', seed: 5, o: (t) => { pole(t, { a: 66, n: 64, l: 9, s: 0.0 }); t.branch.levels = 1; t.branch.length[0] = 48; Object.assign(t.leaves, { count: 26, size: 3.8, start: 0.0 }); }, wide: (u) => 0.3 + 1.6 * st(0.2, 0.5, u) * (1 - 0.5 * st(0.7, 1, u)) },
+  { sp: 'birch', p: 'ash_medium', seed: 61, o: (t) => { pole(t, { a: 40, n: 11, l: 17, s: 0.3 }); t.branch.radius[0] = 1.3; t.branch.length[2] = 9; t.branch.force.strength = -0.02; t.branch.gnarliness[1] = 0.16; t.leaves.count = 9; t.leaves.size = 3; } },
 ];
 const LOD = [{}, { sectionStride: 3, segmentFactor: 0.6, leafStride: 3, leafScale: 1.7, billboard: 'single' }, { sectionStride: 6, segmentFactor: 0.34, leafStride: 8, leafScale: 2.75, billboard: 'single' }];
 const h2 = (n) => { const s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); }, st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const arrays = {}, kinds = [];
 V.forEach((v, k) => {
   const t = new Tree(), o = structuredClone(presets[v.p]); o.seed = v.seed; o.leaves.sizeVariance = 0.5; v.o(o); t.options.copy(o); t.generate(); const g = LOD.map((l) => t.createGeometry(l));
+  if (v.wide) { const top = Math.max(...g[0].leaves.attributes.position.array.filter((_, i) => i % 3 === 1)); for (const { leaves: q } of g) for (let a = q.attributes.position, i = 0; i < a.count; i++) { const w = v.wide(a.getY(i) / top); a.setX(i, a.getX(i) * w); a.setZ(i, a.getZ(i) * w); } }
   const p = g[0].leaves.attributes.position, rs = []; let H = 0, low = []; for (let i = 0; i < p.count; i++) { rs.push(Math.hypot(p.getX(i), p.getZ(i))); H = Math.max(H, p.getY(i)); low.push(p.getY(i)); } rs.sort((a, b) => a - b); low.sort((a, b) => a - b);
   const R = rs[(rs.length * 0.88) | 0], B = Math.max(0, low[(low.length * 0.03) | 0]), bp = g[0].branches.attributes.position; let tr = 0; for (let i = 0; i < 12; i++) tr = Math.max(tr, Math.hypot(bp.getX(i), bp.getZ(i)));
   const M = Math.max(rs[rs.length - 1], H) * 1.08, kind = { sp: v.sp, H, R, B, tr, M, lods: [] };

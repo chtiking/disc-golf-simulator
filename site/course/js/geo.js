@@ -16,13 +16,15 @@ export class Mesh {
   build() { return upload(new Float32Array(this.p), new Int8Array(this.n), new Uint8Array(this.c), new Uint32Array(this.i), new Float32Array(this.t)); }
 }
 export function upload(p, n, c, i, t) { const nn = n.length === p.length ? (() => { const q = new Int8Array(p.length / 3 * 4); for (let k = 0; k < p.length / 3; k++) q.set(n.subarray(k * 3, k * 3 + 3), k * 4); return q; })() : n; const a = [[0, buffer(p), 3, gl.FLOAT], [1, buffer(nn), 4, gl.BYTE, true], [2, buffer(c), 4, gl.UNSIGNED_BYTE, true]]; if (t) a.push([3, buffer(t), 2, gl.FLOAT]); return vao(a, i); }
-const STEEL = [118, 118, 112], RUST = [104, 86, 68];
-/** A galvanised two-ring basket like the ones on the course: open top, round number plate, three-ring tray. */
-export function basketMesh() {
-  const B = BASKET, m = new Mesh(), P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r]; m.tube([0, -0.05, 0], [0, 1.62, 0], 0.03, 0.03, 16, STEEL, 1, true);
-  for (const [r, y, t] of [[B.r, B.rim, 0.0065], [B.r - 0.002, B.rim - 0.075, 0.0045], [B.r - 0.006, B.rim - 0.15, 0.0045], [B.r - 0.016, B.tray, 0.006], [0.22, B.tray, 0.004], [0.11, B.tray, 0.004], [0.285, B.chainTop + 0.03, 0.0065], [0.30, B.chainTop + 0.085, 0.0055], [0.17, B.chainTop + 0.03, 0.005]]) m.ring(r, y, t, STEEL);
-  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28319; m.tube(P(a, B.r - 0.016, B.tray), P(a, B.r, B.rim), 0.0028, 0.0028, 5, STEEL); m.tube(P(a, 0.03, B.tray), P(a, B.r - 0.016, B.tray), 0.0028, 0.0028, 5, STEEL); if (i % 2 === 0) m.tube(P(a, 0.285, B.chainTop + 0.03), P(a, 0.3, B.chainTop + 0.085), 0.003, 0.003, 5, STEEL); if (i % 3 === 0) m.tube(P(a, 0.03, B.chainTop + 0.075), P(a, 0.29, B.chainTop + 0.03), 0.0045, 0.0045, 6, STEEL); }
-  m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, B.chainTop + 0.03, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
+const STEEL = [118, 118, 112], BLUE = [38, 84, 134];
+/** A galvanised two-ring basket like the ones on the course: open top, round number plate, three-ring tray. From the owner's photos: 8 has a blue cage and a solid blue band around the top, 18 a ball on its pole, and neither has a plate. */
+export function basketMesh(n) {
+  const B = BASKET, m = new Mesh(), P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], own = n === 8 || n === 18, cage = n === 8 ? BLUE : STEEL, up = B.chainTop + 0.03; m.tube([0, -0.05, 0], [0, own ? B.top : 1.62, 0], 0.03, 0.03, 16, STEEL, 1, true);
+  for (const [r, y, t, c] of [[B.r, B.rim, 0.0065, cage], [B.r - 0.002, B.rim - 0.075, 0.0045, cage], [B.r - 0.006, B.rim - 0.15, 0.0045, cage], [B.r - 0.016, B.tray, 0.006, cage], [0.22, B.tray, 0.004, cage], [0.11, B.tray, 0.004, cage], [0.285, up, 0.0065, STEEL], [0.30, B.chainTop + 0.085, 0.0055, STEEL], [0.17, up, 0.005, STEEL]]) m.ring(r, y, t, c, n === 8 ? 0 : 1);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28319; m.tube(P(a, B.r - 0.016, B.tray), P(a, B.r, B.rim), 0.0028, 0.0028, 5, cage); m.tube(P(a, 0.03, B.tray), P(a, B.r - 0.016, B.tray), 0.0028, 0.0028, 5, cage); if (i % 2 === 0) m.tube(P(a, 0.285, up), P(a, 0.3, B.chainTop + 0.085), 0.003, 0.003, 5, STEEL); if (i % 3 === 0) m.tube(P(a, 0.03, B.chainTop + 0.075), P(a, 0.29, up), 0.0045, 0.0045, 6, STEEL); }
+  if (n === 8) for (const r of [0.302, 0.298]) m.tube([0, B.chainTop - 0.02, 0], [0, B.chainTop + 0.15, 0], r, r, 40, BLUE, 0);
+  if (n === 18) m.lathe(Array.from({ length: 9 }, (_, i) => [0.085 * Math.sin(i * Math.PI / 8), B.top + 0.05 - 0.085 * Math.cos(i * Math.PI / 8)]), 20, [122, 40, 32], 0, 1);
+  m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, up, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
 }
 export function chainMesh() { // ribbons with a link texture, two crossed per strand; the ends pass a loose ring and dangle
   const B = BASKET, m = new Mesh(), R = rng(7), top = B.chainTop + 0.03, strand = (a, r0, r1) => {
@@ -35,6 +37,8 @@ export function chainMesh() { // ribbons with a link texture, two crossed per st
   for (let i = 0; i < 16; i++) strand(i / 16 * 6.28319, 0.283, B.gather); for (let i = 0; i < 8; i++) strand((i + 0.5) / 8 * 6.28319, 0.168, B.gather * 0.8); m.ring(B.gather - 0.008, B.ends, 0.004, STEEL, 1, 14); return m.build();
 }
 export function chainTex() { return canvasTex(32, 128, (x) => { x.clearRect(0, 0, 32, 128); for (let i = 0; i < 4; i++) { x.strokeStyle = '#fff'; x.fillStyle = '#d8d8d8'; x.lineWidth = 6; if (i % 2) { x.beginPath(); x.ellipse(16, i * 32 + 16, 8, 18, 0, 0, 7); x.stroke(); } else x.fillRect(13, i * 32 - 3, 7, 38); } }, true); }
+/** A bare twig, for the cards of a tree without its leaves: a crown in winter is a haze of twigs far finer than the branches of its mesh. */
+export function twigTex() { return canvasTex(512, 512, (x) => { const R = rng(21); x.strokeStyle = '#fff'; x.lineCap = 'round'; const grow = (px, py, a, l, w) => { const n = Math.max(2, Math.round(l / 58)); for (let i = 0; i < n; i++) { const qx = px + Math.sin(a) * l / n, qy = py + Math.cos(a) * l / n; x.lineWidth = Math.max(3.5, w * (1 - 0.6 * i / n)); x.beginPath(); x.moveTo(px, py); x.lineTo(qx, qy); x.stroke(); px = qx; py = qy; a += (R() - 0.5) * 0.3; if (l > 75) grow(px, py, a + (i % 2 ? 1 : -1) * (0.45 + R() * 0.4), l * (0.42 + R() * 0.24) * (1 - 0.4 * i / n), w * 0.6); } }; grow(256, 0, 0, 490, 15); }); }
 export function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); return texture(w, h, 'srgb8', { img: c, mips: true, aniso: 8, repeat, flip: false }); }
 /** Disc with the mold's true diameter, height, rim width and rim depth. */
 export function discMesh(d) {

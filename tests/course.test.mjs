@@ -1,6 +1,6 @@
 // All eighteen holes: where things stand, which side of a line is in, and that each hole can be played to the end.
 import test from 'node:test'; import { TAP } from '../site/course/js/turns.js'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import zlib from 'node:zlib';
-import * as C from '../site/course/js/course.js'; import { TRUNKS } from '../site/course/js/city.js'; import { params, makeWind, ruling, Throw } from '../site/course/js/sim.js'; import { loadDiscs, byId } from '../site/course/js/discs.js'; import { Aim, Shot, preview } from '../site/course/js/clicks.js';
+import * as C from '../site/course/js/course.js'; import { TRUNKS } from '../site/course/js/city.js'; import { SEEN } from '../site/course/js/seen.js'; import { params, makeWind, ruling, Throw } from '../site/course/js/sim.js'; import { loadDiscs, byId } from '../site/course/js/discs.js'; import { Aim, Shot, preview } from '../site/course/js/clicks.js';
 globalThis.fetch = async () => ({ text: async () => readFileSync(new URL('../site/course/data/discs.csv', import.meta.url), 'utf8') }); await loadDiscs();
 const TEES = ['white', 'yellow', 'red'], each = (f) => { for (const h of C.holes) for (const t of TEES) f(h, t, h.route[t]); }, along = (l) => Array.from({ length: Math.floor(C.along(l, l.at(-1)).L) }, (_, s) => C.pointAt(l, s));
 
@@ -15,6 +15,11 @@ test('the ground, the ponds and the trunks are the ones the city measured', () =
   C.ponds.forEach((p, k) => { for (const [x, z] of p) { const m = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]), at = (f) => [m[0] + (x - m[0]) * f, m[1] + (z - m[1]) * f]; assert.ok(C.ground(...at(0.5)) < C.pondY[k], `pond ${k} has no bed`); const dry = at(1 + 4 / Math.hypot(x - m[0], z - m[1])); assert.ok(C.shore(...dry) < 0.4 || C.ground(...dry) > C.pondY[k], `pond ${k} floods ${dry}`); } });
   for (const h of C.holes) for (const t in h.tee) { const p = h.tee[t], q = C.pointAt(h.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const [u, v] of [[0.3, 0.75], [0.3, -0.75], [-2.8, 0.75], [-2.8, -0.75]]) { const e = C.ground(p[0] + u * Math.cos(a) - v * Math.sin(a), p[1] + u * Math.sin(a) + v * Math.cos(a)) - C.ground(...p); assert.ok(Math.abs(e) < 0.05, `the ${t} mat of hole ${h.n} is ${e} m off the ground`); } }
   const there = TRUNKS.filter(([x, z]) => C.treesNear(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < 0.1)).length; assert.ok(there > TRUNKS.length * 0.95, `${there} of ${TRUNKS.length} trunks`);
+});
+test('the trees seen in photos stand near where they were seen, on their trunk in the register if there is one, and a leaning one is hit where it is drawn', () => {
+  for (const { hole: n, from, seen } of SEEN) { const h = C.holes[n - 1], l = h.route[from] || h.route.white, L = C.along(l, l.at(-1)).L; for (const [d, e, k] of seen) { const s = d + (h.route[from] ? 0 : L), p = C.pointAt(l, Math.max(0, Math.min(L, s))), r = Math.hypot(e, s - Math.max(0, Math.min(L, s))); assert.ok(C.trees.some((t) => t.k === k && Math.abs(Math.hypot(t.x - p[0], t.z - p[1]) - r) < 4.7), `hole ${n}: no ${C.KIND[k][0]} at ${d}, ${e}`); } }
+  const t = C.trees.find((q) => q.k === 11 && q.lean > 0.2), y = 6, hit = (x, z) => { const shot = new Throw(params({ arm: 26 }, { type: 'back', disc: { disc: byId.get('MVP|Ion'), g: 173 }, yaw: 0, hyzer: 0, launch: 0, nose: 0, power: 0.5 }, [x, z])); shot.s.set([x - 0.1, t.y + y, z, 9, 0, 0]); shot.hits(x - 0.2, t.y + y, z); return shot.events.some((e) => e.type === 'trunk'); };
+  assert.ok(hit(t.x + t.lx * y, t.z + t.lz * y) && !hit(t.x, t.z), 'the lean is missing in the physics');
 });
 // The gauges as a steady player would use them: look down the fairway, or 8 degrees to a side of it, and stop both gauges in the green.
 for (const part of [0, 1, 2]) test(`holes ${part * 6 + 1} to ${part * 6 + 6} can be finished in par and two`, () => { for (const h of C.holes.slice(part * 6, part * 6 + 6)) {
