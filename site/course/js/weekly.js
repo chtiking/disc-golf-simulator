@@ -29,8 +29,9 @@ const SIZE = 5;
 export const weekOf = (day) => { const t = Date.parse(day), d = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - d * 864e5).toISOString().slice(0, 10); };
 /** The list of a week in its order, without what this player has no disc for. */
 export function drawn(week, p) { const R = rng(Math.round(Date.parse(week) / 864e5) * 6151 + 3), l = Object.keys(TASKS).map((k) => [R(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); return l.filter((k) => !TASKS[k].need || TASKS[k].need(p)).slice(0, SIZE); }
-const count = (set, k) => Math.min(TASKS[k].times, set.got[k]?.length || 0);
-export const tally = (set) => set.keys.map((k) => ({ key: k, what: TASKS[k].what, n: count(set, k), of: TASKS[k].times })), ready = (set) => set.keys.every((k) => count(set, k) >= TASKS[k].times);
+const swap = { left: 'right', right: 'left' }, count = (set, k) => Math.min(TASKS[k].times, set.got[k]?.length || 0);
+/** left: for a left-hander, whose discs curve the other way. */
+export const tally = (set, left) => set.keys.map((k) => ({ key: k, what: left ? TASKS[k].what.replace(/\b(left|right)\b/g, (w) => swap[w]) : TASKS[k].what, n: count(set, k), of: TASKS[k].times })), ready = (set) => set.keys.every((k) => count(set, k) >= TASKS[k].times);
 /** The set to play. A set somebody has begun waits until it is done, however long that takes: a new week only replaces one that is finished or untouched. */
 export function current(set, p, day) { const week = weekOf(day); return set && (set.week === week || (!ready(set) && Object.keys(set.got).length)) ? set : { week, keys: drawn(week, p), got: {} }; }
 /** Counts a throw. Returns what got on by it, and whether that was the last piece, which brings a pack. */

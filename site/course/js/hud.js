@@ -1,5 +1,5 @@
 // What lies over the picture: markers for the basket and your disc, the line of the coming throw, the map and the click gauge.
-import { HEDGES, HOUSES } from './near.js';
+import { HEDGES, HOUSES, PLACES } from './near.js';
 import * as M from './mathx.js';
 import * as C from './course.js';
 import { STEPS, Pull } from './clicks.js';
@@ -65,7 +65,7 @@ function drawMap(s) {
   const [u, v, q] = seen, at = (x, z) => [w / 2 + q * (x * R[0] + z * R[1] - u), h / 2 - q * (x * F[0] + z * F[1] - v)];
   g.fillStyle = '#6d8a4c'; g.fillRect(0, 0, w, h); g.save(); g.transform(q * R[0], -q * F[0], q * R[1], -q * F[1], w / 2 - q * u, h / 2 + q * v); g.drawImage(paint.cv, ...paint.box); g.restore();
   const path = (l, c, lw, dash = []) => { g.beginPath(); l.forEach((p, i) => { const [x, y] = at(p[0], p[2]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.setLineDash(dash); g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.stroke(); g.setLineDash([]); };
-  path(route.map(([x, z]) => [x, 0, z]), 'rgba(251,251,248,.6)', 1.5, [5, 5]);
+  for (const [n, x, z] of PLACES) { const [X, Y] = at(x, z); if (X > 0 && X < w && Y > 12 && Y < h - 34) words(g, n, X, Y, 12, PAPER); } path(route.map(([x, z]) => [x, 0, z]), 'rgba(251,251,248,.6)', 1.5, [5, 5]);
   const [tx, ty] = at(...hole.tee[s.tee]); g.fillStyle = PAPER; g.fillRect(tx - 5, ty - 2, 10, 4);
   for (const m of C.mandos) if (m.hole === hole.n) { const [x, y] = at(...m.p); arrow(g, x, y, Math.atan2(-(m.dir[0] * F[0] + m.dir[1] * F[1]), m.dir[0] * R[0] + m.dir[1] * R[1]), CORAL, 6); } if (hole.dz) words(g, 'DZ', ...at(...hole.dz), 13, CORAL);
   if (s.pull?.line || s.shot || s.aim) { const L = (s.pull?.line ? s.pull : s.shot || s.aim).line; path(L.path.slice(0, L.touch + 1), PAPER, 2); path(L.path.slice(L.touch), PAPER, 2, [2, 3]); } if (s.fly) path(s.fly.trail, s.fly.color, 2.5);

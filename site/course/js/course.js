@@ -1,6 +1,6 @@
 // The park and its eighteen holes, in real metres (x east, z south). Deterministic, no rendering:
 // the game, the offline light bake and the tests all build exactly the same course.
-import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN, THINGS } from './seen.js';
+import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN, THINGS } from './seen.js'; import { HOUSES } from './near.js';
 export const TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -144,6 +144,7 @@ function clear(x, z) {
     for (const t of trees) if ((!real.has(t) && inside(bare, t.x, t.z)) || spots.some((p, i) => flat(p, [t.x, t.z]) < (real.has(t) ? 0.1 : KIND[seen[i][2]][3] > 0.012 ? 2 : 1))) gone.add(t);
     seen.forEach(([d, , k, h0, { stems = 1, lean, ivy } = {}], i) => { const p = spots[i], many = stems > 1; for (let j = 0; j < stems; j++) { const w = many ? j / stems * 6.28 + R() : way(h.route[from] ? Math.max(0, d) : L) + Math.PI / 2, r = many ? 0.35 + 0.2 * R() : 0, t = add(k, p[0] + Math.cos(w) * r, p[1] + Math.sin(w) * r, h0 * (many ? 0.8 + 0.25 * R() : 1)); real.add(t); if (many || lean) { t.lean = lean ?? 0.08 + 0.14 * R(); t.yaw = -w; } } if (ivy) real.add(add(10, ...p, ivy)); });
   }
+  for (const t of trees) if (!real.has(t) && HOUSES.some(([x, z, a, b, w]) => { const u = t.x - x, v = t.z - z, c = Math.cos(w), s = Math.sin(w); return Math.abs(u * c + v * s) < a + 0.5 && Math.abs(v * c - u * s) < b + 0.5; })) gone.add(t); // no made-up stem through a house next door
   trees.splice(0, trees.length, ...trees.filter((t) => !gone.has(t)));
 }
 /** Changes whenever a tree moves, so a test can tell that the baked light is out of date. */

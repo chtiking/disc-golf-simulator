@@ -84,7 +84,8 @@ site/course/js/            main (game), render + shaders + glsl + sky + gi (engi
                            progress (stars, experience, skills, the daily three), turns (what a throw counts for, whose turn it is),
                            save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, plastics (what plastic and wear change), caddie (the suggested throw), audio,
                            looks + prints + stamps (how a disc looks), packs + set (what is inside, how they are won), opening + show (tearing one open),
-                           feats (throws that earn a legend), adds (what a new disc brings)
+                           feats (throws that earn a legend), adds (what a new disc brings), best (records, the best round that flies along),
+                           weekly (the weekly set), near (hedges and houses around the course)
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
 tools/                     local server, release, table and calibration commands, and the scripts that place the holes and bake trees,
@@ -97,6 +98,7 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 ## Known limits
 
+- The hedges of the Rose Garden and the theme gardens and the houses next door stand where OpenStreetMap has them. Their heights, colours and windows are estimates, and so is the row of lamps on holes 2 and 3 beyond the three that photos show.
 - On a recent Android phone, Light graphics run at about 30 to 50 pictures a second. The picture gets coarser by itself when that helps, and Settings shows both. The first visit downloads about 11 MB.
 - iPhones do not let web pages vibrate.
 - Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The trees you see from the white tees of holes 1 to 4 and 11 to 13, on hole 5 and around baskets 8 and 18 are placed by eye from photos (`seen.js`). All other stems, tree heights, the lanes through the woods and most tees and baskets are estimates.

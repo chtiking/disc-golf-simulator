@@ -27,13 +27,15 @@ export function basketMesh(n) {
   m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, up, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
 }
 const WALLS = [[104, 44, 38], [66, 78, 60], [54, 52, 50], [172, 170, 160], [150, 124, 72], [104, 80, 60]], ROOFS = [[52, 52, 54], [66, 60, 56], [104, 60, 48]];
-/** Everything that stands further off, as one mesh: clipped hedges and houses. Where they stand and how large they are is mapped. How high, and in which colour, is an estimate. */
+/** Everything that stands further off, as one mesh: clipped hedges and houses. Where they stand and how large they are is mapped. How high, in which colour and with which windows is an estimate. */
 export function farMesh(hedges, houses, ground) {
   const m = new Mesh(), R = rng(41), H = 1.7, W = 0.45;
   for (const l of hedges) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], y = ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); m.box([(a[0] + b[0]) / 2, y + H / 2 - 0.1, (a[1] + b[1]) / 2], [d / 2 + W * 0.4, H / 2 + 0.1, W], [54, 76, 38], 3, [[u[0], 0, -u[1]], [0, 1, 0], [u[1], 0, u[0]]]); }
   for (const [x, z, a, b, w] of houses) {
     const c = Math.cos(w), s = Math.sin(w), y = ground(x, z) - 0.3, big = a * b > 60, e = (big ? 3 : 2) + 0.3, t = e + Math.min(big ? 2 : 1.1, b * 0.5), o = big ? 0.4 : 0.25, P = (u, h, v) => [x + c * u - s * v, y + h, z + s * u + c * v], wall = WALLS[Math.floor(R() * 6)], roof = ROOFS[Math.floor(R() * 3)], q = (p, col, k) => m.quad(p, p.map((_, i) => [(i === 1 || i === 2) * 0.8, (i > 1) * 0.5]), col, k);
     for (const k of [1, -1]) { q([P(-a * k, 0, b * k), P(a * k, 0, b * k), P(a * k, e, b * k), P(-a * k, e, b * k)], wall, 2); q([P(a * k, 0, b * k), P(a * k, 0, -b * k), P(a * k, e, -b * k), P(a * k, e, b * k)], wall, 2); q([P(a * k, e, b * k), P(a * k, e, -b * k), P(a * k, t, 0), P(a * k, t, 0.001 * k)], wall, 2); const d = o * (t - e) / b; q([P(-(a + o) * k, e - d, (b + o) * k), P((a + o) * k, e - d, (b + o) * k), P((a + o) * k, t, 0), P(-(a + o) * k, t, 0)], roof, 0); }
+    // Windows with a pale frame on both long sides, and a door in place of the first one.
+    const n = Math.min(4, Math.floor(a * 2 / 2.4)); for (const k of [1, -1]) for (let i = 0; i < n; i++) { const u0 = ((i + 0.5) / n * 2 - 1) * a * 0.92, door = k > 0 && !i, [y0, y1, r] = door ? [0.32, 2.15, 0.42] : [1.15, 1.95, Math.min(0.6, a / n * 0.5)]; for (const [g, o2, col] of [[0.09, 0.02, [206, 204, 196]], [0, 0.035, door ? [70, 62, 56] : [30, 36, 42]]]) q([P(u0 - (r + g) * k, y0 - (door ? 0 : g), (b + o2) * k), P(u0 + (r + g) * k, y0 - (door ? 0 : g), (b + o2) * k), P(u0 + (r + g) * k, y1 + g, (b + o2) * k), P(u0 - (r + g) * k, y1 + g, (b + o2) * k)], col, 0); }
   }
   return m.build();
 }
