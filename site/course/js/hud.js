@@ -105,7 +105,7 @@ function drawGauge(s) {
 }
 
 /** The map alone, for the pause screen. */
-export const drawMapOnly = (s) => { sheet($('#hud')); drawMap(s); };
+export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
 export function drawHud(e, s) {
   const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
