@@ -7,7 +7,7 @@ layout(std140) uniform Frame {
 };
 // uCam xyz + time | uSunD direction of the key light (sun or moon) | uSunC irradiance, w cloud shadow strength
 // uWind direction xz, speed, gust | uWave k, amplitude, phase, skew | uWx wet, puddle, snow (m), rain | uSea leaves on, autumn, fresh green, frost
-// uFog density, height falloff, mist noise, night 0..1 | uCloud offset xy, cover, softness | uPG probe grid x0 z0 step nx | uPG2 nz, levels, sky ambient scale, frame
+// uRes size of the drawn picture, z sharper textures because frames add up | uFog density, height falloff, mist noise, night 0..1 | uCloud offset xy, cover, softness | uPG probe grid x0 z0 step nx | uPG2 nz, levels, sky ambient scale, frame
 #define T uCam.w
 #define PI 3.14159265
 float h11(float n){ return fract(sin(n) * 43758.5453); }
@@ -16,6 +16,8 @@ vec2 h22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031,.1030,.0973)); q += do
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ return vn(p)*.5 + vn(p*2.03+7.1)*.27 + vn(p*4.1+3.7)*.15 + vn(p*8.3+1.3)*.08; }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715)))); }
+/** Noise that differs from frame to frame: the picture is the sum of many, so it averages out. */
+float noi(vec2 p){ return ign(p + 5.588238 * mod(uPG2.w, 64.)); }
 /** True for infinite or invalid numbers. Reads the bits, because fast shader maths may assume they never happen. */
 bool bad(vec3 c){ uvec3 b = floatBitsToUint(c) & 0x7f800000u; return b.x == 0x7f800000u || b.y == 0x7f800000u || b.z == 0x7f800000u; }
 float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
@@ -54,7 +56,7 @@ float shadowTap(vec3 P, int c, float bias){ vec4 q = uSh[c] * vec4(P, 1.); vec3 
 float sunVis(vec3 P, vec3 N, vec2 fc){
   float d = distance(P, uCam.xyz); int c = d < uSplit.x ? 0 : d < uSplit.y ? 1 : 2; if (d > uSplit.z) return .55;
   float tx = c == 0 ? uSplit.x : c == 1 ? uSplit.y : uSplit.z; tx = tx * 2. / float(textureSize(uShadow, 0).x); P += N * tx * (1.4 + float(c) * .4); vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
-  float a = ign(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / float(textureSize(uShadow, 0).x); mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, float(c), s.z - .0004)); v /= float(TAPS);
+  float a = noi(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / float(textureSize(uShadow, 0).x); mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, float(c), s.z - .0004)); v /= float(TAPS);
   if (c < 2) { float e = c == 0 ? uSplit.x : uSplit.y, k = smoothstep(e * .85, e, d); if (k > 0.) v = mix(v, shadowTap(P + N * .1, c + 1, .0006), k); } return v; }
 struct SH { vec4 r, g, b; };
 SH skySH(){ return SH(texelFetch(uSkySH, ivec2(0,0), 0), texelFetch(uSkySH, ivec2(1,0), 0), texelFetch(uSkySH, ivec2(2,0), 0)); }
@@ -69,12 +71,13 @@ SH probe(vec3 P, vec3 N, float gy){
 vec3 irr(SH s, vec3 n){ vec4 v = vec4(.886227, 1.023328 * n); return max(vec3(dot(s.r, v), dot(s.g, v), dot(s.b, v)), vec3(s.r.x, s.g.x, s.b.x) * .12); }
 vec3 envAt(vec3 d, float rough){ vec2 u = vec2(atan(d.z, d.x) / 6.28318 + .5, acos(clamp(d.y, -1., 1.)) / PI); return textureLod(uEnv, u, rough * 5.).rgb; }
 float ggx(float nh, float a){ float a2 = a*a, d = nh*nh*(a2-1.)+1.; return a2 / (PI*d*d + 1e-5); }
+vec3 aside = vec3(0.); // where the sun is tested from: what the player holds is not shaded by the player
 struct Surf { vec3 P, N, alb, trans; float rough, f0, ao, gy, sun; };
 vec3 lamp(vec4 p, vec4 c, Surf s, vec3 V){ vec3 l = p.xyz - s.P; float d2 = dot(l, l); if (c.a <= 0. || d2 > p.w * p.w) return vec3(0.); float d = sqrt(d2), w = 1. - d2 / (p.w*p.w); l /= d; float nl = dot(s.N, l); vec3 H = normalize(l + V); return c.rgb * w * w / (d2 + .004) * (s.alb * max(nl, 0.) / PI + s.trans * max(-nl, 0.) / PI + s.f0 * ggx(max(dot(s.N, H), 0.), max(.08, s.rough*s.rough)) * .25 * step(0., nl)); }
 vec3 lamp1(vec4 p, vec4 c, vec3 P){ float d2 = dot(p.xyz-P, p.xyz-P); return d2 > p.w*p.w ? vec3(0.) : c.rgb*(1.-d2/(p.w*p.w))/(d2+.02); }
 vec3 lamp3(vec3 P){ return lamp1(uL0P,uL0C,P)+lamp1(uL1P,uL1C,P)+lamp1(uL2P,uL2C,P); }
 vec3 shade(Surf s, vec2 fc){
-  vec3 V = normalize(uCam.xyz - s.P), L = uSunD.xyz; float nl = dot(s.N, L), vis = 0.; if (nl > 0. || lum(s.trans) > 0.) vis = sunVis(s.P, nl > 0. ? s.N : -s.N, fc) * cloudShade(s.P) * s.sun;
+  vec3 V = normalize(uCam.xyz - s.P), L = uSunD.xyz; float nl = dot(s.N, L), vis = 0.; if (nl > 0. || lum(s.trans) > 0.) vis = sunVis(s.P + aside, nl > 0. ? s.N : -s.N, fc) * cloudShade(s.P) * s.sun;
   vec3 H = normalize(L + V); float a = max(.05, s.rough * s.rough), vh = max(dot(V, H), 0.), F = s.f0 + (1. - s.f0) * pow(max(1. - vh, 0.), 5.); float thin = step(1e-5, lum(s.trans)), nv = max(mix(dot(s.N, V), .45 + .55 * abs(dot(s.N, V)), thin), .05), k = a * .5 + .05;
   float spec = ggx(max(dot(s.N, H), 0.), a) * F * .25 / mix(max(nl, .02) * nv, 1., k) * max(nl, 0.);
   vec3 c = uSunC.rgb * vis * (s.alb / PI * max(nl, 0.) + min(spec, 40.) + s.trans / PI * (max(-nl, 0.) * .85 + .9 * pow(max(dot(-V, L), 0.), 6.)));
