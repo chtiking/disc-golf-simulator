@@ -38,7 +38,7 @@ export function makeShow(game) {
   function heard({ type, v }) {
     if (type === 'rip') { game.sound('rip', v); game.buzz(6 + 50 * Math.min(0.5, v) | 0); }
     if (type === 'open') { tear(who, pack); game.save(); game.sound('open'); game.buzz(28); words({}); }
-    if (type === 'rise') { tag = null; words({ hint: op.rank === 3 && op.k === list.length - 1 ? 'Something is different about this one' : 'Turn it over', pad: 'Turn it over' }); game.sound('rise', op.rank); }
+    if (type === 'rise') { tag = null; words({ hint: op.rank === 3 ? 'Something is different about this one' : 'Turn it over', pad: 'Turn it over' }); game.sound('rise', op.rank); }
     if (type === 'hush') words({}); if (type === 'fly') { trail = []; game.sound('fly'); }
     if (type === 'face') { const x = list[op.k], d = byId.get(x.id), l = x.r === 4 && LEGENDS[x.n]; pack.at = op.k + 1; game.save(); game.sound('reveal', v); game.buzz([20, [15, 30, 20], [20, 30, 30, 30, 40], [30, 40, 30, 40, 80], [40, 50, 40, 50, 40, 50, 160]][v]); tag = RARITY[v]; words({ tag, name: l ? l.name : d.name, line: l ? l.story : `${d.brand}. ${madeOf(x)}.`, sub: l ? `No. ${l.no}, a ${d.name} by ${d.brand}. ${madeOf(x)}.` : flat(x), pad: 'Next', a: [op.k < list.length - 1 ? 'Next disc' : 'Done', () => op.next()] }); $('#shA').focus?.({ preventScroll: true }); }
     if (type === 'done') { pack.at = list.length; tear(who, pack); finished(who, pack); game.save(); all(); }
