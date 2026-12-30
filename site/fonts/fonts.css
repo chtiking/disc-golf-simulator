@@ -1,0 +1,8 @@
+/* Barlow and Barlow Condensed, (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1: see OFL.txt. Latin letters only. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(condensed-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:italic;font-display:swap;src:url(condensed-700i.woff2) format("woff2")}

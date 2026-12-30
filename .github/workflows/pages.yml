@@ -1,7 +1,11 @@
-# Puts site/ on GitHub Pages. Only runs when you start it by hand: Actions, Deploy site, Run workflow.
+# Puts the game on GitHub Pages. Only runs when you start it by hand: Actions, Deploy site, Run workflow.
 # First set Settings, Pages, Source to "GitHub Actions".
 name: Deploy site
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      live: { description: 'Branch or commit everybody plays', default: main, required: true }
+      preview: { description: 'Branch or commit to show under /preview/, with a save of its own. Empty: no preview', required: false }
 permissions:
   contents: read
   pages: write
@@ -10,14 +14,24 @@ concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libegl1 libgles2 libgl1-mesa-dri
+      - run: npm install --no-audit --no-fund
       - run: npm test
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node tools/release.mjs dist "$LIVE" $PREVIEW
+        env: { LIVE: '${{ inputs.live }}', PREVIEW: '${{ inputs.preview }}', PAGE_URL: '${{ steps.pages.outputs.base_url }}/' }
+      # The folder itself, played in a browser. Nothing goes online when this fails.
+      - run: node --test tests/browser.test.mjs
+        env: { SITE: dist }
       - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
+        with: { path: dist }
       - id: out
         uses: actions/deploy-pages@v4

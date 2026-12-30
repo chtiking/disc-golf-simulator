@@ -3,7 +3,7 @@
 // points replace the drawn ones, and pull their neighbours along. 3. Every other tee slides along its line to the official length.
 import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { HOLES, MANDOS, PONDS, GRAVEL, ASPHALT, TREES, OB } from '../../archive/course18-data/mapdata.js'; import { ORIGIN, GRAVEL as OG, ASPHALT as OA, ROADS as OR, WOODS } from '../../site/course/js/osm.js';
-// OpenStreetMap nodes tagged disc_golf=basket or tee, 2026-12-29, (c) OpenStreetMap contributors, ODbL. Each one is the only drawn point near it.
+// OpenStreetMap nodes tagged disc_golf=basket or tee, 2026-12-29, (c) OpenStreetMap contributors, Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Each one is the only drawn point near it.
 const SURVEY = { B16: [55.6414594, 12.5164874], B17: [55.642025, 12.5165752], B5: [55.6425753, 12.515958], B14: [55.6438769, 12.5163358], B4: [55.6437176, 12.5165353], B1: [55.6423323, 12.518769], T18yellow: [55.6423769, 12.5166877], T16yellow: [55.6425861, 12.514953], T7white: [55.6436432, 12.5149781], T7yellow: [55.6438326, 12.5152419], T15white: [55.6436705, 12.5162286], T15yellow: [55.6435038, 12.5162302], T10yellow: [55.643337, 12.518469], T10red: [55.6431957, 12.5185475], T3white: [55.6436555, 12.5187512], T5white: [55.6427029, 12.517888], T5yellow: [55.6426869, 12.5174673] };
 const metres = ([la, lo]) => [(lo - ORIGIN.lon) * 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), -(la - ORIGIN.lat) * 111320];
 function curve(d, st) { const n = d.match(/[MLC]|-?[\d.]+/g), o = []; let i = 0, c = '', x = 0, y = 0; while (i < n.length) { if (/[MLC]/.test(n[i])) c = n[i++]; const q = c === 'C' ? n.slice(i, i += 6).map(Number) : [x, y, 0, 0, +n[i++], +n[i++]], X = q[4], Y = q[5]; if (c === 'M') o.push([X, Y]); else for (let j = 1, k = Math.ceil(Math.hypot(X - x, Y - y) / st); j <= k; j++) { const t = j / k, s = 1 - t; o.push(c === 'L' ? [x + (X - x) * t, y + (Y - y) * t] : [0, 1].map((a) => s ** 3 * [x, y][a] + 3 * s * s * t * q[a] + 3 * s * t * t * q[2 + a] + t ** 3 * q[4 + a])); } x = X; y = Y; } return o; }
@@ -38,6 +38,8 @@ const loo = pull.map((q, i) => { const s = pull.splice(i, 1)[0], p = place(drawn
 writeFileSync(fileURLToPath(new URL('../../site/course/js/holes.js', import.meta.url)), `// Written by tools/course/place-holes.mjs, do not edit. Metres east and south of the origin in osm.js.
 // Lines, lengths, pars, mandos and lawn trees: club map 2025 by way of mhaegeman/kbh-disc-golf. survey lists what OpenStreetMap has as a
 // surveyed point; everything else is the drawing laid over the mapped paths, good to about ${Math.ceil(+rms(loo))} m.
+// Contains and is fitted to data from OpenStreetMap, (c) OpenStreetMap contributors, made available under the Open Database License 1.0,
+// https://opendatacommons.org/licenses/odbl/1-0/. The club map is used with its owner's permission, see THIRD_PARTY.md.
 export const HOLES = [\n${out.map((h) => '  ' + JSON.stringify(h).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\S)/g, ', ')).join(',\n')},\n];
 /** [hole, x, z, heading of the arrow in degrees]: pass on the side the arrow points to. */
 export const MANDOS = ${JSON.stringify(mandos).replace(/,/g, ', ')};

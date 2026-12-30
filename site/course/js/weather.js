@@ -30,7 +30,7 @@ export class Weather {
   /** Puts the ground in the state this weather would have left it in after an hour. */
   settle() { this.wet = this.now.rain > 0.1 ? 1 : this.now.fog > 0.02 ? 0.35 : 0; this.puddle = this.now.rain > 0.1 ? 0.8 : 0; this.snowD = this.now.snow > 0.1 ? 0.07 : 0; }
   update(dt) {
-    this.t += dt; this.ms += dt * 1000 * this.speed; const T = KINDS[this.kind], n = this.now, sp = this.speed > 1 ? Math.min(4, Math.sqrt(this.speed)) : 1, k = 1 - Math.exp(-dt * sp / 22), kf = 1 - Math.exp(-dt * sp / 14);
+    this.t += dt; if (this.still) return this.drift(dt, 1); this.ms += dt * 1000 * this.speed; const T = KINDS[this.kind], n = this.now, sp = this.speed > 1 ? Math.min(4, Math.sqrt(this.speed)) : 1, k = 1 - Math.exp(-dt * sp / 22), kf = 1 - Math.exp(-dt * sp / 14);
     // Cloud builds before rain starts, and rain stops before the sky opens.
     for (const f of ['cover', 'soft', 'base', 'thick', 'fog']) n[f] += (T[f] - n[f]) * k; const rT = n.cover > 0.86 ? T.rain : 0, sT = n.cover > 0.86 ? T.snow : 0, warm = this.temp > 1.5; n.rain += (rT - n.rain) * kf; n.snow += (sT - n.snow) * kf; n.wind += ((this.windSet ?? T.wind) - n.wind) * k * 0.7; if (n.rain < 0.004) n.rain = rT ? n.rain : 0; if (n.snow < 0.004) n.snow = sT ? n.snow : 0; void warm;
     this.dir += (Math.sin(this.t * 0.013) * 0.0016 + Math.sin(this.t * 0.0041 + 2) * 0.0012) * dt * 4;
@@ -38,8 +38,10 @@ export class Weather {
     const dry = (0.35 + clamp(this.temp, 0, 25) / 14 + n.wind / 9) * (0.35 + 0.95 * (1 - n.cover)); this.wet = clamp(this.wet + (n.rain * 0.055 + (n.fog > 0.02 && this.wet < 0.35 ? 0.004 : 0) - (n.rain > 0.02 ? 0 : 0.0042 * dry * (this.puddle > 0.05 ? 0.35 : 1))) * dt * sp, 0, 1); this.puddle = clamp(this.puddle + (n.rain * 0.0105 - 0.0018 - (n.rain > 0.02 ? 0 : 0.0030 * dry)) * dt * sp, 0, 1);
     this.snowD = clamp(this.snowD + (n.snow * 0.00042 - (this.temp > 0.5 ? 0.00006 * this.temp * (n.rain > 0.1 ? 3 : 1) : 0)) * dt * sp, 0, 0.13); if (this.temp > 0.5 && this.snowD > 0 && n.snow < 0.05) this.wet = Math.min(1, this.wet + dt * 0.01);
     if (this.live && this.t > this.next) { const o = NEXT[this.kind]; let q = o[(this.R() * o.length) | 0]; if (q === 'rain' && this.temp < 0.5) q = 'snow'; this.set(q); }
-    const v = n.wind; this.off[0] -= Math.cos(this.dir) * v * 2.1 * dt * 0.001 * Math.max(1, sp); this.off[1] -= Math.sin(this.dir) * v * 2.1 * dt * 0.001 * Math.max(1, sp);
+    this.drift(dt, Math.max(1, sp));
   }
+  /** The clouds go with the wind. In the daily challenge that is all that moves: still keeps hour, wind and ground the same for everybody. */
+  drift(dt, sp) { const v = this.now.wind * 2.1 * dt * 0.001 * sp; this.off[0] -= Math.cos(this.dir) * v; this.off[1] -= Math.sin(this.dir) * v; }
   /** Wind for the flight model: identical waves to the ones that move the leaves on screen. */
   wind() { const w = makeWind(this.now.wind, this.dir, 1, 1, this.waves); return w; }
   frame(sunlight, clock) {

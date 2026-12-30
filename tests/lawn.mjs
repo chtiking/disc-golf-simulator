@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as C from '../site/range/js/calibrate.js'; import { TARGETS } from '../site/range/js/tune.js';
+/** Two lawn cases at a time, so the three parts run side by side. The second one of a pair may lean on the first. */
+export const lawn = (i) => test(`every lawn case is inside its range, part ${i + 1} of 3`, () => { const cases = TARGETS.cases.slice(i * 2, i * 2 + 2), r = C.check({ ...TARGETS, cases }); console.log(C.text(r)); assert.ok(cases.length && TARGETS.cases.length <= 6); for (const c of r.cases) assert.ok(c.ok, `${c.name}: ${c.off.join(', ')}`); });

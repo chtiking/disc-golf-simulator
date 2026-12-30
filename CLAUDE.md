@@ -27,11 +27,19 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Leaf pictures are white where they are see-through. `cut` in gl.js fills that in, or far trees turn pale.
    - Compare pictures at the same pixel density, 2 for a phone. Comparing 1 with 2 flatters the new version.
 
+8. The owner's collection brief, five parts, shown to the owner after each. It is not in this repository, which is public. **Part 1, trust, built on 2026-12-30 on branch `trust`, waiting for a verdict.** Between Part 1 and 2: the real park, its trees and heights.
+   - A rule that is fixed moves out of main.js into a file with a test: `turns.js` (counting, whose turn), `save.js`, `sharp.js`, `finish` in progress.js. `tests/rules.test.mjs` plays the reported bugs in the page with time wound by hand, `tests/browser.test.mjs` plays what gets published.
+   - A throw counts from its release: `launch` works out where it ends and saves that with the player (`fly`).
+   - Everything read from a save or a file goes through `mend` in save.js, because a file can come from anybody. New things worth keeping need a line there.
+   - The daily challenge holds hour, wind, ground and marker speed still. Days played only go up; there is no streak to lose.
+   - Clean releases pay up to par, and a hole pays once a round unless you do better.
+   - Load pictures and data with `get` in files.js, or the release cannot find them.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
 - Get someone who plays there to check the positions in the menu's list, first the lanes through the woods on holes 1, 6, 10 and 12: their widths (`WIDE` in course.js) are guesses.
-- Measure frames per second on the owner's phone (Settings shows it), light graphics draw 1.3 to 2.5 million triangles a frame.
+- The owner's phone, an Android under three years old, runs Light at about 30 to 50 pictures a second. Light draws 1.3 to 2.5 million triangles a frame: new effects have to be paid for there.
 - Tune the pull and the click throw to the owner's feel. The first click takes direction and height from the look, by the owner's wish; keep it that way. Sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
 - Replace the estimates in `TARGETS` (site/range/js/tune.js) when real throws are measured.
 - Step 3 means replacing the skip part of `site/course/js/sim.js` with `simulate()` from `site/range/js/skip.js`, feeding it the course's height, wetness, frost and surface at each point, and keeping trees, chains and rules in sim.js. The course has 908 molds, the range has 5: the missing cross-section values (parting line, edge radius, flat, bead) must be estimated from the certified dimensions and marked as estimates.
@@ -44,7 +52,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 - shotshaper is GPL. It was used to compare results only. Do not copy from it.
 - The green zones and the flight line come out of the same `Throw` as the real throw. Never draw a line the physics did not fly, and keep showing where leaves are likely to catch it.
 - At most 16 textures per shader. Software renderers allow 32 and hide the mistake; `npm test` checks the count. The four ground materials are layers of one texture array for this reason.
-- The map credits to OpenStreetMap and Try Discs must stay visible.
+- The map credits to OpenStreetMap and Try Discs must stay visible. Files built from OpenStreetMap carry its licence. No licence is chosen for the code.
 - The owner prefers critical, honest feedback over agreement, with reasons.
 - holes.js is written by `npm run place`. Do not edit it by hand. Any change to trees needs `npm run bake:light`; a test compares the two.
 

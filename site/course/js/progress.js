@@ -1,6 +1,7 @@
 // What makes you come back: experience and skills, three stars a hole, and the daily challenge. No page in here, so the tests can play it.
 import { rng, holes } from './course.js';
 import { local, localToUTC } from './astro.js';
+import { LIMIT } from './turns.js';
 
 // --- Skills -------------------------------------------------------------------------------------------
 export const STEPS_MAX = 10;
@@ -45,13 +46,24 @@ export const goalsOf = (n) => { const [k, m] = GOALS[n]; return ['Par', 'Birdie'
 export function starsFor(n, par, r) { const [k, m] = GOALS[n]; return [r.n <= par, r.n <= par - 1, !!GOAL[k][1](r, m, par)]; }
 export const starCount = (p) => Object.values(p.stars).reduce((a, s) => a + s.filter(Boolean).length, 0);
 
-/** Books a finished hole: new stars and experience. Returns what to show, as [reason, points] lines. */
-export function reward(p, n, par, r) {
-  const got = starsFor(n, par, r), had = p.stars[n] || [false, false, false], fresh = got.map((g, i) => g && !had[i]), under = par - r.n, lines = [['Hole finished', 20]];
+/**
+ * Books a finished hole: new stars and experience. Returns what to show, as [reason, points] lines, and what the hole is worth without its stars.
+ * Clean releases pay up to par, so many small throws never beat few good ones. paid: what this hole has brought in this round already, so playing it again only pays for doing better. daily: points for ending the daily challenge with it.
+ */
+export function reward(p, n, par, r, paid = 0, daily = 0) {
+  const got = starsFor(n, par, r), had = p.stars[n] || [false, false, false], fresh = got.map((g, i) => g && !had[i]), under = par - r.n, lines = [r.n < LIMIT ? ['Hole finished', 20] : ['Picked up', 5]];
   if (r.n === 1) lines.push(['Ace', 150]); else if (under > 0) lines.push([under > 1 ? 'Eagle' : 'Birdie', under > 1 ? 60 : 30]); else if (under === 0) lines.push(['Par', 10]);
-  const perfect = r.shots.filter((s) => s.grade === 'Perfect').length, great = r.shots.filter((s) => s.grade === 'Great').length; if (perfect) lines.push([`Perfect × ${perfect}`, perfect * 6]); if (great) lines.push([`Great × ${great}`, great * 2]);
-  const stars = fresh.filter(Boolean).length; if (stars) lines.push([stars > 1 ? `${stars} new stars` : 'New star', stars * 30]);
-  const before = levelOf(p.xp).level; p.stars[n] = got.map((g, i) => g || had[i]); p.xp += lines.reduce((a, l) => a + l[1], 0); return { got, had, fresh, lines, up: levelOf(p.xp).level - before };
+  const clean = (g) => r.shots.filter((s) => s.grade === g).length, perfect = Math.min(par, clean('Perfect')), great = Math.min(par - perfect, clean('Great')); if (perfect) lines.push([`Perfect × ${perfect}`, perfect * 6]); if (great) lines.push([`Great × ${great}`, great * 2]);
+  const worth = sum(lines.map((l) => l[1])); if (paid) lines.push(['Paid before', -Math.min(paid, worth)]);
+  const stars = fresh.filter(Boolean).length; if (stars) lines.push([stars > 1 ? `${stars} new stars` : 'New star', stars * 30]); if (daily) lines.push(['Daily challenge', daily]);
+  const before = levelOf(p.xp).level; p.stars[n] = got.map((g, i) => g || had[i]); p.xp += sum(lines.map((l) => l[1])); return { got, had, fresh, lines, worth: Math.max(paid, worth), up: levelOf(p.xp).level - before };
+}
+
+const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
+/** A player is through with a hole: score, stars and experience, all at once, so closing the page loses nothing. day: the daily challenge it belongs to. True when that is now complete. */
+export function finish(q, hole, tee, day) {
+  const par = hole.par[tee], i = hole.n - 1, last = !!day && day.score.length === day.holes.length - 1; q.done = true; q.score[i] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - par] || `${q.n} throws`, ...reward(q.p, hole.n, par, q, q.paid[i], last ? 60 : 0) }; q.paid[i] = q.won.worth;
+  if (day) { day.score.push(q.n); day.marks.push(q.shots.map((s) => (s.penalty ? 'penalty' : s.grade))); day.done = last; } return last;
 }
 
 // --- The daily challenge --------------------------------------------------------------------------------
@@ -65,15 +77,14 @@ export function dailyOf(day) {
   const n = count(day) - count('2026-12-29'), R = rng(count(day) * 7919 + 11), three = [0, 6, 12].map((a) => holes[a + Math.floor(R() * 6)].n), [mo, h, mi, kind, lo, hi] = MOMENTS[Math.floor(R() * MOMENTS.length)];
   return { day, n, holes: three, tee: R() < 0.6 ? 'yellow' : 'white', kind, wind: Math.round((lo + R() * (hi - lo)) * 2) / 2, dir: Math.floor(R() * 24) / 24 * 2 * Math.PI, ms: localToUTC(2026, mo, 15, h, mi) };
 }
-/** The run of days after finishing on this one. */
-export function streakOn(s, day) { if (s?.last === day) return s; const run = s && count(day) - count(s.last) === 1 ? s.run + 1 : 1; return { last: day, run, best: Math.max(run, s?.best || 0) }; }
-/** Still counts today: finished today or yesterday. */
-export const running = (s, day) => (s && count(day) - count(s.last) <= 1 ? s.run : 0);
+/** How many days somebody has played. It only goes up: a missed day costs nothing. */
+export const daysPlayed = (s) => s?.days || 0;
+export const dayDone = (s, day) => (s?.last === day ? s : { last: day, days: daysPlayed(s) + 1 });
 export const sum = (l) => l.reduce((a, b) => a + b, 0);
 export const under = (d) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 'even');
 const BOX = { Perfect: '🟩', Tap: '🟩', Great: '🟨', penalty: '🟥' };
-/** marks: for each hole, the grade of every throw; score: throws with penalties. */
-export function shareText(d, score, marks, streak, url) {
+/** marks: for each hole, the grade of every throw; score: throws with penalties; days: how many days played, 0 to leave it out. */
+export function shareText(d, score, marks, days, url) {
   const par = d.holes.map((n) => holes[n - 1].par[d.tee]);
-  return [`Valbyparken daily #${d.n}: ${under(sum(score) - sum(par))}`, ...d.holes.map((n, i) => `🥏 Hole ${n}: ${marks[i].map((g) => BOX[g] || '⬜').join('')} ${under(score[i] - par[i])}`), ...(streak > 1 ? [`${streak} days in a row`] : []), url].join('\n');
+  return [`Valbyparken daily #${d.n}: ${under(sum(score) - sum(par))}`, ...d.holes.map((n, i) => `🥏 Hole ${n}: ${marks[i].map((g) => BOX[g] || '⬜').join('')} ${under(score[i] - par[i])}`), ...(days > 1 ? [`${days} days played`] : []), url].join('\n');
 }

@@ -1,5 +1,6 @@
 // The frame: shadows, sky, relit probes, HDR scene with MSAA, volumetric light, exposure, lens.
 import { gl, initGL, Program, texture, target, free, bind, full, FULL_VS, buffer, vao, drop, image, unpack } from './gl.js';
+import { get } from './files.js';
 import * as M from './mathx.js';
 import * as S from './shaders.js';
 import { FRAME } from './glsl.js';
@@ -17,7 +18,7 @@ const lights = new Map();
 export function light(n) { if (!lights.has(n)) lights.set(n, unpack(`data/light/${n}.json`).catch((e) => { lights.delete(n); throw e; })); return lights.get(n); }
 
 export async function makeRenderer(canvas, quality, progress) {
-  initGL(canvas); const Q = { low: { res: 0.56, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh;
+  initGL(canvas); const Q = { low: { res: 0.56, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
   const discs = new Map();
   let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
   const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], herb: ['herb', S.herbVS, S.herbFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], air: ['air', FULL_VS, S.airFS], taa: ['frames', FULL_VS, S.taaFS], out: ['lens', FULL_VS, S.outFS] };
@@ -93,7 +94,7 @@ export async function makeRenderer(canvas, quality, progress) {
   }
 
   const api = {
-    quality, scale: Q.res, least: 0.4, most: quality === 'low' ? 0.9 : Q.res, kinds, sky, stat, white, G, tx, hand, shoe,
+    quality, scale: Q.res, least: 0.4, most: Math.max(0.9, Q.res), kinds, sky, stat, white, G, tx, hand, shoe,
     disc(d) { let m = discs.get(d.id); if (!m) discs.set(d.id, m = { mesh: G.discMesh(d), tex: G.discTex(d) }); return m; },
     warm() { for (const k in P) P[k].ready(); },
     /** Moves the fine ground, its painting and the light to the hole in play. */
@@ -119,7 +120,7 @@ export async function makeRenderer(canvas, quality, progress) {
 
   /** Grass, litter, soil and gravel as one layered texture, height in alpha: graphics cards allow only 16 textures per shader. */
   async function soils() {
-    const n = 1024, all = new Uint8Array(n * n * 4 * 4), px = async (f) => { const b = await createImageBitmap(await (await fetch(`tex/${f}.jpg`)).blob(), { colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, n, n); b.close(); return g.getImageData(0, 0, n, n).data; };
+    const n = 1024, all = new Uint8Array(n * n * 4 * 4), px = async (f) => { const b = await createImageBitmap(await (await get(`tex/${f}.jpg`)).blob(), { colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0, n, n); b.close(); return g.getImageData(0, 0, n, n).data; };
     await Promise.all(['grass', 'litter', 'dirt', 'gravel'].map(async (f, l) => { const [c, h] = await Promise.all([px(f), l < 3 ? px(f + '_h') : null]), o = l * n * n * 4; for (let i = 0; i < c.length; i += 4) { all[o + i] = c[i]; all[o + i + 1] = c[i + 1]; all[o + i + 2] = c[i + 2]; all[o + i + 3] = h ? h[i] : 255; } }));
     return texture(n, n, 'srgb8', { depth: 4, array: true, data: all, mips: true, repeat: true, aniso: 8 });
   }

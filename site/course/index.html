@@ -7,8 +7,7 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <title>Valbyparken disc golf</title>
 <meta name="claude:search" content="A first-person, photorealistic disc golf game of the 18-hole Valbyparken course in Copenhagen, on a custom WebGL engine with HDR and live global illumination. The player walks the park, aims by looking, pulls the disc back and lets go in time, wins stars, trains skills and plays a daily challenge of three holes in any weather. One to six players share a screen and build bags of up to 15 real disc molds. Also: frisbee golf simulator, sports simulation, walking simulator.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 /* Tee signs, mando orange, basket steel: the few words on screen borrow from what stands on the course. */
 :root{color-scheme:dark;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--green:#8be04e;--ink:#f6f7f2;--dim:#b9c2b8;--panel:rgba(15,24,19,.80);--solid:#101a14;--line:rgba(255,255,255,.15);--orange:#ff7a1a;--yellow:#f7d420;--num:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -26,7 +25,7 @@ h1,h2,h3,.num{font-family:var(--num);font-weight:700;line-height:1.05;margin:0}
 [hidden]{display:none!important}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
 .scroll{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#pop.go{animation:fade 1.4s linear both!important}}@keyframes fade{0%,100%{opacity:0}8%,75%{opacity:1}}
 dialog{border:0;border-radius:10px;background:var(--solid);color:var(--ink);padding:0;width:min(1120px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);overflow:hidden}
 dialog::backdrop{background:rgba(5,10,7,.6)}
 .dh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.dh h2{font-size:30px;flex:1}
@@ -40,7 +39,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 .txt{position:fixed;z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);transition:opacity .5s}
 #lie{left:calc(20px + var(--l));bottom:16px;font:600 20px/1.15 var(--num)}#lie b{font-size:32px;font-weight:700}#lie small{display:block;font-size:17px;color:var(--ink)}
 #set{left:50%;transform:translateX(-50%);bottom:18px;font:600 20px/1.2 var(--num);text-align:center;white-space:nowrap}
-#msg{left:50%;transform:translateX(-50%);top:16%;text-align:center;width:min(92vw,760px)}#msg h2{font-size:clamp(34px,6vw,60px)}#msg p{margin:6px 0 0;font-weight:600;font-size:18px}
+#msg{z-index:6;left:50%;transform:translateX(-50%);top:16%;text-align:center;width:min(92vw,760px)}#msg h2{font-size:clamp(34px,6vw,60px)}#msg p{margin:6px 0 0;font-weight:600;font-size:18px}
 #pop{position:fixed;z-index:4;left:0;right:0;top:41%;text-align:center;pointer-events:none;font:italic 700 clamp(46px,9vmin,84px)/1 var(--num);color:var(--ink);text-shadow:0 2px 0 rgba(8,14,10,.55),0 4px 22px rgba(0,0,0,.55);opacity:0}
 #pop.go{animation:pop 1.15s cubic-bezier(.2,1.5,.4,1) both}#pop.Perfect{color:var(--green)}#pop.Great{color:var(--yellow)}#pop.star{color:var(--yellow)}#pop.end{font-size:clamp(64px,15vmin,130px);animation-duration:1.9s}
 @keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-4deg)}14%{opacity:1;transform:scale(1) rotate(-3deg)}72%{opacity:1;transform:scale(1.02) rotate(-3deg)}100%{opacity:0;transform:scale(1.05) translateY(-18px) rotate(-3deg)}}
@@ -60,7 +59,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 #hint{position:fixed;z-index:3;left:50%;top:74%;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.35);pointer-events:none;animation:hint 2.2s ease-in-out infinite}@keyframes hint{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,74%{transform:translateY(17vh);opacity:1}84%,100%{transform:translateY(17vh) scale(1.5);opacity:0}}
 .touch #lie{bottom:auto;top:calc(12px + var(--t))}.touch #set{display:none}.touch #map{right:auto;left:calc(16px + var(--l));top:calc(98px + var(--t));width:104px;height:138px}.touch #air{right:calc(14px + var(--r));top:calc(68px + var(--t))}.touch #msg{top:31%}.touch #pop{top:23%}.touch #pop.end{top:15%}.touch #gBack{display:none}.touch #gauge{bottom:calc(88px + var(--b))}
 @media(orientation:landscape){.touch #map{width:92px;height:120px;top:calc(92px + var(--t))}.touch #air{right:calc(108px + var(--r));top:calc(12px + var(--t))}.touch #msg{top:12%}.touch #pop{top:24%}.touch #tThrow{left:auto;margin:0;right:76px;top:calc(var(--py) - 52px)}.touch #tTilt{left:auto;margin:0;right:54px;bottom:calc(84px + var(--b))}.touch #gauge{left:calc(130px + var(--l));bottom:14px;transform:none;width:calc(100vw - 420px)}#hint{left:auto;right:128px;top:var(--py);animation-name:hintl}@keyframes hintl{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,74%{transform:translateY(34vh);opacity:1}84%,100%{transform:translateY(34vh) scale(1.5);opacity:0}}}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#17301f;z-index:9;padding:20px}#load h1{font-size:clamp(40px,9vw,76px)}#load p{margin:0;color:var(--dim)}#load div{height:6px;width:min(420px,80vw);background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin:auto}#load i{display:block;height:100%;width:0;background:var(--orange)}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#17301f;z-index:9;padding:20px}#load h1{font-size:clamp(40px,9vw,76px)}#load p{margin:0;color:var(--dim)}#load div{height:6px;width:min(420px,80vw);background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin:auto}#load i{display:block;height:100%;width:0;background:var(--orange)}#load button{justify-self:center;padding:0 28px}#load.bad div,#load:not(.bad) button{display:none}#load p{max-width:46ch}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3 1.8 9.3l7.1-.9z"/></symbol></svg>
 <div class="txt" id="lie"></div><div class="txt" id="set"></div><div class="txt" id="msg" role="status" style="opacity:0"><h2></h2><p></p></div><div id="pop" aria-hidden="true"></div><div id="dot"></div>
@@ -68,11 +67,16 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 <div id="map" hidden><canvas></canvas><small>© OpenStreetMap</small></div>
 <div id="gauge" hidden><div id="gSteps"><div><span></span><b></b></div><div><span></span><b></b></div></div><div id="gBar"><i id="gGood"></i><i id="gOver"></i><i id="gMark"></i></div><div id="gEnds"><span id="gLo"></span><span id="gBack">Right click goes back one</span><span id="gHi"></span></div></div>
 <div id="tch" hidden><button id="tMenu">Menu</button><button id="tDisc" aria-label="Choose a disc"><span class="dd"></span><span><b></b><small></small></span></button><button id="tGrip" aria-label="Change grip"><small>Grip</small><b></b></button><button id="tGo" class="go">To the disc</button><input type="range" id="tTilt" min="-45" max="45" value="0" aria-label="Release angle"><button id="tThrow" class="go">Throw</button></div>
-<div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading the course</p></div>
+<div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading the course</p><button class="go" onclick="location.reload()">Try again</button></div>
+<script>
+// Says what went wrong. It stands here so that it also works when the game itself never starts.
+function trouble(t) { document.getElementById('menu').hidden = true; document.getElementById('load').hidden = false; document.getElementById('load').className = 'bad'; document.getElementById('step').textContent = t; }
+addEventListener('error', function (e) { if (!window.game) trouble(e.message ? 'The game did not start. Try again. If that does not help, update the browser.' : 'A part of the game did not arrive. Check the connection and try again.'); }, true);
+</script>
 
 <style>
 #menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:linear-gradient(rgba(13,22,16,.62),rgba(13,22,16,0) 34%,rgba(13,22,16,0) 46%,rgba(13,22,16,.93) 74%);padding:calc(22px + var(--t)) calc(18px + var(--r)) calc(10px + var(--b)) calc(18px + var(--l))}
-#menu:not([data-tab=play]){background:rgba(13,22,16,.93)}
+#menu:not([data-tab=play]){background:rgba(13,22,16,.93)}#menu[aria-busy]{pointer-events:none}#menu[aria-busy] #go{opacity:.6}
 #menu h1{font-size:clamp(44px,13vw,64px)}#menu .sub{margin:4px 0 0;color:var(--dim)}#menu h2{font-size:23px;margin:22px 0 8px}#menu .tab>h2:first-child{margin-top:4px}
 #menu .tab{display:none;flex:1;min-height:0;margin:14px -18px 0;padding:0 18px 12px}#menu[data-tab=play] .tab[data-tab=play],#menu[data-tab=holes] .tab[data-tab=holes],#menu[data-tab=player] .tab[data-tab=player],#menu[data-tab=set] .tab[data-tab=set]{display:block}#menu[data-tab=play] .tab[data-tab=play]{display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
 #go{width:100%;min-height:60px;font-size:21px}#menu:not([data-tab=play]):not([data-tab=holes]) #go{display:none}
@@ -117,6 +121,8 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
     <h2>Weather</h2><div class="seg" id="wx"></div><div class="seg" style="margin-top:6px"><button id="live" aria-pressed="false">Let it change while I play</button></div>
     <label class="r">Wind <output id="wo"></output><input type="range" id="wind" min="0" max="16" step="0.5"></label>
     <h2>Graphics</h2><div class="seg" id="quality"></div><p class="sub" id="fps" style="margin:6px 0 8px;font-size:14px"></p><div class="seg"><button id="mute" aria-pressed="false">Mute</button><button id="fulls">Full screen</button></div>
+    <h2>Your progress</h2><p class="sub" style="margin:0 0 8px">It is kept in this browser and nowhere else. Clearing the browser deletes it, and Safari does so by itself after a week without a visit, unless the game is on your home screen. A file is the safe copy, and the way to another device.</p>
+    <div class="seg"><button id="keep">Save to a file</button><button id="bring">Open a file</button></div><input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
     <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee, skips a flight, and goes on to the next hole</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With two gauges, Space also stops one. The right button or Backspace goes back one, and calls off a pull</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C changes between following the disc and your own eyes, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
     <details><summary>Positions to check</summary><ul><li>Surveyed in OpenStreetMap, so exact: baskets 1, 4, 5, 14, 16 and 17, and eleven of the 54 tees</li><li>All other baskets and tees: the club map laid over mapped paths, good to about 6 m, in the worst case 14 m. Tees are moved along their line to the official length</li><li>Holes 3, 5, 7, 10, 15, 16 and 18: the surveyed points give up to 16 m more or less than the official length</li><li>Hole 13: basket good to about 5 m, tees at the official 37, 52 and 68 m</li><li>Mandos and drop zones: from the club map. Two mandos, on holes 6 and 8, stood on or close to the line and were moved aside by 1 and 7 m</li><li>Out of bounds: the club map's dotted lines, laid on the mapped paths</li><li>The lake on hole 17: drawn on the club map, missing in OpenStreetMap</li><li>Single trees on the lawns: from the club map, moved aside where they would stand in a fairway. Trees inside the woods are generated, and so are the widths of the lanes</li><li>Ground heights: guessed, no elevation data yet</li><li>The fallen trunk on hole 13, and the look of mats, signs and plates</li></ul></details>
     <details><summary>Sources</summary><p>Unofficial fan game. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Course map and lengths from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Sky after Hillaire 2020. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, bark from ambientCG. Brand and disc names belong to their owners.</p></details>
@@ -136,6 +142,7 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 @media(orientation:landscape) and (max-height:559px){.sheet{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(420px,60vw);border-radius:16px 0 0 16px}}
 </style>
 <dialog id="res" class="sheet" aria-label="Hole finished"><div id="rHead"><h2></h2><span></span></div><div class="scroll" id="rBody"></div><div class="foot"><button id="rAgain">Again</button><button id="rCard">Scorecard</button><button id="rNext" class="go" autofocus></button></div></dialog>
+<dialog id="note" class="sheet" aria-labelledby="nHead"><h2 id="nHead"></h2><p style="margin:0"></p><div class="foot"><button class="go"></button></div></dialog>
 <dialog id="tray" class="sheet" aria-label="Your bag"><div class="scroll grid"></div><div class="foot"><button id="tEdit">Change the bag</button><button id="tX" class="go">Done</button></div></dialog>
 <style>
 #card table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#card td,#card th{padding:9px 6px;text-align:center;border-bottom:1px solid var(--line)}#card th{color:var(--dim);font-weight:500}#card td:first-child,#card th:first-child{text-align:left;padding-left:18px;font-weight:600}

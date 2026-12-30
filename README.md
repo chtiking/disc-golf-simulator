@@ -24,16 +24,18 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 - **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
 - **Stars.** Three goals on every hole, 54 in all.
 - **Skills.** Playing earns experience. Each level gives a point for power, accuracy, putting or wet grip.
-- **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a streak, and a result to share as text. There is no server: the date decides the holes, and everything you earn stays in your browser.
+- **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a count of the days you played, and a result to share as text. There is no server: the date decides the holes.
+- **Your progress** stays in your browser and nowhere else. Settings can save it to a file and open it again, on this device or another.
 
 ## Run it
 
 ```
 npm start            # http://localhost:8080
-npm test             # physics, calibration, every hole and site checks, a few minutes
+npm install          # once, for the tests and for baking trees
+npm test             # physics, calibration, every hole, and the game played in Chrome, a minute or two
 ```
 
-Node 20 or newer. `npm install` is only needed for baking trees.
+Node 20 or newer, and Chrome for the browser tests. They draw with Mesa, so they need no graphics card.
 
 ## Move a tee, a basket or a tree
 
@@ -49,9 +51,12 @@ npm test             # fails if a line is blocked or out of bounds, or the light
 
 Everything a web server needs is in `site/`. Any static host works: point it at that folder, no build command.
 
-For GitHub Pages, set **Settings, Pages, Source** to *GitHub Actions*, then start **Actions, Deploy site** by hand. It never deploys by itself.
+For GitHub Pages, set **Settings, Pages, Source** to *GitHub Actions*, then start **Actions, Deploy site** by hand on `main`. It never deploys by itself. It asks for two versions:
 
-The pages load two typefaces from Google Fonts. If you would rather not, delete those `<link>` lines; system fonts take over.
+- **live**: what everybody plays, `main` unless you name an older commit to go back to.
+- **preview**: a branch or commit to show under `/preview/course/`. It has a save of its own and cannot touch the real one. Anybody with the link can open it. Leave it empty and the preview goes away.
+
+`tools/release.mjs` gives every release its own folder and keeps the one before, so an open page never mixes old and new files. The finished folder is played in a browser first, and nothing goes online when that fails.
 
 ## Tune the skips
 
@@ -72,10 +77,11 @@ Change a value, then run `calibrate`, `proof` and `test`, in that order.
 site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
                            chains, rules), clicks (the aim line, the pull, the two gauges), follow (the camera behind the disc),
-                           progress (stars, experience, skills, the daily three), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
+                           progress (stars, experience, skills, the daily three), turns (what a throw counts for, whose turn it is),
+                           save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
-tools/                     local server, table and calibration commands, and the scripts that place the holes and bake trees,
+tools/                     local server, release, table and calibration commands, and the scripts that place the holes and bake trees,
                            light and textures
 tests/                     run by `npm test` and on every push
 archive/                   the first 18-hole draft in three.js and its hole data
@@ -85,7 +91,7 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 ## Known limits
 
-- The frame rate has not been measured on a real phone. The picture gets coarser by itself when frames come late, and Settings shows the frames per second. The first visit downloads about 11 MB.
+- On a recent Android phone, Light graphics run at about 30 to 50 pictures a second. The picture gets coarser by itself when that helps, and Settings shows both. The first visit downloads about 11 MB.
 - iPhones do not let web pages vibrate.
 - Ground heights in the park are guessed. Single tree positions are generated inside mapped wood outlines.
 - 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. The course menu lists every position to check.
@@ -93,4 +99,4 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 ## Licence
 
-No licence has been chosen, so by default nobody else may reuse this code. Pick one before inviting contributors. Third-party parts keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
+No licence has been chosen, so by default nobody else may reuse this code. Pick one before inviting contributors. The files built from OpenStreetMap are the exception: they are marked with the Open Database License. Third-party parts keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
