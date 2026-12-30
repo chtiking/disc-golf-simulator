@@ -2,6 +2,8 @@
 // The photos were only looked at: they are not in this repository and nothing is copied from them.
 // Metres along the line of play and to the right of it, from a tee or from the basket. open: the corners of ground where the photo shows no stem.
 // seen: [ahead, right, kind in course.js, height, { stems: so many from one foot, lean: metres to the right per metre up, ivy: how high it climbs }].
+/** Things the photos show, placed the same way: hole, tee, then metres ahead and to the right. bench: its middle and a spot it faces. log: its two ends. lamp: the first of the row along the road. */
+export const THINGS = { bench: [1, 'white', [23, -5.3], [21.9, -8.2]], cabinet: [1, 'white', [39.6, -20.8]], log: [12, 'white', [25.7, -0.4], [25.7, 2.2]], lamp: [2, 'white', [17, 7.1]] };
 /** Rows of thin young stems along both edges of a lane, about 1.6 m from its middle. A tee needs room for its mat and its post. */
 const rows = (from, to, step, off, tees) => [-1, 1].flatMap((side, j) => Array.from({ length: Math.floor((to - from) / step) }, (_, i) => { const r = (k) => { const v = Math.sin((i + j * 57 + off * 31) * k) * 43758.5; return v - Math.floor(v); }, d = from + (i + 0.7 * r(12.9)) * step, e = off + 0.8 * r(78.2); return [d, side * (tees.some((t) => d > t - 3.6 && d < t + 1) ? Math.max(2, e) : e), [0, 1, 2, 2][i % 4], 6.5 + 4 * r(37.7), { lean: 0.12 * (r(93.9) - 0.5) }]; }));
 export const SEEN = [

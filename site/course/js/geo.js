@@ -26,6 +26,23 @@ export function basketMesh(n) {
   if (n === 18) m.lathe(Array.from({ length: 9 }, (_, i) => [0.085 * Math.sin(i * Math.PI / 8), B.top + 0.05 - 0.085 * Math.cos(i * Math.PI / 8)]), 20, [122, 40, 32], 0, 1);
   m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, up, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
 }
+const WALLS = [[104, 44, 38], [66, 78, 60], [54, 52, 50], [172, 170, 160], [150, 124, 72], [104, 80, 60]], ROOFS = [[52, 52, 54], [66, 60, 56], [104, 60, 48]];
+/** Everything that stands further off, as one mesh: clipped hedges and houses. Where they stand and how large they are is mapped. How high, and in which colour, is an estimate. */
+export function farMesh(hedges, houses, ground) {
+  const m = new Mesh(), R = rng(41), H = 1.7, W = 0.45;
+  for (const l of hedges) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], y = ground((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); m.box([(a[0] + b[0]) / 2, y + H / 2 - 0.1, (a[1] + b[1]) / 2], [d / 2 + W * 0.4, H / 2 + 0.1, W], [54, 76, 38], 3, [[u[0], 0, -u[1]], [0, 1, 0], [u[1], 0, u[0]]]); }
+  for (const [x, z, a, b, w] of houses) {
+    const c = Math.cos(w), s = Math.sin(w), y = ground(x, z) - 0.3, big = a * b > 60, e = (big ? 3 : 2) + 0.3, t = e + Math.min(big ? 2 : 1.1, b * 0.5), o = big ? 0.4 : 0.25, P = (u, h, v) => [x + c * u - s * v, y + h, z + s * u + c * v], wall = WALLS[Math.floor(R() * 6)], roof = ROOFS[Math.floor(R() * 3)], q = (p, col, k) => m.quad(p, p.map((_, i) => [(i === 1 || i === 2) * 0.8, (i > 1) * 0.5]), col, k);
+    for (const k of [1, -1]) { q([P(-a * k, 0, b * k), P(a * k, 0, b * k), P(a * k, e, b * k), P(-a * k, e, b * k)], wall, 2); q([P(a * k, 0, b * k), P(a * k, 0, -b * k), P(a * k, e, -b * k), P(a * k, e, b * k)], wall, 2); q([P(a * k, e, b * k), P(a * k, e, -b * k), P(a * k, t, 0), P(a * k, t, 0.001 * k)], wall, 2); const d = o * (t - e) / b; q([P(-(a + o) * k, e - d, (b + o) * k), P((a + o) * k, e - d, (b + o) * k), P((a + o) * k, t, 0), P(-(a + o) * k, t, 0)], roof, 0); }
+  }
+  return m.build();
+}
+export const lampMesh = () => new Mesh().tube([0, -0.1, 0], [0, 3.08, 0], 0.05, 0.038, 10, [38, 42, 40], 0).lathe([[0.03, 3.06], [0.19, 3.3], [0.17, 3.34], [0, 3.38]], 16, [226, 228, 222], 0, 1).build();
+/** The bench of the photo: dark slats on an iron frame. It faces +x. */
+export function benchMesh() {
+  const m = new Mesh(), WOOD = [66, 50, 40], IRON = [32, 32, 34]; for (let i = 0; i < 5; i++) m.box([0.2 - i * 0.1, 0.44, 0], [0.04, 0.016, 0.85], WOOD, 2); for (let i = 0; i < 4; i++) m.box([-0.29 - i * 0.035, 0.54 + i * 0.1, 0], [0.014, 0.04, 0.85], WOOD, 2);
+  for (const z of [-0.68, 0.68]) m.tube([0.2, 0, z], [0.18, 0.43, z], 0.02, 0.02, 6, IRON, 1).tube([-0.3, 0, z], [-0.24, 0.43, z], 0.02, 0.02, 6, IRON, 1).tube([0.22, 0.42, z], [-0.26, 0.42, z], 0.02, 0.02, 6, IRON, 1).tube([-0.24, 0.42, z], [-0.41, 0.9, z], 0.02, 0.016, 6, IRON, 1); return m.build();
+}
 export function chainMesh() { // ribbons with a link texture, two crossed per strand; the ends pass a loose ring and dangle
   const B = BASKET, m = new Mesh(), R = rng(7), top = B.chainTop + 0.03, strand = (a, r0, r1) => {
     const low = B.ends + (R() - 0.5) * 0.03, tail = 0.03 + R() * 0.03, belly = 1 + (R() - 0.5) * 0.14, twist = (R() - 0.5) * 0.3, P = [];

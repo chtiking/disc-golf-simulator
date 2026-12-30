@@ -1,4 +1,5 @@
 // What lies over the picture: markers for the basket and your disc, the line of the coming throw, the map and the click gauge.
+import { HEDGES, HOUSES } from './near.js';
 import * as M from './mathx.js';
 import * as C from './course.js';
 import { STEPS, Pull } from './clicks.js';
@@ -54,7 +55,7 @@ function painted(hole) {
   g.fillStyle = '#6d8a4c'; g.fillRect(...box); for (const l of C.WOODSX) area(l, '#3d5a35'); for (const l of C.trails) way(l, '#a98f63', 1.7); for (const l of C.gravel) way(l, '#c9bea6', 2.2); for (const l of [...C.asphalt, ...C.roads]) way(l, '#9a9c9d', 2.8); for (const l of C.ponds) area(l, '#4b8fb8');
   g.fillStyle = 'rgba(255,80,40,.32)'; for (let z = z0; z < z0 + box[3]; z += 2) for (let x = x0; x < x0 + box[2]; x += 2) if (C.outOfBounds(hole.n, x + 1, z + 1) === 'line') g.fillRect(x, z, 2.05, 2.05);
   const T = C.trees.filter((t) => t.x > x0 - 6 && t.x < x0 + box[2] + 6 && t.z > z0 - 6 && t.z < z0 + box[3] + 6); for (const t of T) { g.fillStyle = 'rgba(18,42,18,.24)'; g.beginPath(); g.arc(t.x, t.z, t.r, 0, 6.2832); g.fill(); } g.fillStyle = '#1b130c'; for (const t of T) if (t.kind !== 'bush') { g.beginPath(); g.arc(t.x, t.z, Math.max(0.3, t.tr), 0, 6.2832); g.fill(); }
-  way([C.log.a, C.log.b], '#54402b', 0.8); return { n: hole.n, cv, box, F, R: [-F[1], F[0]] };
+  for (const b of C.bars) way([b.a, b.b], '#54402b', 0.8); for (const l of HEDGES) way(l, '#2f4a2a', 1.6); for (const [x, z, a, b, w] of HOUSES) { const c = Math.cos(w), s = Math.sin(w); area([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + c * a * u - s * b * v, z + s * a * u + c * b * v]), '#7d5a48'); } return { n: hole.n, cv, box, F, R: [-F[1], F[0]] };
 }
 function drawMap(s) {
   const [g, w, h] = sheet($('#map canvas'), SOFT); if (!w) return; const hole = C.hole, B = hole.basket, route = hole.route[s.tee]; if (paint?.n !== hole.n) { paint = painted(hole); seen = null; } const { F, R } = paint;
@@ -94,6 +95,11 @@ function drawTrail(g, e, w, h, f) {
   }
   if (f.hide) { const [x, y, d] = project(e, f.hide.p, w, h), r = f.hide.r * k / d; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, r, r * f.hide.flat, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } // the disc is in front of its trail
 }
+/** The disc of your best round: a thin pale trail while it flies, its name for a moment, and a mark where it came to rest. */
+function drawRival(g, e, w, h, s) {
+  const { p, fly, t } = s.rival, [x, y, z] = project(e, p, w, h), seen = z > 0.6 && x > -20 && x < w + 20 && y > 0 && y < h; g.globalAlpha = 0.75; if (fly) drawTrail(g, e, w, h, { trail: s.rival.trail(), color: GOLD, fat: 0.7 });
+  if (seen && z < 70) { g.globalAlpha = fly ? M.clamp(3 - t, 0, 1) : 0.9; if (g.globalAlpha > 0 && (fly || !s.cine)) words(g, 'Best round', x, y - 20, 14); } g.globalAlpha = 1;
+}
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let bits = [];
 /** 0 clears what is still falling. */
 export function confetti(n) { if (!n) bits = []; if (CALM) return; const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5, v = h * (0.5 + Math.random() * 0.75), l = i % 2; bits.push({ x: l ? w * 0.9 : w * 0.1, y: h * 0.72, vx: Math.cos(a) * v * 0.6 + (l ? -1 : 1) * w * 0.35, vy: Math.sin(a) * v, r: Math.random() * 6, s: 5 + Math.random() * 7, c: [CORAL, GOLD, '#35b48d', PAPER, '#35b5ff'][i % 5], t: 0 }); } }
@@ -110,7 +116,7 @@ function drawGauge(s, bare) {
 export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
 export function drawHud(e, s, line) {
-  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (line) drawTrail(g, e, w, h, line); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (line) drawTrail(g, e, w, h, line); if (!s) return; if (s.rival) drawRival(g, e, w, h, s); if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
   if (s.bare) { /* without help you see the park and the wind, nothing else */ } else if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t, s.bare); if (!s.map) return; const B = C.hole.basket;
   const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });

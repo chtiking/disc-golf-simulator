@@ -1,7 +1,7 @@
 // What makes you come back: experience and skills, three stars a hole, and the daily challenge. No page in here, so the tests can play it.
 import { rng, holes } from './course.js';
 import { local, localToUTC } from './astro.js';
-import { LIMIT } from './turns.js'; import { earn, gifts, LINKS, linksOf } from './packs.js';
+import { LIMIT } from './turns.js'; import { firstTry } from './best.js'; import { earn, gifts, LINKS, linksOf } from './packs.js';
 
 // --- Skills -------------------------------------------------------------------------------------------
 export const STEPS_MAX = 10;
@@ -68,7 +68,7 @@ function record(p, tee, n, throws) { const best = (p.best ||= {}), k = tee[0] + 
 /** A player is through with a hole: score, stars, experience and links, all at once, so closing the page loses nothing. day: the daily challenge it belongs to. True when that is now complete. free: practice, which brings nothing. */
 export function finish(q, hole, tee, day, free) {
   if (free) { q.done = true; q.score[hole.n - 1] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - hole.par[tee]] || `${q.n} throws`, got: [], had: [], fresh: [], lines: [] }; return false; }
-  const par = hole.par[tee], i = hole.n - 1, last = !!day && day.score.length === day.holes.length - 1; q.done = true; q.score[i] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - par] || `${q.n} throws`, ...reward(q.p, hole.n, par, q, q.paid[i], last ? 170 : 0, record(q.p, tee, hole.n, q.n)) }; q.paid[i] = q.won.worth;
+  const par = hole.par[tee], i = hole.n - 1, whole = day ? null : firstTry(q, hole.n, tee, dayOf()), last = !!day && day.score.length === day.holes.length - 1; q.done = true; q.score[i] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - par] || `${q.n} throws`, ...reward(q.p, hole.n, par, q, q.paid[i], last ? 170 : 0, record(q.p, tee, hole.n, q.n)), ...(whole && { whole }) }; q.paid[i] = q.won.worth;
   if (q.p.packs) { const was = linksOf(q.p); q.won.packs = earn(q.p, Math.max(0, sum(q.won.lines.map((l) => l[1])))); q.won.links = linksOf(q.p) - was + q.won.packs * LINKS; q.won.gifts = gifts(q.p, Object.keys(q.p.stars).length); } // only who collects has packs; friends throw borrowed discs
   if (day) { day.score.push(q.n); day.marks.push(q.shots.map((s) => (s.penalty ? 'penalty' : s.grade))); day.done = last; } return last;
 }

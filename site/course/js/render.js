@@ -1,4 +1,5 @@
 // The frame: shadows, sky, relit probes, HDR scene with MSAA, volumetric light, exposure, lens.
+import { BENCHES, HEDGES, HOUSES } from './near.js';
 import { gl, initGL, Program, texture, target, free, bind, full, FULL_VS, buffer, vao, drop, image, unpack } from './gl.js';
 import { get } from './files.js';
 import * as M from './mathx.js';
@@ -43,7 +44,7 @@ export async function makeRenderer(canvas, quality, progress) {
   step(0.1, 'Hanging the chains'); await tick();
   const white = G.canvasTex(4, 4, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 4, 4); }), chTex = G.chainTex(), twig = G.twigTex(), bm = G.basketMesh(), cm = G.chainMesh(), stat = [];
   const hand = G.upload(body.handp, even(body.handn, body.handi, 7), body.handc, body.handi), shoe = G.upload(body.shoep, body.shoen, body.shoec, body.shoei);
-  for (const h of C.holes) furniture(h);
+  for (const h of C.holes) furniture(h); landmarks();
   const ubo = gl.createBuffer(), UB = new Float32Array(16 * 6 + 4 * 26); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, UB.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
   const shTex = texture(SHN, SHN, 'depth', { depth: 3, array: true, levels: 1, compare: true }), shF = [0, 1, 2].map((i) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, shTex.t, 0, i); gl.drawBuffers([gl.NONE]); return f; }), shM = [IDENT, IDENT, IDENT];
   step(0.1, 'Compiling the light'); await tick();
@@ -202,6 +203,12 @@ export async function makeRenderer(canvas, quality, progress) {
       const img = () => G.canvasTex(256, 160, (x) => { x.fillStyle = '#f1f3ec'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#ff6a10'; x.translate(128, 80); x.scale(rt, 1); x.beginPath(); x.moveTo(-104, -24); x.lineTo(20, -24); x.lineTo(20, -66); x.lineTo(108, 0); x.lineTo(20, 66); x.lineTo(20, 24); x.lineTo(-104, 24); x.fill(); }), T = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25];
       put(card(0.36, 0.225), at(T[0] + nx * 0.27, y + 2.1, T[1] + nz * 0.27, Math.atan2(nx, nz)), { gy: y, sign: img, far: 160 }); put(new G.Mesh().box([0, 0, -0.012], [0.365, 0.23, 0.008], [92, 72, 50], 2).build(), at(T[0] + nx * 0.27, y + 2.1, T[1] + nz * 0.27, Math.atan2(nx, nz)), { gy: y, far: 160 });
     }
-    if (hole.n === 13) { const { a, b, r: rr } = C.log, m = new G.Mesh(), y = (q) => C.ground(...q); m.tube([a[0], y(a) + rr, a[1]], [b[0], y(b) + rr * 0.9, b[1]], rr, rr * 0.82, 20, [96, 78, 60], 2, true); put(m.build(), IDENT, { gy: y(a) }); }
+  }
+  /** What stands in the park besides the course: hedges and houses, lamps, a bench, a cabinet and trunks on the ground. */
+  function landmarks() {
+    const put = (mesh, x, z, a, o) => { const y = C.ground(x, z), c = Math.cos(a), s = Math.sin(a); stat.push({ mesh, m: M.model([c, 0, s], [0, 1, 0], [-s, 0, c], [x, y, z]), gy: y, snowy: true, ...o }); }, lamp = G.lampMesh();
+    stat.push({ mesh: G.farMesh(HEDGES, HOUSES, C.ground), m: IDENT, gy: 0, snowy: true, shadow: false }); for (const p of C.lamps) put(lamp, ...p, 0, { far: 220 }); const seat = G.benchMesh(); put(seat, ...C.bench.p, C.bench.a, { far: 160 }); for (const p of BENCHES) put(seat, ...p, 0, { far: 160 });
+    put(new G.Mesh().box([0, 0.9, 0], [0.24, 0.9, 0.55], [116, 124, 128], 0).build(), ...C.cabinet, C.bench.a, { far: 200 });
+    for (const { a, b, r, up } of C.bars.slice(0, 2)) { const y = (q) => C.ground(...q); stat.push({ mesh: new G.Mesh().tube([a[0], y(a) + up, a[1]], [b[0], y(b) + up * 0.9, b[1]], r, r * 0.85, 20, [96, 78, 60], 2, true).build(), m: IDENT, gy: y(a), snowy: true }); }
   }
 }

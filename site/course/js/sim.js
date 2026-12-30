@@ -1,7 +1,7 @@
 // One throw from release to rest: air, trees, chains, ground, water. Shared by the game, the
 // aiming preview, the caddie and the tests.
 import { step, body, release, DT, G } from './physics.js';
-import { mandos, foot, front, PLINTH, ground, groundNormal, shelter, treesNear, surface, outOfBounds, along, pointAt, log, water, rng } from './course.js';
+import { mandos, foot, front, PLINTH, ground, groundNormal, shelter, treesNear, surface, outOfBounds, along, pointAt, bars, water, rng } from './course.js';
 
 export const BASKET = { tray: 0.6, rim: 0.82, chainTop: 1.32, top: 1.44, r: 0.33, chainR: 0.29, pole: 0.035, ends: 0.7, gather: 0.085 };
 /** How far from the pole a chain hangs at a height. It is slack: it drops first and turns in late. The slack, and how much a loose chain catches, are estimates. */
@@ -101,9 +101,9 @@ export class Throw {
         }
       }
     }
-    if (!o.open) { // the fallen trunk across the fairway
-      const A = log.a, B = log.b, ux = B[0] - A[0], uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[2] - A[1]) * uz) / (ux * ux + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - ground(A[0] + ux * u, A[1] + uz * u) - log.r, d = Math.hypot(lx, ly, lz);
-      if (d < log.r + 0.09) { const nx = lx / d, ny = ly / d, nz = lz / d, v = s[3] * nx + s[4] * ny + s[5] * nz; if (v < 0) { this.say('trunk', -v); s[3] -= 1.3 * v * nx; s[4] -= 1.3 * v * ny; s[5] -= 1.3 * v * nz; s[3] *= 0.7; s[5] *= 0.7; s[9] *= 0.6; } }
+    if (!o.open) for (const bar of bars) { // trunks on the ground, and a bench
+      const A = bar.a, B = bar.b; if (Math.abs(s[0] - A[0]) > 9 || Math.abs(s[2] - A[1]) > 9) continue; const ux = B[0] - A[0], uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[2] - A[1]) * uz) / (ux * ux + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - ground(A[0] + ux * u, A[1] + uz * u) - bar.up, d = Math.hypot(lx, ly, lz);
+      if (d < bar.r + 0.09) { const nx = lx / d, ny = ly / d, nz = lz / d, v = s[3] * nx + s[4] * ny + s[5] * nz; if (v < 0) { this.say('trunk', -v); s[3] -= 1.3 * v * nx; s[4] -= 1.3 * v * ny; s[5] -= 1.3 * v * nz; s[3] *= 0.7; s[5] *= 0.7; s[9] *= 0.6; } }
     }
     if (o.hole) this.basket(px, py, pz);
     if (this.mode !== 'air') return; if (this.plinth(py)) return;

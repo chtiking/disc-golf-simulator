@@ -1,6 +1,6 @@
 // The park and its eighteen holes, in real metres (x east, z south). Deterministic, no rendering:
 // the game, the offline light bake and the tests all build exactly the same course.
-import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN } from './seen.js';
+import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN, THINGS } from './seen.js';
 export const TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -33,7 +33,18 @@ export function ahead(h, tee, p) { const l = h.route[tee], a = along(l, p), bend
 /** Crossing from p to end is a miss: the disc went past the tree on the wrong side. */
 export const mandos = MANDOS.map(([n, x, z, a]) => { const d = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]; return { hole: n, p: [x, z], dir: d, end: [x - d[0] * 45, z - d[1] * 45] }; });
 const h13 = holes[12], B = h13.basket, U = [0.4037, 0.9149], at = (d, s = 0) => [B[0] + U[0] * d - U[1] * s, B[1] + U[1] * d + U[0] * s];
-export const log = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17 };                               // fallen trunk drawn on the club map
+const log13 = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17, up: 0.17 };                            // fallen trunk drawn on the club map
+/** From metres ahead of a tee and to the right of its line, or of the basket when from is no tee, to a spot in the park. */
+const photo = (n, from) => {
+  const h = holes[n - 1], l = h.route[from] || h.route.white, L = along(l, l.at(-1)).L, way = (s) => { const p = pointAt(l, Math.max(0, s - 2)), q = pointAt(l, Math.min(L, s + 2)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
+  return { h, way, L, to: ([d, e]) => { const s = d + (h.route[from] ? 0 : L), m = Math.max(0, Math.min(L, s)), o = pointAt(l, m), a = way(m), c = Math.cos(a), k = Math.sin(a); return [o[0] + c * (s - m) - k * e, o[1] + k * (s - m) + c * e]; } };
+}, thing = (k) => { const [n, from, ...l] = THINGS[k]; return l.map(photo(n, from).to); };
+/** The bench and the grey cabinet on hole 1. */
+export const bench = (() => { const [p, q] = thing('bench'); return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })(), cabinet = thing('cabinet')[0];
+/** Low things a disc bounces off: a round bar from a to b, its radius, and how high its middle is. The bench counts as one along its seat. */
+export const bars = [log13, (([a, b]) => ({ a, b, r: 0.16, up: 0.16 }))(thing('log')), { a: [bench.p[0] - Math.sin(bench.a) * 0.75, bench.p[1] + Math.cos(bench.a) * 0.75], b: [bench.p[0] + Math.sin(bench.a) * 0.75, bench.p[1] - Math.cos(bench.a) * 0.75], r: 0.2, up: 0.45 }];
+/** Lamps along the road past holes 2 and 3. Photos show three, all on its far side, and 26 m from one to the next fits all three. The rest of the row is assumed. */
+export const lamps = (() => { const l = ROADS[0], L = along(l, l.at(-1)).L, s0 = along(l, thing('lamp')[0]).s % 26, out = []; for (let s = s0; s < L; s += 26) { const p = pointAt(l, s), q = pointAt(l, Math.min(L, s + 1)), o = pointAt(l, Math.max(0, s - 1)), a = Math.atan2(q[1] - o[1], q[0] - o[0]); out.push([p[0] - Math.sin(a) * 3.4, p[1] + Math.cos(a) * 3.4]); } return out; })();
 /** Half the width kept free of trunks, in metres. Estimates: narrow where a hole runs through a mapped wood. */
 const WIDE = { 1: 3.6, 6: 3.4, 10: 3.8, 12: 2.8 }, WOODED = [1, 6, 10, 12];
 export const WOODSX = WOODS, GRID = { x0: -230, z0: -440, w: 481, h: 521, n: 1 };
@@ -128,8 +139,7 @@ function clear(x, z) {
   // Last, what the photos show: no made-up stem where the ground is open, and the trees one sees. One within 4 m of a trunk in the register is that trunk, and keeps its place.
   R = rng(77); const gone = new Set(), taken = new Set();
   for (const { hole: n, from, open, seen } of SEEN) {
-    const h = holes[n - 1], l = h.route[from] || h.route.white, L = along(l, l.at(-1)).L, way = (s) => { const p = pointAt(l, Math.max(0, s - 2)), q = pointAt(l, Math.min(L, s + 2)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
-    const to = ([d, e]) => { const s = d + (h.route[from] ? 0 : L), m = Math.max(0, Math.min(L, s)), o = pointAt(l, m), a = way(m), c = Math.cos(a), k = Math.sin(a); return [o[0] + c * (s - m) - k * e, o[1] + k * (s - m) + c * e]; }, bare = open.map(to);
+    const { h, to, way, L } = photo(n, from), bare = open.map(to);
     const spots = seen.map((q) => { const p = to(q), near = TRUNKS.filter((t) => flat(t, p) < 4 && !taken.has(t)).sort((u, v) => flat(u, p) - flat(v, p))[0]; if (near) taken.add(near); return near || p; });
     for (const t of trees) if ((!real.has(t) && inside(bare, t.x, t.z)) || spots.some((p, i) => flat(p, [t.x, t.z]) < (real.has(t) ? 0.1 : KIND[seen[i][2]][3] > 0.012 ? 2 : 1))) gone.add(t);
     seen.forEach(([d, , k, h0, { stems = 1, lean, ivy } = {}], i) => { const p = spots[i], many = stems > 1; for (let j = 0; j < stems; j++) { const w = many ? j / stems * 6.28 + R() : way(h.route[from] ? Math.max(0, d) : L) + Math.PI / 2, r = many ? 0.35 + 0.2 * R() : 0, t = add(k, p[0] + Math.cos(w) * r, p[1] + Math.sin(w) * r, h0 * (many ? 0.8 + 0.25 * R() : 1)); real.add(t); if (many || lean) { t.lean = lean ?? 0.08 + 0.14 * R(); t.yaw = -w; } } if (ivy) real.add(add(10, ...p, ivy)); });
