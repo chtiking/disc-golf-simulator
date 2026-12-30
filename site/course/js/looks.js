@@ -20,7 +20,7 @@ export const LEGENDS = {
 /** The colours of a disc: { mix: plastic, foil }. x: a disc of somebody's own, { color, r: rarity, seed, n: which legend }. */
 export function lookOf(x) {
   const r = x.r || 0; if (r === 4) { const l = LEGENDS[x.n] || LEGENDS.chainsong; return { r, mix: l.mix, foil: l.foil, trail: l.trail }; } if (!r) return { r, mix: [x.color], foil: null, trail: null };
-  const m = MIX[r][(x.seed || 0) % MIX[r].length]; return { r, mix: r === 2 ? [m[0]] : m, foil: r === 2 ? m[1] : null, trail: r === 3 ? [m[1], m[2], m[0]] : null };
+  const m = MIX[r][(x.seed || 0) % MIX[r].length]; return { r, mix: r === 2 ? [m[0]] : m, foil: r === 2 ? m[1] : null, trail: null };
 }
 /** The one colour that stands for a disc on the map, in its trail and behind its name. */
 export const colorOf = (r, seed, n, plain) => { const l = r ? lookOf({ r, seed, n }) : null; return l ? (r === 2 ? l.foil : r === 4 ? l.mix[2] : l.mix[0]) : plain; };

@@ -8,8 +8,9 @@ import { makeSky } from './sky.js';
 import { makeGI } from './gi.js';
 import * as C from './course.js';
 import * as G from './geo.js';
+import { byId } from './discs.js'; import { lookOf, rgb } from './looks.js'; import { stampImage, stampOf } from './stamps.js';
 
-const SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const NONE = [0, 0, 0, 0], BLACK = [0, 0, 0], SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple' };
 
 const halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
@@ -19,9 +20,9 @@ export function light(n) { if (!lights.has(n)) lights.set(n, unpack(`data/light/
 
 export async function makeRenderer(canvas, quality, progress) {
   initGL(canvas); const Q = { low: { res: 0.56, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
-  const discs = new Map();
+  const discs = new Map(), meshes = new Map(), metal = (h) => rgb(h).map((v) => (v / 255) ** 2.2); let pack;
   let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
-  const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], herb: ['herb', S.herbVS, S.herbFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], air: ['air', FULL_VS, S.airFS], taa: ['frames', FULL_VS, S.taaFS], out: ['lens', FULL_VS, S.outFS] };
+  const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], herb: ['herb', S.herbVS, S.herbFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], veil: ['veil', FULL_VS, S.veilFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], air: ['air', FULL_VS, S.airFS], taa: ['frames', FULL_VS, S.taaFS], out: ['lens', FULL_VS, S.outFS] };
   for (const k in P) P[k] = new Program(...P[k]);
   // --- Data
   const tx = {}, names = ['oak_bark', 'ash_bark', 'smooth_bark'], lin = ['oak_bark_n', 'ash_bark_n', 'smooth_bark_n'], png = ['ash_leaf', 'oak_leaf', 'maple_leaf', 'leaves'];
@@ -80,7 +81,7 @@ export async function makeRenderer(canvas, quality, progress) {
   function scene(s, VP) {
     const lit = { uShadow: shTex, ...gi.tex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise }, gr = { uHgt: hgt, uCtl: ctl, uCtlN: ctlN, uGrid: grid, uNear: near, uShelBox: shelBox, uShel: shel };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); lodFill(s.cam, VP);
-    P.prop.use(lit); for (const o of [...s.items, ...stat]) { if (o.ghost || !inSight(o, s.cam)) continue; if (o.sign) { o.tex = o.sign(); o.sign = null; } P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHeld: o.held || 0, uHand: o.shadow === false ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }
+    const prop = (o) => { if (o.ghost || !inSight(o, s.cam)) return; if (o.sign) { o.tex = o.sign(); o.sign = null; } P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uLook: o.look || NONE, uFoil: o.foil || BLACK, uTear: o.tear || NONE, uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHeld: o.held || 0, uHand: o.shadow === false ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }; P.prop.use(lit); for (const o of [...s.items, ...stat]) if (!o.front) prop(o);
     if (api.sub) api.sub('props'); P.bark.use(lit); for (const k of kinds) { const b = BARK[k.sp]; P.bark.use({ ...treeUni(k, s), uTex: tx[b + '_bark'], uNrm: tx[b + '_bark_n'], uTint: k.sp === 'maple' ? [0.68, 0.62, 0.56, 1] : k.sp === 'hazel' ? [0.54, 0.43, 0.34, 1] : [0.74, 0.67, 0.58, 1] }); for (const l of k.lods) if (l.n) { gl.bindVertexArray(l.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, l.branches.n, l.branches.it, 0, l.n); } }
     if (api.sub) api.sub('bark'); P.leaf.use(lit); for (const k of kinds) { if (s.on[k.sp] < 0.01) continue; P.leaf.use({ ...treeUni(k, s), uTex: tx[LEAFT[k.sp] + '_leaf'], uTintL: s.tint[k.sp], uAut: s.aut[k.sp], uBlos: [0, 0, 0, k.sp === 'hawthorn' ? s.blossom : 0] }); for (const l of k.lods) if (l.n && l.leaves) { gl.bindVertexArray(l.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, l.leaves.n, l.leaves.it, 0, l.n); } }
     if (api.sub) api.sub('leaf'); P.ter.use({ ...lit, ...gr, uMat: tx.soil, uGrassT: s.grass, uPrev: R.hdr[1 - (frame & 1)].tex[0], uPrevD: R.hdr[1 - (frame & 1)].depth }); gl.bindVertexArray(ground.v); gl.drawElements(gl.TRIANGLES, ground.n, ground.it, 0);
@@ -90,12 +91,19 @@ export async function makeRenderer(canvas, quality, progress) {
     if (s.snow < 0.03) { P.lit.use({ ...lit, ...gr, uR: 6.5, uFoc: foc(6.5), uTex: tx.leaves, uFall: s.fall }); gl.bindVertexArray(litter.v); gl.drawElementsInstanced(gl.TRIANGLES, litter.n, litter.it, 0, Q.lit); }
     if (api.sub) api.sub('grass'); P.sky.use({ uTrans: sky.trans, uView: sky.view, uCloudA: sky.a, uCloudB: sky.b, uCloudMix: sky.mix, uTrueSun: s.sun, uMoonD: s.moon, uMoonC: s.moonC, uSunDisc: s.sunDisc, uGmst: s.gmst, uPre: s.pre }); gl.depthMask(false); full(); gl.bindVertexArray(null);
     const loose = s.snow < 0.03 ? Math.min(220, Math.max(0, s.wind.v - 1.5) * (22 + 18 * s.autumn)) : 0; if (s.rain > 0.01 || s.snowing > 0.01 || loose > 1) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.8); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.CONSTANT_ALPHA); /* alpha tells the frames pass that this moves */ for (const [k, amt, sn, R0, v] of [['r', s.rain, 0, 9, 7.6], ['s', s.snowing, 1, 8, 1.25]]) if (amt > 0.01) { P.pre.use({ ...lit, ...gr, uBlow: s.blown, uP: [sn, R0, v, amt] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sn ? 9000 : 8000); } if (loose > 1) { P.pre.use({ ...lit, ...gr, uBlow: s.blown, uP: [2, 9, 0.45, 1] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, loose | 0); } if (s.rain > 0.01) { P.spl.use({ ...lit, ...gr, uP: [0, 0, 0, s.rain] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 900); } gl.disable(gl.BLEND); }
-    gl.depthMask(true);
+    if (s.veil) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE); P.veil.use({ uExp: expo[eCur].tex[0], uVeil: s.veil.c, uDark: [...s.veil.k, ...s.veil.way] }); full(); gl.disable(gl.BLEND); }
+    gl.depthMask(true); if (s.items.some((o) => o.front)) { P.prop.use(lit); for (const o of s.items) if (o.front) prop(o); }
   }
 
   const api = {
     quality, scale: Q.res, least: 0.4, most: Math.max(0.9, Q.res), kinds, sky, stat, white, G, tx, hand, shoe,
-    disc(d) { let m = discs.get(d.id); if (!m) discs.set(d.id, m = { mesh: G.discMesh(d), tex: G.discTex(d) }); return m; },
+    /** Mesh, skin and surface of a disc of somebody's own. Skins that have not been asked for in a while make room. */
+    disc(x) {
+      const st = stampOf(x), here = st && stampImage(st), l = lookOf(x), k = [x.id, x.color, l.r, x.seed, x.n, here ? st.id : ''].join(); let m = discs.get(k); if (!meshes.has(x.id)) meshes.set(x.id, G.discMesh(byId.get(x.id)));
+      if (m) { discs.delete(k); discs.set(k, m); } else { if (discs.size > 23) { const [q, o] = discs.entries().next().value; gl.deleteTexture(o.tex.t); discs.delete(q); } const tex = G.discTex(x); discs.set(k, m = { mesh: meshes.get(x.id), tex, foil: tex.own && l.foil ? metal(l.foil) : [0, 0, 0], look: [l.r, 0, tex.own ? 0 : st.foil ? 2 : 1, (x.seed || 0) % 97 / 97] }); }
+      m.look[1] = x.w || 0; return m;
+    },
+    get pack() { return pack ||= { mesh: G.packMesh(), tex: {} }; },
     warm() { for (const k in P) P[k].ready(); },
     /** Moves the fine ground, its painting and the light to the hole in play. */
     hole(baked) { settle(baked); },
@@ -111,7 +119,7 @@ export async function makeRenderer(canvas, quality, progress) {
       bind(cur); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE); P.air.use({ uFogT: R.fog[0].tex[0], uAO: R.ao[0].tex[0] }); full(); gl.disable(gl.BLEND);
       const sum = R.sum[frame & 1]; bind(sum); P.taa.use({ uT: cur.tex[0], uD: D, uOld: R.sum[1 - (frame & 1)].tex[0], uExp: expo[eCur].tex[0], uJ: [jx, jy, lastPre ? s.pre / lastPre : 1, forget ? 1 : 0] }); full(); forget = false; pf('frames');
       let src = sum.tex[0]; R.bloom.forEach((b, i) => { bind(b[0]); P.down.use({ uT: src, uS: [0.5 / b[0].w, 0.5 / b[0].h], uFirst: i ? 0 : 1 }); full(); src = b[0].tex[0]; });
-      pf('down'); const l = R.bloom.length - 1, ch = lastPre ? lastPre / s.pre : 1; bind(expo[1 - eCur]); P.exp.use({ uT: R.bloom[l][0].tex[0], uOld: expo[eCur].tex[0], uK: first || s.instant ? 1 : 1 - Math.exp(-s.dt * 1.5), uScale: ch, uMin: 0.03, uMax: 60, uKey: s.key0 }); full(); eCur = 1 - eCur; lastPre = s.pre;
+      pf('down'); const l = R.bloom.length - 1, ch = lastPre ? lastPre / s.pre : 1; bind(expo[1 - eCur]); P.exp.use({ uT: R.bloom[l][0].tex[0], uOld: expo[eCur].tex[0], uK: s.hold ? 0 : first || s.instant ? 1 : 1 - Math.exp(-s.dt * 1.5), uScale: ch, uMin: 0.03, uMax: 60, uKey: s.key0 }); full(); eCur = 1 - eCur; lastPre = s.pre;
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l; i > 0; i--) { bind(R.bloom[i - 1][0]); P.up.use({ uT: R.bloom[i][0].tex[0], uS: [1 / R.bloom[i][0].w, 1 / R.bloom[i][0].h] }); full(); } gl.disable(gl.BLEND);
       pf('up'); bind(null); P.out.use({ uT: sum.tex[0], uBloom: R.bloom[0][0].tex[0], uExp: expo[eCur].tex[0], uFade: s.fade ?? 1, uSat: s.sat, uGrain: 0.02 + 0.026 * s.night }); full(); prevVP = still; frame++; first = false; if (api.prof) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now(); api.prof.out = (api.prof.out || 0) + t - api.pt; }
     },
