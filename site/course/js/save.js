@@ -1,5 +1,6 @@
 // What you earned lives in this browser and nowhere else, so it is looked after: everything read is checked, the state at the start of
 // a visit is kept beside it, and a tab never writes over what another tab has saved since.
+import { LEGENDS } from './looks.js';
 const PREVIEW = /\/preview\//.test(globalThis.location?.pathname || ''); // the preview is next door on the same site, with the same storage
 export const KEY = PREVIEW ? 'valby18-preview' : 'valby18';
 const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), num = (v, a, b, or) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or), parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
@@ -7,8 +8,8 @@ const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinit
 
 /** A disc of somebody's own: mold, grams, plastic, wear, and how it looks: rarity r, the pour seed, n which legend, st an official stamp. */
 function copied(x) {
-  if (!obj(x) || typeof x.id !== 'string' || !Number.isFinite(x.g)) return null; const { id, g, r, seed, n, st } = x, word = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
-  return { id, g, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36', p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), ...(r !== undefined && { r: Math.round(num(r, 0, 4, 0)), seed: Math.round(num(seed, 0, 1e9, 0)) }), ...(word(n) && { n }), ...(word(st) && { st }) };
+  if (!obj(x) || typeof x.id !== 'string' || !Number.isFinite(x.g)) return null; const { id, g, r, seed, n, st } = x, word = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v), rank = Math.round(num(r, 0, 4, 0));
+  return { id, g, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36', p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), ...((r !== undefined || seed !== undefined) && { r: rank, seed: Math.round(num(seed, 0, 1e9, 0)) }), ...(rank === 4 && { n: Object.hasOwn(LEGENDS, n) ? n : 'chainsong' }), ...(word(st) && { st }) };
 }
 const copies = (l) => (Array.isArray(l) ? l : []).map(copied).filter(Boolean);
 function sealed(k) { if (!obj(k) || !/^[a-z]{1,20}$/.test(k.kind)) return null; const discs = copies(k.discs); return discs.length ? { kind: k.kind, open: !!k.open, at: Math.round(num(k.at, 0, discs.length, 0)), discs } : null; }

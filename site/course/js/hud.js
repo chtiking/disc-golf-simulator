@@ -95,7 +95,8 @@ function drawTrail(g, e, w, h, f) {
   if (f.hide) { const [x, y, d] = project(e, f.hide.p, w, h), r = f.hide.r * k / d; g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y, r, r * f.hide.flat, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } // the disc is in front of its trail
 }
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let bits = [];
-export function confetti(n) { if (CALM) return; const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5, v = h * (0.5 + Math.random() * 0.75), l = i % 2; bits.push({ x: l ? w * 0.9 : w * 0.1, y: h * 0.72, vx: Math.cos(a) * v * 0.6 + (l ? -1 : 1) * w * 0.35, vy: Math.sin(a) * v, r: Math.random() * 6, s: 5 + Math.random() * 7, c: [CORAL, GOLD, '#35b48d', PAPER, '#35b5ff'][i % 5], t: 0 }); } }
+/** 0 clears what is still falling. */
+export function confetti(n) { if (!n) bits = []; if (CALM) return; const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5, v = h * (0.5 + Math.random() * 0.75), l = i % 2; bits.push({ x: l ? w * 0.9 : w * 0.1, y: h * 0.72, vx: Math.cos(a) * v * 0.6 + (l ? -1 : 1) * w * 0.35, vy: Math.sin(a) * v, r: Math.random() * 6, s: 5 + Math.random() * 7, c: [CORAL, GOLD, '#35b48d', PAPER, '#35b5ff'][i % 5], t: 0 }); } }
 function drawBits(g, dt, h) { for (const b of bits) { b.t += dt; b.vy += h * 0.9 * dt; b.vx *= 1 - dt; b.vy *= 1 - 0.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 7; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.cos(b.r * 1.7)); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); g.restore(); } bits = bits.filter((b) => b.y < h + 20 && b.t < 5); }
 
 // --- Gauge ----------------------------------------------------------------------------------------------
