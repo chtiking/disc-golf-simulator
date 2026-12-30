@@ -111,7 +111,7 @@ export function drawHud(e, s) {
   const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
   if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t); if (!s.map) return; const B = C.hole.basket;
   const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
-  const top = [B[0], C.ground(...B) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });
+  const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });
   for (const m of C.mandos) if (m.hole === C.hole.n) { // the tree to pass, and on which side
     const p = [m.p[0], C.ground(...m.p) + 2.7, m.p[1]], [x, y, z] = project(e, p, w, h), d = far(p); if (z < 0.5 || d > 90 || x < 0 || x > w || y < 0) continue; const r = Math.sign(m.dir[0] * e.right[0] + m.dir[1] * e.right[2]) || 1; g.globalAlpha = C.smooth(90, 60, d) * C.smooth(2, 5, d); arrow(g, x + r * 12, y, r > 0 ? 0 : Math.PI, CORAL, 8); words(g, `Pass ${r > 0 ? 'right' : 'left'}`, x, y - 20, 17, CORAL); g.globalAlpha = 1;
   }

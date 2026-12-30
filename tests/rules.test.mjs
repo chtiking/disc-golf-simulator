@@ -37,6 +37,14 @@ describe('a round and the page', { concurrency: 4 }, () => {
     const { p, cx, wrong } = await open({ save: { S: { players: [who('Ada')] }, round: { n: 18, tee: 'yellow', cur: 0, P: [{ lie: [0, 0], n: 0, done: false, score: Array(17).fill(3), shots: [] }] } } }); await tap(p, '#go'); await see(p, () => out()); await until(p, () => shown('#res')); assert.equal(await p.textContent('#rNext'), 'Your round'); await tap(p, '#rNext'); await until(p, () => shown('#round'));
     const all = await see(p, () => game.G.P[0].score.reduce((a, b) => a + b)); assert.match(await p.textContent('#oHead'), new RegExp(`${all} throws`)); await eq(p, () => document.querySelectorAll('#oRow .chains > div').length, 18); await until(p, () => document.querySelector('#oRow .hit')); await tap(p, '#oSum button'); await until(p, () => document.querySelector('#oRow .hit')); await p.keyboard.press('Escape'); await until(p, () => shown('#res') && !shown('#round')); await tap(p, '#rNext'); await tap(p, '#oNext'); await until(p, () => game.hole.n === 1 && !shown('#round') && !shown('#res')); await eq(p, () => game.G.P[0].score.filter(Boolean).length, 0); assert.deepEqual(wrong, []); await cx.close();
   });
+  test('on every phone the first screen shows everything, the credits too, and nothing covers anything', async () => {
+    const { p, cx } = await open(); for (const [width, height] of [[390, 844], [360, 640], [320, 568], [844, 390], [740, 360]]) {
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(200); assert.deepEqual(await see(p, () => {
+        const box = (s) => { const e = document.querySelector(s), g = document.createRange(); g.selectNodeContents(e); return (s === '#go' ? e : g).getBoundingClientRect(); }, l = ['#hName', '#par', '#hStars', '#tee', '#goal', '#credit', '#go'].map((s) => [s, box(s)]), bad = [];
+        l.forEach(([s, a], i) => { if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) bad.push(`${s} sticks out`); for (const [t, b] of l.slice(i + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) bad.push(`${s} on ${t}`); }); return bad;
+      }), [], `${width} x ${height}`);
+    } assert.match(await p.textContent('#credit'), /OpenStreetMap.*Copenhagen.*Try Discs/); await cx.close();
+  });
   test('a second tab stops the first instead of fighting it', async () => {
     const { p, cx } = await open(); await tap(p, '#go'); await see(p, () => { toss(); game.settle(); }); const two = await cx.newPage(); await two.goto(p.url()); await hand(two); await two.evaluate(() => { document.querySelector('#go').click(); toss(0.4); game.settle(); }); await until(p, () => shown('#note')); const after = await two.evaluate(() => localStorage.valby18); await see(p, () => game.save()); assert.equal(await two.evaluate(() => localStorage.valby18), after); await cx.close();
   });

@@ -23,7 +23,7 @@ export function sound(type, v = 5, n = 0) {
   if (!ac || !on) return; const k = Math.min(1, v / 16); if (n && /^(chains|tray|band|pole|tap)$/.test(type)) song.hit(type, TUNE[n - 1][0], v);
   if (type === 'chains') for (let i = 0; i < 34; i++) { const at = Math.random() ** 1.7 * 0.55; tone(1900 + Math.random() * 5200, 0.10 + Math.random() * 0.25, 0.015 * (0.5 + k) * (1 - at), at, i % 3 ? 'sine' : 'triangle'); if (i % 3 === 0) burst(0.05, 'highpass', 4200, 1, 0.045 * (1 - at), at); }
   if (type === 'tray' || type === 'band' || type === 'pole') { for (const f of [410, 655, 1130, 1790]) tone(f * (type === 'band' ? 1.3 : 1), 0.2, 0.02 * (0.5 + k)); burst(0.06, 'bandpass', 1500, 1, 0.2); }
-  if (type === 'trunk') { tone(170, 0.13, 0.55 * (0.4 + k), 0, 'sine', 75); burst(0.07, 'bandpass', 950, 1.2, 0.8 * (0.3 + k)); }
+  if (type === 'trunk' || type === 'planks') { tone(type === 'planks' ? 120 : 170, 0.13, 0.55 * (0.4 + k), 0, 'sine', 75); burst(0.07, 'bandpass', 950, 1.2, 0.8 * (0.3 + k)); }
   if (type === 'leaves') for (let i = 0; i < 5; i++) burst(0.13, 'highpass', 2600 + Math.random() * 2000, 0.6, 0.16 * (0.4 + k), i * 0.035 + Math.random() * 0.02);
   if (type === 'ground') { tone(110, 0.09, 0.25 * (0.3 + k), 0, 'sine', 60); burst(0.12, 'lowpass', 900, 0.6, 0.35 * (0.3 + k)); }
   if (type === 'hard') { burst(0.05, 'bandpass', 2100, 1.5, 0.6); tone(300, 0.06, 0.2); }

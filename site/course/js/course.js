@@ -20,7 +20,9 @@ const xz = (l) => l.split(' ').map((p) => p.split(',').map(Number)), flat = (a, 
 function straight(t, b) { const L = flat(t, b), u = [(t[0] - b[0]) / L, (t[1] - b[1]) / L], r = [t]; for (let d = L - 8; d > 4; d -= 8) { const s = 1.1 * Math.sin(Math.PI * d / L); r.push([b[0] + u[0] * d - u[1] * s, b[1] + u[1] * d + u[0] * s]); } r.push(b); return r; }
 /** Passes near each bend, the way the club map draws it. */
 function bent(p) { const q = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const c = p[i], n = p[i + 1], e = i === p.length - 2 ? n : [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2], o = q.at(-1); for (let k = 1; k <= 8; k++) { const u = k / 8; q.push([0, 1].map((j) => (1 - u) ** 2 * o[j] + 2 * u * (1 - u) * c[j] + u * u * e[j])); } } return q; }
-export const holes = HOLES.map((h) => ({ n: h.n, basket: h.basket, m: h.m, dz: h.dz, survey: h.survey, tee: h.tee, par: { white: h.parWhite ?? h.par, yellow: h.par, red: h.par }, route: Object.fromEntries(Object.keys(TEES).map((t) => [t, h.via[t] ? bent([h.tee[t], ...h.via[t], h.basket]) : straight(h.tee[t], h.basket)])) }));
+/** Baskets that do not stand at the usual height, from the owner, who plays here: 8 and 18 on a wooden platform, 14 a little low. [metres up, half the platform's width]: both numbers are estimates. */
+const RAISED = { 8: [0.8, 1.2], 14: [-0.2, 0], 18: [0.8, 1.2] };
+export const holes = HOLES.map((h) => ({ n: h.n, basket: h.basket, up: RAISED[h.n]?.[0] || 0, deck: RAISED[h.n]?.[1] || 0, m: h.m, dz: h.dz, survey: h.survey, tee: h.tee, par: { white: h.parWhite ?? h.par, yellow: h.par, red: h.par }, route: Object.fromEntries(Object.keys(TEES).map((t) => [t, h.via[t] ? bent([h.tee[t], ...h.via[t], h.basket]) : straight(h.tee[t], h.basket)])) }));
 /** The hole being played. The park is one piece; this only says which part of it counts. */
 export let hole = holes[12]; export function setHole(n) { hole = holes[n - 1]; }
 export const next = (h) => holes[h.n % 18];
@@ -78,6 +80,12 @@ for (const h of holes) for (const t in h.tee) { // Tees are levelled (assumed): 
   for (let z = Math.round(p[1]) - 8; z <= p[1] + 8; z++) for (let x = Math.round(p[0]) - 8; x <= p[0] + 8; x++) { const k = (z - GRID.z0) * GRID.w + x - GRID.x0; heights[k] += (y - heights[k]) * smooth(4.5, 2, segDist([x, z], a, b)[0]); }
 }
 export function ground(x, z) { const u = Math.max(0, Math.min(GRID.w - 1.001, x - GRID.x0)), v = Math.max(0, Math.min(GRID.h - 1.001, z - GRID.z0)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * GRID.w + i; return (heights[k] * (1 - f) + heights[k + 1] * f) * (1 - g) + (heights[k + GRID.w] * (1 - f) + heights[k + GRID.w + 1] * f) * g; }
+/** The height a hole's basket stands at. */
+export const foot = (h) => ground(...h.basket) + h.up;
+/** A spot as seen from the basket, in the directions of the platform's sides. The front faces the line of play. */
+export function onDeck(h, x, z) { const l = h.route.white, p = l.at(-2), dx = p[0] - h.basket[0], dz = p[1] - h.basket[1], L = Math.hypot(dx, dz), c = dx / L, s = dz / L, X = x - h.basket[0], Z = z - h.basket[1]; return { u: X * c + Z * s, v: Z * c - X * s, c, s }; }
+/** What you stand on: the ground, or the platform under the basket of the hole you play. */
+export function floorAt(h, x, z) { if (h?.deck && Math.hypot(x - h.basket[0], z - h.basket[1]) < h.deck * 1.42) { const { u, v } = onDeck(h, x, z); if (Math.max(Math.abs(u), Math.abs(v)) < h.deck) return foot(h); } return ground(x, z); }
 export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 0.6, z)) / 1.2, b = (ground(x, z - 0.6) - ground(x, z + 0.6)) / 1.2, l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; }
 
 // --- Trees -----------------------------------------------------------------------------------

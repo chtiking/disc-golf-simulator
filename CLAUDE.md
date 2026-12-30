@@ -51,6 +51,8 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Every pond has its own height: use `water(x, z)` or `pondY`.
    - Still estimates: the lanes, their widths and the stems in the woods, tree heights, baskets and tees nobody surveyed, level ground under the tees.
 
+12. Raised baskets. **Built on 2026-12-30.** From the owner: 8 and 18 stand on wooden platforms, 14 is slightly low. `RAISED` in course.js holds height and width, both estimates (0.8 m, 2.4 m wide, 0.2 m low): ask the owner. Use `foot(hole)` for the height of a basket and `floorAt(hole, x, z)` for what is under a spot, not `ground`.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
@@ -76,5 +78,6 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 - Ground heights are from 2011, with points some 5 m apart. A free Dataforsyningen login, which the owner has to create, would add the 0.4 m height model, heights of single trees, and spring aerial photos without leaves: the only source that could show the lanes, tees and baskets in the woods.
 - 6 baskets and 11 tees are surveyed in OpenStreetMap; the rest is the club drawing over mapped paths, good to about 6 m, 14 m at worst. On holes 3, 5, 7, 10, 15, 16 and 18 surveyed points give lengths up to 14 m off the official ones.
+- Photos of the course on DGCourseReview still follow the old order of the tees: their hole 1 is today's hole 11, says the owner. Match a photo by what it shows, never by its number.
 - Stems between the registered trunks are generated.
 - Spike hyzers stick too readily in dry lawn. Surfaces other than short grass have no targets.
