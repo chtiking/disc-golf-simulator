@@ -18,7 +18,7 @@ export function makeShow(game) {
   const words = (o) => { $('#shA').blur(); $('#shTag').hidden = !o.tag; if (o.tag) Object.assign($('#shTag').style, { background: o.tag.tag, color: o.tag.ink }); $('#shTag').textContent = o.tag?.name || ''; $('#shName').textContent = o.name || ''; $('#shName').style.setProperty('--len', (o.name || '').length); $('#shLine').textContent = o.line || ''; $('#shSub').textContent = o.sub || ''; $('#shHint').textContent = o.hint || ''; $('#shPad').setAttribute('aria-label', o.pad || o.hint || ''); $('#shPad').tabIndex = o.pad || o.hint ? 0 : -1; btn('#shA', o.a); btn('#shB', o.b); if (o.a || o.pad || o.hint) $(o.a ? '#shA' : '#shPad').focus({ preventScroll: true }); };
   const btn = (s, o) => { const b = $(s); b.hidden = !o; if (o) { b.textContent = o[0]; b.onclick = o[1]; } };
   const flat = (x) => { const r = chart(inHand(x).disc, game.arm(), x.g), left = game.left(), side = left ? -r.side : r.side; return `Flies ${r.dist.toFixed(0)} m, ends ${Math.abs(side).toFixed(0)} m ${side > 0 ? 'right' : 'left'}`; };
-  const begin = (k) => { room = null; kind = k; t = 0; dim = 0; tilt = [0, 0]; want = [0, 0]; grip = null; trail = []; tag = null; result = ''; thrown = false; const e = $('#show'); e.hidden = false; e.dataset.kind = k; $('#shPick').replaceChildren(); $('#shNums').replaceChildren(); $('#shTop').hidden = k !== 'pack'; };
+  const begin = (k) => { room = null; kind = k; t = 0; dim = 0; tilt = [0, 0]; want = [0, 0]; grip = null; trail = []; tag = null; result = ''; thrown = false; const e = $('#show'); e.hidden = false; e.dataset.kind = k; $('#shPick').replaceChildren(); $('#shNums').replaceChildren(); $('#shTop').hidden = !['pack', 'choose'].includes(k); $('#shFast').hidden = k !== 'pack'; $('#shSkip').textContent = k === 'pack' ? 'Skip' : 'Later'; delete e.dataset.odds; };
   function end() { if (scene) { scene = null; game.scene(null); } kind = op = pack = null; api.still = 0; $('#show').hidden = true; }
   const hide = () => { $('#show').hidden = true; }, back = () => { $('#show').hidden = false; };
 
@@ -36,13 +36,13 @@ export function makeShow(game) {
   // --- Which kind of pack ---------------------------------------------------------------------------------
   /** Four packs hang in the park, and the player takes the kind they want. What is inside is decided when it is taken. */
   function pickPack(player) {
-    who = player; list = CHOICE; begin('choose'); at = 0; lift = list.map(() => 0); game.stand('basket');
-    list.forEach((k, i) => { const b = document.createElement('button'); b.textContent = KINDS[k].name; b.onclick = () => (at === i ? take() : kindAt(i)); $('#shPick').append(b); }); kindAt(0);
+    who = player; list = CHOICE; begin('choose'); $('#shSkip').onclick = out; at = 0; lift = list.map(() => 0); game.stand('basket');
+    list.forEach((k, i) => { const b = document.createElement('button'); b.textContent = KINDS[k].name; b.onclick = () => kindAt(i); $('#shPick').append(b); }); kindAt(0);
   }
   const take = () => { const k = choosePack(who, list[at]); game.save(); end(); if (k) unpack(who, k); else game.leave('home'); };
-  function kindAt(i) { at = i; const k = KINDS[list[i]]; $('#shPick').hidden = false; [...$('#shPick').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i)); words({ name: 'Choose a pack', line: k.says, sub: who.won > 1 ? `You have ${who.won} to open` : '', a: [`Open ${k.name}`, take], b: ['Odds', odds] }); }
+  function kindAt(i) { at = i; const k = KINDS[list[i]]; delete $('#show').dataset.odds; $('#shPick').hidden = false; [...$('#shPick').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i)); words({ name: 'Choose a pack', line: k.says, sub: who.won > 1 ? `You have ${who.won} to open` : '', a: [`Open ${k.name}`, take], b: ['Odds', odds] }); }
   /** The odds as they are, and what luck owes this player. */
-  function odds() { const by = (n, had) => { const left = n - (had || 0); return left > 1 ? `within your next ${left} packs` : 'in your next pack'; }; $('#shPick').hidden = true; words({ name: 'The odds', line: RARITY.map((r) => `${r.name} ${+(r.odds * 100).toFixed(1)}%`).join('\n'), sub: `That is for each disc. The last one in a pack is at least Uncommon.\nAn Epic or better comes ${by(EPIC_BY, who.luck?.epic)}, a Legendary ${by(LEGEND_BY, who.luck?.legend)}, at the latest.\nA pack costs nothing and cannot be bought.`, a: ['Back', () => kindAt(at)] }); }
+  function odds() { const by = (n, had) => { const left = n - (had || 0); return left > 1 ? `within your next ${left} packs` : 'in your next pack'; }; $('#shPick').hidden = true; $('#show').dataset.odds = 1; words({ name: 'The odds', line: RARITY.map((r) => `${r.name} ${+(r.odds * 100).toFixed(1)}%`).join('\n'), sub: `That is for each disc. The last one in a pack is at least Uncommon.\nAn Epic or better comes ${by(EPIC_BY, who.luck?.epic)}, a Legendary ${by(LEGEND_BY, who.luck?.legend)}, at the latest.\nA pack costs nothing and cannot be bought.`, a: ['Back', () => kindAt(at)] }); }
 
   // --- A pack --------------------------------------------------------------------------------------------
   /** l: the legend of the sport whose moment is told now, if it is one. */
@@ -59,8 +59,8 @@ export function makeShow(game) {
   const bagWithout = () => { const news = new Set(list.slice(op.k).map((x) => x.seed)); return who.bag.filter((x) => !news.has(x.seed)); };
   /** All of them side by side, and one free throw with the best. */
   function all() {
-    const x = list.at(-1), name = x.r === 4 ? LEGENDS[x.n].name : byId.get(x.id).name; $('#shTop').hidden = true; const shelf = list.filter((y) => who.shelf?.some((z) => z.seed === y.seed && z.id === y.id)).length, many = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-    words({ name: `${many[list.length] || list.length} more ${shelf ? 'discs' : 'for the bag'}`, sub: [result, shelf && `Your bag is full, so ${shelf === list.length ? 'they wait' : `${many[shelf].toLowerCase()} of them wait${shelf === 1 ? 's' : ''}`} on the shelf. Swap discs in your bag.`].filter(Boolean).join('\n'), a: thrown ? ['Done', out] : [`Throw the ${name} now`, () => { hide(); game.free(x, 'Free throw', (r) => { if (r) { thrown = true; result = `${name}: ${r}.`; } back(); game.stand('basket'); all(); }); }], b: thrown ? null : ['Done', out] });
+    const x = list.at(-1), name = x.r === 4 ? LEGENDS[x.n].name : byId.get(x.id).name; $('#shTop').hidden = true; const twins = list.filter((y) => y.twin).length, n = list.length - twins, shelf = list.filter((y) => !y.twin && who.shelf?.some((z) => z.seed === y.seed && z.id === y.id)).length, many = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    words({ name: n ? `${many[n]} more ${shelf ? n === 1 ? 'disc' : 'discs' : 'for the bag'}` : 'More plastic', sub: [result, twins && n && `${many[twins]} you had already became plastic.`, shelf && `Your bag is full, so ${shelf === n ? n === 1 ? 'it waits' : 'they wait' : `${many[shelf].toLowerCase()} of them ${shelf === 1 ? 'waits' : 'wait'}`} on the shelf. Swap discs in your bag.`].filter(Boolean).join('\n'), a: thrown ? ['Done', out] : [`Throw ${/^The /.test(name) ? '' : 'the '}${name} now`, () => { hide(); game.free(x, 'Free throw', (r) => { if (r) { thrown = true; result = `${name}: ${r}.`; } back(); game.stand('basket'); all(); }); }], b: thrown ? null : ['Done', out] });
     names();
   }
   /** Each name under its disc, again when the screen turns. */
