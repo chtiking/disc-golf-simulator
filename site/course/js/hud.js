@@ -98,17 +98,17 @@ export function confetti(n) { if (CALM) return; const w = innerWidth, h = innerH
 function drawBits(g, dt, h) { for (const b of bits) { b.t += dt; b.vy += h * 0.9 * dt; b.vx *= 1 - dt; b.vy *= 1 - 0.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 7; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.cos(b.r * 1.7)); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); g.restore(); } bits = bits.filter((b) => b.y < h + 20 && b.t < 5); }
 
 // --- Gauge ----------------------------------------------------------------------------------------------
-function drawGauge(s) {
+function drawGauge(s, bare) {
   const e = $('#gauge'); e.hidden = !s; if (!s) return; const G = s.g[s.key], pc = (v) => `${(v * 100).toFixed(2)}%`;
   [...$('#gSteps').children].forEach((c, i) => { const k = STEPS[i]; c.className = i === s.i ? 'on' : i < s.i ? (s.good[k] ? 'done hit' : 'done') : ''; c.children[0].textContent = s.g[k].name; c.children[1].textContent = i > s.i ? '' : s.g[k].text(s.v[k]); });
-  const good = $('#gGood'), over = $('#gOver'); good.hidden = !s.zone; if (s.zone) { good.style.left = pc(s.zone[0]); good.style.width = pc(s.zone[1] - s.zone[0]); } over.hidden = s.key !== 'power'; over.style.left = pc((1 - G.lo) / (G.hi - G.lo)); $('#gMark').style.left = pc(s.u); $('#gLo').textContent = G.ends[0]; $('#gHi').textContent = G.ends[1];
+  const good = $('#gGood'), over = $('#gOver'); good.hidden = !s.zone || bare; if (s.zone) { good.style.left = pc(s.zone[0]); good.style.width = pc(s.zone[1] - s.zone[0]); } over.hidden = s.key !== 'power'; over.style.left = pc((1 - G.lo) / (G.hi - G.lo)); $('#gMark').style.left = pc(s.u); $('#gLo').textContent = G.ends[0]; $('#gHi').textContent = G.ends[1];
 }
 
 /** The map alone, for the pause screen. */
-export const drawMapOnly = (s) => { sheet($('#hud')); drawMap(s); };
+export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
 export function drawHud(e, s) {
-  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
   if (s.bare) { /* without help you see the park and the wind, nothing else */ } else if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t, s.bare); if (!s.map) return; const B = C.hole.basket;
   const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });
