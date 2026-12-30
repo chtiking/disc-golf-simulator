@@ -101,16 +101,20 @@ export class Throw {
         }
       }
     }
-    if (!o.open) for (const bar of bars) { // trunks on the ground, and a bench
-      const A = bar.a, B = bar.b; if (Math.abs(s[0] - A[0]) > 9 || Math.abs(s[2] - A[1]) > 9) continue; const ux = B[0] - A[0], uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[2] - A[1]) * uz) / (ux * ux + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - ground(A[0] + ux * u, A[1] + uz * u) - bar.up, d = Math.hypot(lx, ly, lz);
-      if (d < bar.r + 0.09) { const nx = lx / d, ny = ly / d, nz = lz / d, v = s[3] * nx + s[4] * ny + s[5] * nz; if (v < 0) { this.say('trunk', -v); s[3] -= 1.3 * v * nx; s[4] -= 1.3 * v * ny; s[5] -= 1.3 * v * nz; s[3] *= 0.7; s[5] *= 0.7; s[9] *= 0.6; } }
-    }
-    if (o.hole) this.basket(px, py, pz);
+    this.bar(); if (o.hole) this.basket(px, py, pz);
     if (this.mode !== 'air') return; if (this.plinth(py)) return;
     // Ground and water.
     const g = ground(s[0], s[2]), w = s[1] < 3 ? water(s[0], s[2]) : -99, tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
     if (s[1] < w + 0.02 && g < w) { this.say('splash', this.speed); s[1] = w - 0.05; return this.rest(); }
     if (s[1] - tip * 0.85 <= g + 0.012) this.land(g, tip);
+  }
+  /** Against a trunk on the ground or the bench, in the air, sliding and rolling alike. True when the disc was turned back. */
+  bar() {
+    const s = this.s; let met = false; if (!this.o.open) for (const bar of bars) {
+      const A = bar.a, B = bar.b; if (Math.abs(s[0] - A[0]) > 9 || Math.abs(s[2] - A[1]) > 9) continue; const ux = B[0] - A[0], uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[2] - A[1]) * uz) / (ux * ux + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - ground(A[0] + ux * u, A[1] + uz * u) - bar.up, d = Math.hypot(lx, ly, lz) || 1e-6;
+      if (d < bar.r + 0.09) { const nx = lx / d, ny = ly / d, nz = lz / d, v = s[3] * nx + s[4] * ny + s[5] * nz; if (v < 0) { met = true; this.say(bar.is, -v); s[3] -= 1.3 * v * nx; s[4] -= 1.3 * v * ny; s[5] -= 1.3 * v * nz; s[3] *= 0.7; s[5] *= 0.7; s[9] *= 0.6; s[0] += nx * (bar.r + 0.09 - d); s[2] += nz * (bar.r + 0.09 - d); } }
+    }
+    return met;
   }
   fixN() { const s = this.s, l = Math.hypot(s[6], s[7], s[8]) || 1; s[6] /= l; s[7] /= l; s[8] /= l; }
 
@@ -147,7 +151,7 @@ export class Throw {
     const s = this.s, mu = footing(s[0], s[2], this.o.wx).mu, v = Math.hypot(s[3], s[5]), n = groundNormal(s[0], s[2]);
     const nv = v - mu * G * DT; if (nv <= 0.05) { this.seat(n, 1); return this.rest(); }
     s[3] = s[3] / v * nv + n[0] * G * DT * 0.7; s[5] = s[5] / v * nv + n[2] * G * DT * 0.7;
-    s[0] += s[3] * DT; s[2] += s[5] * DT; if (this.plinth()) return this.rest(); this.seat(n, 0.12); s[4] = 0; s[9] *= 0.985;
+    s[0] += s[3] * DT; s[2] += s[5] * DT; if (this.plinth()) return this.rest(); this.bar(); this.seat(n, 0.12); s[4] = 0; s[9] *= 0.985;
     for (const t of treesNear(s[0], s[2])) if (Math.hypot(s[0] - t.x, s[2] - t.z) < t.tr + this.b.r) { this.say('trunk', nv); return this.rest(); }
     if (this.o.hole && Math.hypot(s[0] - this.o.hole.basket[0], s[2] - this.o.hole.basket[1]) < this.b.r + BASKET.pole) return this.rest();
     const w = water(s[0], s[2]); if (s[1] < w) { this.say('splash', 2); s[1] = w - 0.05; this.rest(); }
@@ -159,7 +163,7 @@ export class Throw {
     this.head += this.tilt * -1 * G * Math.sin(this.off) / Math.max(2, this.v) * 0.55 * DT * -1;
     s[3] = Math.cos(this.head) * this.v; s[5] = Math.sin(this.head) * this.v; s[4] = 0; s[0] += s[3] * DT; s[2] += s[5] * DT;
     const h = Math.sin(this.off), q = Math.cos(this.off) * this.tilt; s[6] = -Math.sin(this.head) * q; s[7] = h; s[8] = Math.cos(this.head) * q;
-    if (this.plinth()) this.v = 0;
+    if (this.plinth() || this.bar()) this.v = 0;
     s[1] = ground(s[0], s[2]) + r * Math.cos(this.off); s[9] = -this.tilt * this.v / r;
     for (const t of treesNear(s[0], s[2])) if (Math.hypot(s[0] - t.x, s[2] - t.z) < t.tr + 0.06) { this.say('trunk', this.v); this.v = 0; }
     const w = water(s[0], s[2]); if (ground(s[0], s[2]) < w) { this.say('splash', this.v); s[1] = w - 0.05; return this.rest(); }

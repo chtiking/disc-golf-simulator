@@ -86,13 +86,13 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Six real editions have an empty record in stamps.json. A record without a file waits; one with a file must be complete.
 
 16. Best round, weekly set, landmarks (Part 5 of the brief). **Built on 2026-12-30 on branch `best-round`, waiting for a verdict.**
-   - `best.js`: every throw is filmed at its release, about a kilobyte each. The films of your best 18 holes from a tee stay in `p.top[tee]` and fly beside you in gold, throw by throw (`rival` in main.js). Only alone, only in a round of your own, and there is a setting. It shows, it never touches the physics.
-   - Only the first try of a hole counts for the best round. "Again" would let anybody polish it hole by hole.
+   - `best.js`: every throw is filmed at its release, about a kilobyte each. The films of your best 18 holes from a tee stay in `p.top[tee]` and fly beside you in gold, throw by throw (`rival` in main.js). Only alone, only in a round of your own, and there is a setting. When the browser has no room, the films go first. It shows, it never touches the physics.
+   - Only the first try of a hole counts for the best round. "Again" would let anybody polish it hole by hole. Leaving a hole half way keeps its throws in the first try (`leftOpen`).
    - Records in `p.rec`: longest throw, longest hole-out, aces, best daily.
-   - `weekly.js`: five of 14 tasks, the same draw for everybody, a pack for all five. Every hole counts once per task, so repeating an easy hole does not pay. Tasks that need a certain disc only come once you own one. A set you have begun waits for you: nothing runs out. Texts swap left and right for left-handers. How hard the tasks are is an estimate from simulated players.
+   - `weekly.js`: five of 14 tasks, the same draw for everybody, a pack for all five. Every hole counts once per task, so repeating an easy hole does not pay. Tasks that need a certain disc only come once you own one. A set you have begun waits for you: nothing runs out. A task whose disc is gone is replaced. The week comes from the clock of the device, like the daily, so a changed clock gives a new set early: left as it is, because blocking it would lock out people whose clock was wrong once. Texts swap left and right for left-handers. How hard the tasks are is an estimate from simulated players.
    - `near.js` is written by `tools/course/near.mjs` from OpenStreetMap: hedges, 144 houses, a bench, place names for the map. It carries the Open Database License. Heights, colours and windows are estimates in `farMesh` (geo.js).
-   - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc (`bars` in course.js), lamps, hedges and houses do not.
-   - All of it is about 6,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
+   - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc in the air, sliding and rolling (`bars` in course.js, `bar()` in sim.js); lamps, hedges and houses do not.
+   - All of it is under 10,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
 
 ## Next steps
 

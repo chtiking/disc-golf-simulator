@@ -33,7 +33,7 @@ export function ahead(h, tee, p) { const l = h.route[tee], a = along(l, p), bend
 /** Crossing from p to end is a miss: the disc went past the tree on the wrong side. */
 export const mandos = MANDOS.map(([n, x, z, a]) => { const d = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]; return { hole: n, p: [x, z], dir: d, end: [x - d[0] * 45, z - d[1] * 45] }; });
 const h13 = holes[12], B = h13.basket, U = [0.4037, 0.9149], at = (d, s = 0) => [B[0] + U[0] * d - U[1] * s, B[1] + U[1] * d + U[0] * s];
-const log13 = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17, up: 0.17 };                            // fallen trunk drawn on the club map
+const log13 = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17, up: 0.17, is: 'trunk' };                            // fallen trunk drawn on the club map
 /** From metres ahead of a tee and to the right of its line, or of the basket when from is no tee, to a spot in the park. */
 const photo = (n, from) => {
   const h = holes[n - 1], l = h.route[from] || h.route.white, L = along(l, l.at(-1)).L, way = (s) => { const p = pointAt(l, Math.max(0, s - 2)), q = pointAt(l, Math.min(L, s + 2)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
@@ -41,8 +41,8 @@ const photo = (n, from) => {
 }, thing = (k) => { const [n, from, ...l] = THINGS[k]; return l.map(photo(n, from).to); };
 /** The bench and the grey cabinet on hole 1. */
 export const bench = (() => { const [p, q] = thing('bench'); return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })(), cabinet = thing('cabinet')[0];
-/** Low things a disc bounces off: a round bar from a to b, its radius, and how high its middle is. The bench counts as one along its seat. */
-export const bars = [log13, (([a, b]) => ({ a, b, r: 0.16, up: 0.16 }))(thing('log')), { a: [bench.p[0] - Math.sin(bench.a) * 0.75, bench.p[1] + Math.cos(bench.a) * 0.75], b: [bench.p[0] + Math.sin(bench.a) * 0.75, bench.p[1] - Math.cos(bench.a) * 0.75], r: 0.2, up: 0.45 }];
+/** Low things a disc bounces off: a round bar from a to b, its radius, how high its middle is, and what the game says it hit. The bench counts as one along its seat. */
+export const bars = [log13, (([a, b]) => ({ a, b, r: 0.16, up: 0.16, is: 'trunk' }))(thing('log')), { a: [bench.p[0] - Math.sin(bench.a) * 0.75, bench.p[1] + Math.cos(bench.a) * 0.75], b: [bench.p[0] + Math.sin(bench.a) * 0.75, bench.p[1] - Math.cos(bench.a) * 0.75], r: 0.2, up: 0.45, is: 'bench' }];
 /** Lamps along the road past holes 2 and 3. Photos show three, all on its far side, and 26 m from one to the next fits all three. The rest of the row is assumed. */
 export const lamps = (() => { const l = ROADS[0], L = along(l, l.at(-1)).L, s0 = along(l, thing('lamp')[0]).s % 26, out = []; for (let s = s0; s < L; s += 26) { const p = pointAt(l, s), q = pointAt(l, Math.min(L, s + 1)), o = pointAt(l, Math.max(0, s - 1)), a = Math.atan2(q[1] - o[1], q[0] - o[0]); out.push([p[0] - Math.sin(a) * 3.4, p[1] + Math.cos(a) * 3.4]); } return out; })();
 /** Half the width kept free of trunks, in metres. Estimates: narrow where a hole runs through a mapped wood. */

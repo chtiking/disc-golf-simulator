@@ -41,7 +41,7 @@ function flightLine(g, e, w, h, L, good, note) {
   const run = (a, b, dash, c, lw) => { g.beginPath(); let on = false; for (let i = a; i <= b; i++) { const [x, y, z] = P[i]; if (z < 0.4) { on = false; continue; } if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; } g.setLineDash(dash); g.lineWidth = lw; g.strokeStyle = c; g.stroke(); g.setLineDash([]); };
   g.lineJoin = g.lineCap = 'round'; ribbon(0, L.leaf || L.touch, col); if (L.leaf) ribbon(L.leaf, L.touch, CORAL); run(L.touch, P.length - 1, [2, 7], L.leaf ? CORAL : col, 3.5);
   const end = L.path.at(-1), q = P.at(-1), [tx, ty, tz] = P[L.touch];
-  if (L.hit === 'trunk' && tz > 0.4) { g.lineWidth = 4; g.strokeStyle = CORAL; g.beginPath(); g.moveTo(tx - 7, ty - 7); g.lineTo(tx + 7, ty + 7); g.moveTo(tx + 7, ty - 7); g.lineTo(tx - 7, ty + 7); g.stroke(); words(g, 'Hits a trunk', tx, ty - 22, 19, CORAL); }
+  if ((L.hit === 'trunk' || L.hit === 'bench') && tz > 0.4) { g.lineWidth = 4; g.strokeStyle = CORAL; g.beginPath(); g.moveTo(tx - 7, ty - 7); g.lineTo(tx + 7, ty + 7); g.moveTo(tx + 7, ty - 7); g.lineTo(tx - 7, ty + 7); g.stroke(); words(g, L.hit === 'bench' ? 'Hits the bench' : 'Hits a trunk', tx, ty - 22, 19, CORAL); }
   if (q[2] < 0.4) return; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.2832, [x, y] = project(e, [end[0] + Math.cos(a), end[1], end[2] + Math.sin(a)], w, h); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.lineWidth = 7; g.strokeStyle = 'rgba(20,24,31,.35)'; g.stroke(); g.lineWidth = 4; g.strokeStyle = good ? GOLD : CORAL; g.stroke(); words(g, note || (L.holed ? 'In the basket' : `${L.left.toFixed(0)} m left`), q[0], q[1] + 24, 20, col); if (L.leaf) words(g, 'through leaves', q[0], q[1] + 45, 17, CORAL);
 }
 
@@ -58,14 +58,19 @@ function painted(hole) {
   for (const b of C.bars) way([b.a, b.b], '#54402b', 0.8); for (const l of HEDGES) way(l, '#2f4a2a', 1.6); for (const [x, z, a, b, w] of HOUSES) { const c = Math.cos(w), s = Math.sin(w); area([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + c * a * u - s * b * v, z + s * a * u + c * b * v]), '#7d5a48'); } return { n: hole.n, cv, box, F, R: [-F[1], F[0]] };
 }
 function drawMap(s) {
-  const [g, w, h] = sheet($('#map canvas'), SOFT); if (!w) return; const hole = C.hole, B = hole.basket, route = hole.route[s.tee]; if (paint?.n !== hole.n) { paint = painted(hole); seen = null; } const { F, R } = paint;
+  const [g, w, h] = sheet($('#map canvas'), SOFT); if (!w) return; const hole = C.hole, B = hole.basket, route = hole.route[s.tee]; if (paint?.n !== hole.n) { paint = painted(hole); seen = null; } const wide = w > h * 1.4; if (paint.wide !== wide) { paint.wide = wide; seen = null; } const F = wide ? paint.R.map((v) => -v) : paint.F, R = wide ? paint.F : paint.R; // a wide map lies on its side: the hole runs from left to right
   // Everything that matters stays in view, and the map closes in as you get near the basket.
   const pts = [[s.me.x, s.me.z], B, s.disc.p, ...(s.fly ? [s.fly.p] : []), ...route.filter((_, i) => i % 3 === 0 && C.along(route, route[i]).s > C.along(route, [s.me.x, s.me.z]).s)].map((p) => (p.length === 3 ? [p[0], p[2]] : p)), a = pts.map((p) => p[0] * R[0] + p[1] * R[1]), b = pts.map((p) => p[0] * F[0] + p[1] * F[1]), a0 = Math.min(...a), a1 = Math.max(...a), b0 = Math.min(...b), b1 = Math.max(...b);
   const want = [(a0 + a1) / 2, (b0 + b1) / 2, Math.min((w - 56) / (a1 - a0 || 1), (h - 76) / (b1 - b0 || 1), w / 22)], k = 1 - Math.exp(-s.dt * 4); seen = seen ? seen.map((v, i) => v + (want[i] - v) * k) : want;
   const [u, v, q] = seen, at = (x, z) => [w / 2 + q * (x * R[0] + z * R[1] - u), h / 2 - q * (x * F[0] + z * F[1] - v)];
   g.fillStyle = '#6d8a4c'; g.fillRect(0, 0, w, h); g.save(); g.transform(q * R[0], -q * F[0], q * R[1], -q * F[1], w / 2 - q * u, h / 2 + q * v); g.drawImage(paint.cv, ...paint.box); g.restore();
   const path = (l, c, lw, dash = []) => { g.beginPath(); l.forEach((p, i) => { const [x, y] = at(p[0], p[2]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.setLineDash(dash); g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = c; g.stroke(); g.setLineDash([]); };
-  for (const [n, x, z] of PLACES) { const [X, Y] = at(x, z); if (X > 0 && X < w && Y > 12 && Y < h - 34) words(g, n, X, Y, 12, PAPER); } path(route.map(([x, z]) => [x, 0, z]), 'rgba(251,251,248,.6)', 1.5, [5, 5]);
+  // Names of places. One up to 90 m beyond the edge is written at the edge, with an arrow that way.
+  const taken = []; g.font = FONT(12); for (const [n, x, z] of PLACES) {
+    const [X, Y] = at(x, z), m = g.measureText(n).width / 2 + 6, px = M.clamp(X, m + 12, w - m - 12), py = M.clamp(Y, 24, h - 46), far = Math.hypot(X - px, Y - py), [bx0, bz0, bw, bh] = paint.box; if (far > 90 * q || (far < 1 && (x < bx0 || z < bz0 || x > bx0 + bw || z > bz0 + bh)) || taken.some(([a, b, c]) => Math.abs(a - px) < c + m + 14 && Math.abs(b - py) < 18)) continue;
+    taken.push([px, py, m]); words(g, n, px, py, 12, PAPER); if (far > 14) { const side = Math.abs(X - px) > Math.abs(Y - py), o = Math.sign(side ? X - px : Y - py); arrow(g, px + (side ? o * (m + 3) : 0), py + (side ? 0 : o * 13), side ? (o < 0 ? Math.PI : 0) : o * Math.PI / 2, PAPER, 4); }
+  }
+  path(route.map(([x, z]) => [x, 0, z]), 'rgba(251,251,248,.6)', 1.5, [5, 5]);
   const [tx, ty] = at(...hole.tee[s.tee]); g.fillStyle = PAPER; g.fillRect(tx - 5, ty - 2, 10, 4);
   for (const m of C.mandos) if (m.hole === hole.n) { const [x, y] = at(...m.p); arrow(g, x, y, Math.atan2(-(m.dir[0] * F[0] + m.dir[1] * F[1]), m.dir[0] * R[0] + m.dir[1] * R[1]), CORAL, 6); } if (hole.dz) words(g, 'DZ', ...at(...hole.dz), 13, CORAL);
   if (s.pull?.line || s.shot || s.aim) { const L = (s.pull?.line ? s.pull : s.shot || s.aim).line; path(L.path.slice(0, L.touch + 1), PAPER, 2); path(L.path.slice(L.touch), PAPER, 2, [2, 3]); } if (s.fly) path(s.fly.trail, s.fly.color, 2.5);

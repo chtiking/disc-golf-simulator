@@ -17,10 +17,10 @@ function sealed(k) { if (!obj(k) || !/^[a-z]{1,20}$/.test(k.kind)) return null; 
 const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, day = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v), TEE = ['red', 'yellow', 'white'];
 /** Films of throws, and the first tries at the holes of a round, as best.js keeps them. */
 const reels = (l) => (Array.isArray(l) ? l : []).filter((f) => Array.isArray(f) && f.length >= 10 && f.length <= 1600 && f.length % 5 === 0 && f.every(Number.isFinite)).slice(0, 12);
-const tries = (o) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([n, x]) => hole(+n) && obj(x) && whole(x.n, 1, 99) && TEE.includes(x.tee)).map(([n, x]) => [n, { n: x.n, tee: x.tee, t: reels(x.t) }]));
+const tries = (o) => Object.fromEntries(Object.entries(obj(o) ? o : {}).filter(([n, x]) => /^([1-9]|1[0-8])$/.test(n) && obj(x) && whole(x.n, 1, 99) && TEE.includes(x.tee)).map(([n, x]) => [n, { n: x.n, tee: x.tee, t: reels(x.t), ...(x.open === true && { open: true }) }]));
 /** The best round from each tee, and the records. */
 function bests(p) {
-  const o = {}; if (obj(p.top)) o.top = Object.fromEntries(TEE.map((t) => [t, p.top[t]]).filter(([, r]) => obj(r)).map(([t, r]) => [t, { n: r.n, day: day(r.day) ? r.day : '', holes: tries(r.holes) }]).filter(([, r]) => { const l = Object.values(r.holes); return l.length === 18 && r.n === l.reduce((a, x) => a + x.n, 0); }));
+  const o = {}; if (obj(p.top)) o.top = Object.fromEntries(TEE.map((t) => [t, p.top[t]]).filter(([, r]) => obj(r)).map(([t, r]) => [t, { n: r.n, day: day(r.day) ? r.day : '', holes: tries(r.holes) }]).filter(([, r]) => { const l = Object.values(r.holes); return l.length === 18 && !l.some((x) => x.open) && r.n === l.reduce((a, x) => a + x.n, 0); }));
   if (obj(p.rec) || Number.isFinite(p.far)) { const r = obj(p.rec) ? p.rec : { far: { v: p.far } }; o.rec = Object.fromEntries(['far', 'in', 'ace', 'daily'].filter((k) => obj(r[k]) && Number.isFinite(r[k].v)).map((k) => [k, { v: num(r[k].v, -99, 1000, 0), ...(hole(r[k].n) && { n: r[k].n }), ...(typeof r[k].id === 'string' && { id: r[k].id }), ...(day(r[k].day) && { day: r[k].day }) }])); }
   return o;
 }
@@ -55,8 +55,8 @@ export class Store {
   /** Reads the save. When it is damaged, the one from the start of the last visit takes its place. */
   read() { this.seen = this.text(); let d = mend(parse(this.seen)); if (d) this.set(`${this.key}-before`, this.seen); else d = mend(parse(this.text(`${this.key}-before`))); return d; }
   set(k, t) { try { this.box.setItem(k, t); return true; } catch { return false; } }
-  /** 'ok', 'full' when the browser does not keep it, 'other' when another tab has saved since: then nothing is written. */
-  write(d) { const now = this.text(); if (now !== null && now !== this.seen) return 'other'; const t = JSON.stringify(d); if (!this.set(this.key, t)) return 'full'; this.seen = t; return 'ok'; }
+  /** 'ok', 'lean' when there was only room without the films, 'full' when the browser does not keep it, 'other' when another tab has saved since: then nothing is written. */
+  write(d) { const now = this.text(); if (now !== null && now !== this.seen) return 'other'; let t = JSON.stringify(d), r = 'ok'; if (!this.set(this.key, t)) { t = JSON.stringify(d, (k, v) => (['top', 'tries', 'film'].includes(k) ? undefined : v)); r = 'lean'; if (!this.set(this.key, t)) return 'full'; } this.seen = t; return r; }
   /** Puts a save from a file in place of whatever is there. */
   replace(d) { this.seen = this.text(); return this.write(d); }
 }

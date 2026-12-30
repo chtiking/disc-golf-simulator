@@ -15,14 +15,17 @@ export function at(P, t, step) {
 
 /**
  * Keeps the first try of a finished hole. Playing it again counts for the score of the round, but not here, or anybody could polish a best round hole by hole.
- * q.film: the films of its throws. After 18 first tries from one tee the round is measured: { n: throws, was: the best before }, with was undefined the first time.
+ * q.film: the films of its throws, none for a friend. After 18 first tries the round is measured: { n: throws, was: the best before }, with was undefined the first time, or { mixed } when it was not played from one tee.
  */
 export function firstTry(q, n, tee, day) {
-  const T = (q.tries ||= {}); if (!q.film || T[n] || q.score[n - 1]) return null; T[n] = { n: q.n, tee, t: q.film }; const l = Object.values(T); if (l.length < 18 || l.some((x) => x.tee !== tee)) return null;
+  const T = (q.tries ||= {}), b = T[n]; if (!q.film?.length || (b && !b.open) || q.score[n - 1]) return null; const own = q.shots.filter((s) => s.grade !== 'Tap').length; // a hole begun before there were films has too few of them: better none than the wrong ones
+  T[n] = { n: Math.min(99, q.n + (b?.n || 0)), tee, t: q.film.length === own ? [...(b?.t || []), ...q.film] : [] }; const l = Object.values(T).filter((x) => !x.open); if (l.length < 18) return null; if (l.some((x) => x.tee !== tee)) return { mixed: true };
   const all = l.reduce((a, x) => a + x.n, 0), was = q.p.top?.[tee]?.n; if (!(all >= was)) (q.p.top ||= {})[tee] = { n: all, day, holes: { ...T } }; return { n: all, was };
 }
-/** Throws by which this round leads the best one, over the holes played so far. Null before there is anything to compare. */
-export function lead(q, tee) { const top = q.p.top?.[tee], l = top ? Object.entries(q.tries || {}).filter(([, x]) => x.tee === tee) : []; return l.length ? l.reduce((a, [n, x]) => a + top.holes[n].n - x.n, 0) : null; }
+/** A hole left before its end. The throws made there belong to its first try, or walking away and coming back would wipe out bad ones. */
+export function leftOpen(q, n, tee) { const T = (q.tries ||= {}), b = T[n]; if (!q.n || q.done || !q.film?.length || (b && !b.open) || q.score[n - 1]) return; T[n] = { n: Math.min(99, q.n + (b?.n || 0)), tee, t: [...(b?.t || []), ...q.film], open: true }; }
+/** Throws by which this round leads the best one, over the holes played so far. Null before there is anything to compare, and once all 18 are played. */
+export function lead(q, tee) { const top = q.p.top?.[tee], l = top ? Object.entries(q.tries || {}).filter(([, x]) => x.tee === tee && !x.open) : []; return l.length && l.length < 18 ? l.reduce((a, [n, x]) => a + top.holes[n].n - x.n, 0) : null; }
 
 /** Records, all of them bigger is better. The first throw of a player sets the mark without a word. Returns the old mark when it is beaten, else null. */
 export function mark(p, key, v, more) { const r = (p.rec ||= {}), was = r[key]?.v; if (v <= (was ?? -Infinity)) return null; r[key] = { v, ...more }; return was ?? null; }

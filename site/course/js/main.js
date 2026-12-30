@@ -24,7 +24,7 @@ import { inHand, madeOf, worn } from './plastics.js';
 import { makeShow, starters, vantage } from './show.js';
 import { KINDS as PACKS, copy, LINKS, linksOf, makePack, owned } from './packs.js'; import { LOAN } from './set.js'; import { honour } from './feats.js';
 import { lookOf, RARITY, LEGENDS } from './looks.js';
-import { loadStamps, stamps } from './stamps.js'; import { unroll, at as filmAt, lead, mark } from './best.js'; import { current, score, tally, ready, weekOf } from './weekly.js';
+import { loadStamps, stamps } from './stamps.js'; import { unroll, at as filmAt, lead, leftOpen, mark } from './best.js'; import { current, score, tally, ready, weekOf } from './weekly.js';
 import * as A from './audio.js';
 
 const $ = (s) => document.querySelector(s), RAD = Math.PI / 180, PC = ['#ff5a3c', '#1f8fe0', '#ffc23d', '#ff8fb1', '#35b48d', '#8f7bff'], cv = $('#view');
@@ -45,7 +45,7 @@ let pull = null, grip = null, stay = null, held = null, shake = 0, advice = fals
 
 const kept = ({ lie, n, done, at, score, shots, combo, paid, fly, won, help, film, tries }) => ({ lie, n, done, at, score, shots, combo, paid, fly, won, help, film, tries });
 const state = () => { const g = aside?.G || held?.G || G; if (G.daily) S.day.q = G.P[0].done ? null : kept(G.P[0]); return { S, round: { n: held?.n || hole.n, tee: g.tee, cur: g.cur, P: g.P.map(kept) } }; };
-function save() { if (!G || away.on || DEMO) return; const d = state(), r = store.write(d); if (r === 'other') away(); else if (r === 'full' && !save.told) { save.told = true; note('Your progress is not being saved', 'This browser does not let the game keep anything. You can play on, but save your progress to a file in Settings before you leave.', 'Play on'); } return d; }
+function save() { if (!G || away.on || DEMO) return; const d = state(), r = store.write(d); if (r === 'other') away(); else if (r === 'lean' && !save.told) { save.told = true; note('Your browser is almost full', 'Everything is saved except the flights of your best round and of this one: there is no room left for them. They stay until you close the game. To keep them, save your progress to a file in Settings.', 'Play on'); } else if (r === 'full' && !save.told) { save.told = true; note('Your progress is not being saved', 'This browser does not let the game keep anything. You can play on, but save your progress to a file in Settings before you leave.', 'Play on'); } return d; }
 /** Something the player has to know before going on. or: a second way to go on, [what the button says, what it does]. */
 function note(h, p, b, then, or) { const e = $('#note'); let said = !then; e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; const x = e.querySelector('.go'), y = $('#nOr'); x.textContent = b; x.onclick = () => { said = true; e.close(); then?.(); }; y.hidden = !or; if (or) { y.textContent = or[0]; y.onclick = () => { said = true; e.close(); or[1](); }; } e.oncancel = (q) => { if (then) q.preventDefault(); }; /* Chrome closes it all the same when asked often enough */ e.onclose = () => { if (!said && !e.open) e.showModal(); }; pause(); if (!e.open) e.showModal(); }
 /** The save as a file, the one copy that clearing the browser cannot take. */
@@ -79,7 +79,7 @@ cv.addEventListener('webglcontextlost', () => { if (dead) return; dead = true; i
 })();
 
 // --- Round ---------------------------------------------------------------------------------------------
-const play = (n) => { C.setHole(n); hole = C.hole; B = hole.basket; }, start = () => ({ lie: hole.tee[G?.tee || S.tee], n: 0, done: false, at: 'tee', shots: [], combo: 0, won: null, fly: null, help: 0, film: [] }), blank = () => ({ score: Array(18).fill(null), paid: Array(18).fill(0), tries: {} }); // paid: experience each hole has brought in this round
+const play = (n) => { C.setHole(n); hole = C.hole; B = hole.basket; }, start = () => ({ lie: hole.tee[G?.tee || S.tee], n: 0, done: false, at: 'tee', shots: [], combo: 0, won: null, fly: null, help: 0, film: [], news: [] }), blank = () => ({ score: Array(18).fill(null), paid: Array(18).fill(0), tries: {} }); // paid: experience each hole has brought in this round
 function fresh() { G = { tee: S.tee, cur: 0, P: [] }; G.P = S.players.map((p) => ({ p, ...start(), ...blank() })); spots = []; toLie(true); }
 function resume(r) { S.tee = r.tee; G = { tee: r.tee, cur: Math.min(r.cur, S.players.length - 1), P: [] }; G.P = S.players.map((p, i) => ({ p, ...start(), ...blank(), ...(r.P[i] || {}) })); G.P.forEach(onTee); owed(); toLie(true); }
 /** Tees move when they are surveyed better: whoever has not thrown yet stands on the one of today. */
@@ -91,7 +91,7 @@ const nav = (f) => async (e) => { if (nav.on) return; nav.on = true; $('#menu').
 /** Everyone to the tee of hole n. Whoever did best on the hole before throws first. at: where a hole begun earlier stood. */
 async function goTo(n, at) {
   const my = goTo.last = (goTo.last || 0) + 1; let baked; try { baked = await light(n); } catch { say(`Hole ${n} did not load`, 'Check the connection and try again', 6); return false; } if (my !== goTo.last) return false; settle(); due = false; if (pick === n) pick = 0;
-  const was = hole.n; if (n !== was) { play(n); R.hole(baked); fade = 0; } G.tee = G.daily?.tee || S.tee; for (const q of G.P) { Object.assign(q, start(), at); onTee(q); } const o = G.P.map((q, i) => [q.score[was - 1] ?? 99, i]).sort((a, b) => a[0] - b[0]); G.cur = o[0][1]; owed();
+  const was = hole.n; if (n !== was) { play(n); R.hole(baked); fade = 0; } for (const q of G.P) { if (!held) leftOpen(q, was, G.tee); } G.tee = G.daily?.tee || S.tee; for (const q of G.P) { Object.assign(q, start(), at); onTee(q); } const o = G.P.map((q, i) => [q.score[was - 1] ?? 99, i]).sort((a, b) => a[0] - b[0]); G.cur = o[0][1]; owed();
   spots = []; look = null; toLie(true); if (mode === 'play') announce(); sync(); save(); light(C.next(hole).n).catch(() => {}); return true;
 }
 const played = (n) => G.P.some((q) => q.score[n - 1]);
@@ -173,7 +173,7 @@ function landed() {
   const nice = `${r.far.toFixed(0)} m, ${(fl.v0 * 3.6).toFixed(0)} km/h` + (fl.tilt === null ? '' : `, ${Math.abs(fl.tilt / RAD) < 1 ? 'on line' : `${Math.abs(fl.tilt / RAD).toFixed(0)}° ${fl.tilt > 0 ? 'right' : 'left'}`}`);
   if (!holed) spots = spots.filter((s) => s.who !== my); spots.push({ who: my, s: Float64Array.from(th.s), ang: th.spinAngle, d: fl.d, x: fl.x, glow: fl.glow, holed });
   if (r.end) { through(q, won); if (r.end === 'limit') say('Picked up', 'Twelve throws is the limit', 3); else cheer(q); if (r.end === 'tapped') { A.sound('tap', 3, hole.n); say('Tapped in', `From ${r.left.toFixed(1)} m`, 2); } }
-  else if (won?.news.length) say(...won.news.at(-1), 3.5); else say(close ? 'So close' : r.kind === 'ok' ? `${m} m left` : r.kind === 'water' ? 'In the water' : r.kind === 'mando' ? 'Wrong side of the mando' : 'Out of bounds', r.kind === 'ok' ? (close ? `${m} m left` : nice) : `One penalty throw. ${r.dz ? 'Play from the drop zone.' : r.redTee ? 'Play from the red tee.' : 'Play from where it left the course.'}`, 3);
+  else if (won?.news.length) { (q.news ||= []).push(...won.news); const l = won.news.at(-1); say(l[0], [...won.news.slice(0, -1).map((x) => x[0]), l[1]].join('. '), 3.5); } else say(close ? 'So close' : r.kind === 'ok' ? `${m} m left` : r.kind === 'water' ? 'In the water' : r.kind === 'mando' ? 'Wrong side of the mando' : 'Out of bounds', r.kind === 'ok' ? (close ? `${m} m left` : nice) : `One penalty throw. ${r.dz ? 'Play from the drop zone.' : r.redTee ? 'Play from the red tee.' : 'Play from where it left the course.'}`, 3);
   stay = fl.chase && { chase: fl.chase, th }; fl = null; look = null; const i = nextUp(G.P, left);
   if (i !== my) { if (i >= 0) G.cur = i; due = true; const n = landed.n = (landed.n || 0) + 1; setTimeout(() => { if (due && n === landed.n && mode === 'play') goOn(); }, i >= 0 ? 1600 : r.end === 'limit' ? 1200 : 1700); } else if (S.walk) { stay = null; pickDisc(); ask(); } else { fade = 0; toLie(true); }
   if (won?.legends.length) pop(LEGENDS[won.legends[0]].name, 'end');
@@ -214,13 +214,13 @@ const throwsOf = (q) => q.shots.filter((s) => s.grade !== 'Tap').length, today =
 function beside(q, k) { const l = S.beside && G.P.length === 1 && !held && !G.trial && q.p.top?.[G.tee]?.holes[hole.n].t; return l && l[k] ? { P: unroll(l[k]), t: Infinity } : null; }
 /** Whether that throw was one for the books: a legend, a record, a piece of the weekly set. Only in a round of your own: the daily lends its arm and its discs. */
 function feat(q, r, f) {
-  if (q.p !== S.players[0] || held || G.trial) return null; const p = q.p, own = q.shots.filter((x) => x.grade !== 'Tap'), last = own.at(-1); if (f.film) q.film.push(f.film); last.id = f.id; const more = { id: f.id, n: hole.n, day: today() }, news = [];
+  if (q.p !== S.players[0] || held || G.trial) return null; const p = q.p, own = q.shots.filter((x) => x.grade !== 'Tap'), last = own.at(-1); if (f.film) q.film.push(f.film); Object.assign(last, { id: f.id, wet: f.wet, night: f.night }); const more = { id: f.id, n: hole.n, day: today() }, news = [];
   const s = { end: r.end, ok: r.kind === 'ok' || r.kind === 'holed', holed: r.end === 'holed', from: last.from, left: r.left, far: r.far, n: q.n, par: hole.par[G.tee], last: !q.score[hole.n - 1] && q.score.filter(Boolean).length === 17, best: p.rec?.far?.v || 0, shots: own, id: f.id, type: f.type, tail: f.tail || 0, side: f.side || 0, wet: f.wet, night: f.night }, legends = honour(p, s);
   if (s.ok && mark(p, 'far', r.far, more) && r.far >= 80) news.push([`Your longest throw: ${r.far.toFixed(0)} m`, `It was ${s.best.toFixed(0)} m`]); if (s.holed && s.n === 1) mark(p, 'ace', (p.rec?.ace?.v || 0) + 1, more); if (s.holed) { const was = mark(p, 'in', last.from, more); if (was !== null && last.from >= 8) news.push([`Holed from ${last.from.toFixed(0)} m, your best`, `It was ${was.toFixed(0)} m`]); }
   if (p.packs) { S.week = current(S.week, p, today()); const w = score(S.week, p, hole.n, s); for (const t of tally(S.week, p.left)) if (w.on.includes(t.key)) news.push([t.n >= t.of ? 'Done this week' : `This week: ${t.n} of ${t.of}`, t.what]); if (w.done) news.push(['The weekly set is done', 'It brings a pack']); } return { legends, news };
 }
 /** A player is through with the hole. */
-function through(q, won) { if (P.finish(q, hole, G.tee, G.daily && S.day, G.free)) { S.streak = P.dayDone(S.streak, S.day.day); mark(q.p, 'daily', parOf(S.day.holes, G.tee) - P.sum(S.day.score), { day: S.day.day }); } if (won?.news.length) q.won.news = won.news.map((l) => l.join('. ')); if (!through.asked) { through.asked = true; navigator.storage?.persist?.().catch(() => {}); } }
+function through(q, won) { if (P.finish(q, hole, G.tee, G.daily && S.day, G.free)) { S.streak = P.dayDone(S.streak, S.day.day); mark(q.p, 'daily', parOf(S.day.holes, G.tee) - P.sum(S.day.score), { day: S.day.day }); } if (won?.news.length) (q.news ||= []).push(...won.news); if (q.news?.length) q.won.news = q.news.map((l) => l.join('. ')); if (!through.asked) { through.asked = true; navigator.storage?.persist?.().catch(() => {}); } }
 function cheer(q) { const k = q.n - hole.par[G.tee]; pop(q.won.name, 'end'); if (k < 0) { A.sound('crowd', k < -1 ? 16 : 9); confetti(k < -1 ? 130 : 60); buzz([30, 40, 30, 40, 80]); } }
 // --- The daily challenge ------------------------------------------------------------------------------
 async function playDaily() {
@@ -362,7 +362,7 @@ function result() {
     if (!q.won || G.free) continue; const w = q.won, d = put(e, 'div', ''), L = P.levelOf(q.p.xp), sum = P.sum(w.lines.map((l) => l[1])); d.className = 'one'; d.innerHTML = '<h3></h3><div class="bar"><i></i></div><div class="xp"></div><div class="up"></div><div class="sk"></div>'; const [h, bar, xp, up, sk] = d.children;
     h.textContent = solo ? `Level ${L.level}` : `${q.p.name}: ${w.name} `; if (!solo) h.insertAdjacentHTML('beforeend', w.got.map((g, i) => star(g || w.had[i])).join('')); bar.firstChild.style.width = `${w.up ? 0 : Math.max(0, L.into - sum) / L.need * 100}%`; setTimeout(() => { bar.firstChild.style.width = `${L.into / L.need * 100}%`; }, 350);
     put(xp, 'b', `+${sum} experience`); for (const [t, n] of w.lines) put(xp, 'span', `${t} ${n < 0 ? '−' : '+'}${Math.abs(n)}`); const draw = () => { const n = P.points(q.p); up.textContent = n ? `${w.up ? 'Level up! ' : ''}${much(n, 'point')} to spend` : ''; if (sk.children.length) skills(sk, q.p, draw); else if (n) put(up, 'button', 'Train').onclick = () => { skills(sk, q.p, draw); draw(); }; }; draw();
-    for (const t of [].concat(w.news || [])) put(d, 'p', t).className = 'news'; if (w.whole) put(d, 'p', w.whole.was === undefined ? `Your first whole round: ${much(w.whole.n, 'throw')}. From now on it flies beside you.` : w.whole.n < w.whole.was ? `Your best round: ${much(w.whole.n, 'throw')}, ${w.whole.was - w.whole.n} better than before` : `${much(w.whole.n, 'throw')} this round. Your best is ${w.whole.was}.`).className = 'news'; if (w.links !== undefined) chainTo(d, w);
+    for (const t of [].concat(w.news || [])) put(d, 'p', t).className = 'news'; if (w.whole) put(d, 'p', w.whole.mixed ? 'You played this round from more than one tee, so it is not measured against your best one.' : w.whole.was === undefined ? `Your first whole round: ${much(w.whole.n, 'throw')}. From now on it flies beside you.` : w.whole.n < w.whole.was ? `Your best round: ${much(w.whole.n, 'throw')}, ${w.whole.was - w.whole.n} better than before` : `${much(w.whole.n, 'throw')} this round. Your best is ${w.whole.was}.`).className = 'news'; if (w.links !== undefined) chainTo(d, w);
     w.fresh.filter(Boolean).forEach((_, i) => setTimeout(() => A.sound('star', i), 300 + i * 280)); if (w.up) setTimeout(() => A.sound('level'), 1100);
   }
   if (G.free) put(e, 'p', 'Practice. Nothing here counts.').className = 'sub';

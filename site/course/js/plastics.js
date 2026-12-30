@@ -11,7 +11,7 @@ const ROUNDED = -0.004; // what a worn-out disc has lost: it turns more and fade
 /** A disc from the bag as it flies today: { disc, g, slick }. x: { id, g, p: plastic, w: wear from 0 to 1 }. */
 export function inHand(x) { const d = byId.get(x.id), p = PLASTICS[x.p] || PLASTICS.tough, shift = p.stable + ROUNDED * (x.w || 0); return { disc: shift ? { ...d, cm0: d.cm0 + shift } : d, g: x.g, slick: p.slick }; }
 /** Wear after a throw. Trees hurt most, then tarmac, then lawn. events: what the throw hit, v: how fast in m/s. */
-export const knocks = (events) => events.reduce((s, e) => s + ({ trunk: 0.02, planks: 0.02, hard: 0.012, ground: 0.003, band: 0.01, pole: 0.01 }[e.type] || 0) * (e.v / 12) ** 2, 0);
+export const knocks = (events) => events.reduce((s, e) => s + ({ trunk: 0.02, planks: 0.02, bench: 0.02, hard: 0.012, ground: 0.003, band: 0.01, pole: 0.01 }[e.type] || 0) * (e.v / 12) ** 2, 0);
 export const worn = (x, hits) => { const w = x.w || 0; return w + (1 - w) * Math.min(0.2, hits * (PLASTICS[x.p] || PLASTICS.tough).wear); };
 /** Weight, and the plastic where it is not the usual one. */
 export const madeOf = (x) => `${x.g} g${x.p && x.p !== 'tough' ? `, ${PLASTICS[x.p].name.toLowerCase()}` : ''}`;
