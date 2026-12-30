@@ -27,13 +27,13 @@ export function copy(id, r, R, n) {
 }
 /** Every disc somebody owns. */
 export const owned = (p) => [...p.bag, ...(p.shelf || [])];
-/** A park legend from this kind of pack, one the player does not have yet as long as there is one anywhere. */
-function legend(kind, p, R) { const fresh = PARK.filter((n) => !p || !owned(p).some((x) => x.n === n)), here = (l) => l.filter((n) => KINDS[kind].pool.includes(LEGENDS[n].id)); return one([here(fresh), fresh, PARK].find((l) => l.length), R); }
+/** A park legend from this kind of pack, one the player does not have yet as long as there is one anywhere. out: the legends already in this pack. */
+function legend(kind, p, R, out) { const fresh = PARK.filter((n) => !out.includes(n) && (!p || !owned(p).some((x) => x.n === n))), here = (l) => l.filter((n) => KINDS[kind].pool.includes(LEGENDS[n].id)); return one([here(fresh), fresh, PARK].find((l) => l.length), R); }
 /** A sealed pack: { kind, discs, at: how many have been turned over, open }. The best one comes last. p: whose it is, for what luck owes them. */
 export function makePack(kind, R = Math.random, p = null) {
   const k = KINDS[kind], luck = k.choice && p ? (p.luck ||= { epic: 0, legend: 0 }) : null, least = !luck ? 1 : luck.legend + 1 >= LEGEND_BY ? 4 : luck.epic + 1 >= EPIC_BY ? 3 : 1;
   const ranks = (k.fixed || Array.from({ length: k.discs }, (_, i) => roll(R, i === k.discs - 1 ? least : 0))).slice().sort((a, b) => a - b), best = ranks.at(-1), pool = [...k.pool]; if (luck) { luck.epic = best >= 3 ? 0 : luck.epic + 1; luck.legend = best === 4 ? 0 : luck.legend + 1; }
-  return { kind, open: false, at: 0, discs: ranks.map((r, i) => { if (r === 4) return copy(null, 4, R, k.fixed ? 'chainsong' : legend(kind, p, R)); return copy(k.fixed ? k.pool[i] : pool.splice(Math.floor(R() * pool.length), 1)[0], r, R); }) };
+  const out = []; return { kind, open: false, at: 0, discs: ranks.map((r, i) => { if (r === 4) { const n = k.fixed ? 'chainsong' : legend(kind, p, R, out); out.push(n); return copy(null, 4, R, n); } return copy(k.fixed ? k.pool[i] : pool.splice(Math.floor(R() * pool.length), 1)[0], r, R); }) };
 }
 
 // --- Whose they are --------------------------------------------------------------------------------------
