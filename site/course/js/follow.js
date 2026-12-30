@@ -3,10 +3,10 @@ import { Throw } from './sim.js';
 import * as C from './course.js';
 import * as M from './mathx.js';
 
-const CHAINS = 1.05; // metres above the ground at the basket
+const CHAINS = 1.05; // metres above the foot of the basket
 /** A throw is settled when it leaves the hand, so the camera may know ahead: when it is caught, or passes close. null when there is nothing worth slowing down for. o: the options of the real throw. */
 export function foresee(o) {
-  const B = o.hole.basket, by = C.ground(...B) + CHAINS, th = new Throw({ ...o, quiet: true }); if (Math.hypot(o.x - B[0], o.z - B[1]) < 8) return null; // a short putt is over before it starts
+  const B = o.hole.basket, by = C.foot(o.hole) + CHAINS, th = new Throw({ ...o, quiet: true }); if (Math.hypot(o.x - B[0], o.z - B[1]) < 8) return null; // a short putt is over before it starts
   let near = 9, at = 0; while (th.step()) { const d = Math.hypot(th.s[0] - B[0], th.s[1] - by, th.s[2] - B[1]); if (d < near && th.mode === 'air') { near = d; at = th.t; } if (th.holed) return { at: th.t, in: true }; } return near < 1.3 ? { at, in: false } : null;
 }
 /** How fast time runs, t seconds into a throw. */
@@ -16,7 +16,7 @@ export class Chase {
   constructor(eye, fwd, fate) { this.cam = [...eye]; this.at = eye.map((v, i) => v + fwd[i] * 9); this.dir = M.norm([fwd[0], 0, fwd[2]]); this.fate = fate; this.t = 0; this.free = true; this.side = 0; }
   /** dt is real time, so the camera keeps gliding while the throw is slowed down. down: metres to look below the disc, to make room for a panel. */
   move(dt, th, down = 0) {
-    this.t += dt; const s = th.s, v = Math.hypot(s[3], s[5]), B = th.o.hole.basket, by = C.ground(...B), k = (r) => 1 - Math.exp(-dt * r); if (th.events.some((e) => e.type === 'trunk')) this.free = false;
+    this.t += dt; const s = th.s, v = Math.hypot(s[3], s[5]), B = th.o.hole.basket, by = C.foot(th.o.hole), k = (r) => 1 - Math.exp(-dt * r); if (th.events.some((e) => e.type === 'trunk')) this.free = false;
     if (this.free && th.mode === 'air' && v > 5) this.dir = M.norm(this.dir.map((d, i) => d + ((i === 1 ? 0 : s[3 + i] / v) - d) * k(3)));
     const d = this.dir, end = this.fate && th.t > this.fate.at - 0.5 && (this.fate.in || th.t < this.fate.at + 0.5); let want, look;
     if (end) { // beside the basket, on the side with more room

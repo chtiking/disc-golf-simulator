@@ -1,11 +1,11 @@
 {
-  "name": "Valbyparken disc golf",
-  "short_name": "Valbyparken",
-  "description": "Eighteen holes in Copenhagen. Unofficial fan game.",
+  "name": "Chainsong",
+  "short_name": "Chainsong",
+  "description": "Disc golf in Valbyparken, Copenhagen. Eighteen holes. Unofficial fan game.",
   "start_url": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "background_color": "#17301f",
-  "theme_color": "#101a14",
+  "background_color": "#0f2a33",
+  "theme_color": "#0f2a33",
   "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
 }

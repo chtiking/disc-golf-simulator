@@ -1,7 +1,9 @@
 // Course furniture built from primitives. Vertex: position, normal, colour, material code, uv.
 // Material codes: 0 plain, 1 metal, 2 wood, 3 turf, 4 skin, 5 cloth, 6 disc, 7 chain, 8 printed (uses the texture).
 import { gl, buffer, vao, texture } from './gl.js';
-import { BASKET } from './sim.js';
+import { BASKET, drape } from './sim.js';
+import { rng } from './course.js';
+import { printOf } from './prints.js';
 export class Mesh {
   constructor() { this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
   tri(v, n, c, m, uv) { const o = this.p.length / 3; for (let k = 0; k < v.length; k++) { this.p.push(...v[k]); this.n.push(...n[k].map((x) => Math.round(x * 127))); if (this.n.length % 4) this.n.push(0); this.c.push(...c, m); this.t.push(...(uv ? uv[k] : [0, 0])); } return o; }
@@ -22,15 +24,22 @@ export function basketMesh() {
   for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28319; m.tube(P(a, B.r - 0.016, B.tray), P(a, B.r, B.rim), 0.0028, 0.0028, 5, STEEL); m.tube(P(a, 0.03, B.tray), P(a, B.r - 0.016, B.tray), 0.0028, 0.0028, 5, STEEL); if (i % 2 === 0) m.tube(P(a, 0.285, B.chainTop + 0.03), P(a, 0.3, B.chainTop + 0.085), 0.003, 0.003, 5, STEEL); if (i % 3 === 0) m.tube(P(a, 0.03, B.chainTop + 0.075), P(a, 0.29, B.chainTop + 0.03), 0.0045, 0.0045, 6, STEEL); }
   m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, B.chainTop + 0.03, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
 }
-export function chainMesh() { // ribbons with a link texture; two crossed per strand
-  const B = BASKET, m = new Mesh(); const strand = (a, r0, r1, y1) => { for (let k = 0; k < 2; k++) { const tx = -Math.sin(a) * (1 - k) + Math.cos(a) * k, tz = Math.cos(a) * (1 - k) + Math.sin(a) * k, V = [], N = [], U = []; for (let s = 0; s <= 12; s++) { const t = s / 12, r = r0 + (r1 - r0) * (1 - (1 - t) ** 1.8), y = B.chainTop + 0.03 + (y1 - B.chainTop - 0.03) * t, w = 0.0085, n = k ? [-Math.sin(a), 0, Math.cos(a)] : [Math.cos(a), 0, Math.sin(a)]; for (const e of [-1, 1]) { V.push([Math.cos(a) * r + tx * w * e, y, Math.sin(a) * r + tz * w * e]); N.push(n); U.push([(e + 1) / 2, t * 6.6 + k * 0.25]); } } const o = m.tri(V, N, [190, 190, 184], 7, U); for (let s = 0; s < 12; s++) { const i = o + s * 2; m.i.push(i, i + 1, i + 2, i + 2, i + 1, i + 3); } } };
-  for (let i = 0; i < 16; i++) strand(i / 16 * 6.28319, 0.283, 0.06, 0.70); for (let i = 0; i < 8; i++) strand((i + 0.5) / 8 * 6.28319, 0.168, 0.045, 0.74); return m.build();
+export function chainMesh() { // ribbons with a link texture, two crossed per strand; the ends pass a loose ring and dangle
+  const B = BASKET, m = new Mesh(), R = rng(7), top = B.chainTop + 0.03, strand = (a, r0, r1) => {
+    const low = B.ends + (R() - 0.5) * 0.03, tail = 0.03 + R() * 0.03, belly = 1 + (R() - 0.5) * 0.14, twist = (R() - 0.5) * 0.3, P = [];
+    for (let s = 0; s <= 10; s++) { const u = s < 9 ? Math.sin(s / 8 * 1.5708) : 1, y = top - (top - B.ends) * u, k = Math.sin(u * 3.1416); P.push([drape(y, r0, r1) * (1 + (belly - 1) * k), top - (top - low) * u - (s > 8 ? (s - 8) / 2 * tail : 0), a + twist * u * u]); }
+    for (const flat of [1, 0]) { const V = [], N = [], U = []; let l = 0;
+      P.forEach(([r, y, b], s) => { const p = P[Math.max(0, s - 1)], q = P[Math.min(10, s + 1)], c = Math.cos(b), g = Math.sin(b), t = Math.hypot(q[0] - p[0], q[1] - p[1]), o = (p[1] - q[1]) / t, h = (q[0] - p[0]) / t; if (s) l += Math.hypot(r - p[0], y - p[1]); // o, h: straight out of the hanging curve
+        for (const e of [-0.0105, 0.0105]) { V.push(flat ? [c * r - g * e, y, g * r + c * e] : [c * (r + o * e), y + h * e, g * (r + o * e)]); N.push(flat ? [c * o, h, g * o] : [-g, 0, c]); U.push([(e > 0) * 1, l * 10 + (flat ? 0 : 0.25)]); } });
+      const o = m.tri(V, N, [190, 190, 184], 7, U); for (let s = 0; s < 10; s++) { const i = o + s * 2; m.i.push(i, i + 1, i + 2, i + 2, i + 1, i + 3); } } };
+  for (let i = 0; i < 16; i++) strand(i / 16 * 6.28319, 0.283, B.gather); for (let i = 0; i < 8; i++) strand((i + 0.5) / 8 * 6.28319, 0.168, B.gather * 0.8); m.ring(B.gather - 0.008, B.ends, 0.004, STEEL, 1, 14); return m.build();
 }
 export function chainTex() { return canvasTex(32, 128, (x) => { x.clearRect(0, 0, 32, 128); for (let i = 0; i < 4; i++) { x.strokeStyle = '#fff'; x.fillStyle = '#d8d8d8'; x.lineWidth = 6; if (i % 2) { x.beginPath(); x.ellipse(16, i * 32 + 16, 8, 18, 0, 0, 7); x.stroke(); } else x.fillRect(13, i * 32 - 3, 7, 38); } }, true); }
 export function canvasTex(w, h, draw, repeat) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); return texture(w, h, 'srgb8', { img: c, mips: true, aniso: 8, repeat, flip: false }); }
 /** Disc with the mold's true diameter, height, rim width and rim depth. */
 export function discMesh(d) {
   const R = d.dia / 200, h = d.height / 100, w = Math.min(d.rim / 100, R * 0.3), rd = Math.min(d.rimDepth / 100, h - 0.002), o = h * 0.45, V = (x, y) => [x, y - o], m = new Mesh();
-  m.lathe([V(0.0001, h), V(R * 0.3, h), V(R * 0.6, h * 0.99), V(R - w * 1.5, h * 0.965), V(R - w * 0.9, h * 0.88), V(R - w * 0.35, h * 0.66), V(R - w * 0.06, h * 0.46), V(R, h * 0.36), V(R - w * 0.08, h * 0.22), V(R - w * 0.45, h * 0.05), V(R - w * 0.8, 0), V(R - w, h * 0.04), V(R - w, rd * 0.86), V(R - w * 1.2, rd), V(R * 0.4, rd * 1.02), V(0.0001, rd * 1.02)], 64, [255, 255, 255], 6, R); return m.build();
+  m.lathe([V(0.0001, h), V(R * 0.3, h), V(R * 0.6, h * 0.99), V(R - w * 1.5, h * 0.965), V(R - w * 0.9, h * 0.88), V(R - w * 0.35, h * 0.66), V(R - w * 0.06, h * 0.46), V(R, h * 0.36), V(R - w * 0.08, h * 0.22), V(R - w * 0.45, h * 0.05), V(R - w * 0.8, 0), V(R - w, h * 0.04), V(R - w, rd * 0.86), V(R - w * 1.2, rd), V(R * 0.4, rd * 1.02), V(0.0001, rd * 1.02)].reverse(), 64, [255, 255, 255], 6, R); return m.build();
 }
-export function discTex(d) { return canvasTex(512, 512, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); x.fillStyle = 'rgba(16,20,26,.85)'; x.textAlign = 'center'; let s = 92; const f = () => { x.font = `italic 700 ${s}px "Barlow Condensed",sans-serif`; }; f(); while (x.measureText(d.name).width > 290) { s -= 4; f(); } x.fillText(d.name, 256, 256 + s * 0.3); x.font = '600 30px "Barlow Condensed",sans-serif'; x.fillText(`${d.speed}  ${d.glide}  ${d.turn}  ${d.fade}`, 256, 330); x.lineWidth = 6; x.strokeStyle = 'rgba(16,20,26,.6)'; for (const [a, b] of [[-2.6, -0.54], [0.6, 2.54]]) { x.beginPath(); x.arc(256, 256, 172, a, b); x.stroke(); } }); }
+/** White plastic and a black print: the shader gives both their colour. */
+export function discTex(d) { return canvasTex(512, 512, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); const p = printOf(d), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 512; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, 512, 512); x.drawImage(k, 0, 0); }); }

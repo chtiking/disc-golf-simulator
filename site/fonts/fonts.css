@@ -1,3 +1,6 @@
+/* Bricolage Grotesque and Instrument Sans, SIL Open Font License 1.1: see OFL-bricolage.txt and OFL-instrument.txt. Latin letters only. */
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(bricolage-grotesque.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(instrument-sans.woff2) format("woff2")}
 /* Barlow and Barlow Condensed, (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1: see OFL.txt. Latin letters only. */
 @font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(barlow-400.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(barlow-500.woff2) format("woff2")}

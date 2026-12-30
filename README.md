@@ -1,4 +1,4 @@
-# Valbyparken disc golf
+# Chainsong
 
 A first-person disc golf game of Valbyparken in Copenhagen, in the browser. Custom WebGL 2 engine, real map data, and flight and skip physics from first principles. No build step and no runtime dependencies.
 
@@ -6,7 +6,7 @@ A first-person disc golf game of Valbyparken in Copenhagen, in the browser. Cust
 
 Made for a phone first, upright or sideways, and it plays with a mouse too:
 
-![Menu, pulling the disc back, following the throw, a result and the player's skills on a phone](docs/media/phone-play.jpg)
+![Home, pulling the disc back, your discs, a result and a whole round on a phone](docs/media/phone-play.jpg)
 
 Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four grounds in slow motion](docs/media/skip-slow-motion.mp4).
 
@@ -20,8 +20,10 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 
 ## How it plays
 
-- **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the green. Settings also has the two timed gauges (the default with a mouse) and a flick.
+- **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the gold. Settings also has the two timed gauges (the default with a mouse) and a flick.
 - **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
+- **Holes are chains.** On the first screen every hole hangs from a rod, as long as the hole itself. Run a finger along them to choose one.
+- **The song.** Every basket is a metal bowl with a note of its own, and the 18 notes in order are one slow tune. A disc in the chains rings it, and after a round you hear how you played it.
 - **Stars.** Three goals on every hole, 54 in all.
 - **Skills.** Playing earns experience. Each level gives a point for power, accuracy, putting or wet grip.
 - **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a count of the days you played, and a result to share as text. There is no server: the date decides the holes.
@@ -93,8 +95,8 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 - On a recent Android phone, Light graphics run at about 30 to 50 pictures a second. The picture gets coarser by itself when that helps, and Settings shows both. The first visit downloads about 11 MB.
 - iPhones do not let web pages vibrate.
-- Ground heights in the park are guessed. Single tree positions are generated inside mapped wood outlines.
-- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. The course menu lists every position to check.
+- Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The stems between those trunks, tree heights, the lanes through the woods and most tees and baskets are estimates.
+- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. Baskets 8 and 18 stand on wooden platforms and basket 14 is a little low, as the owner knows them; how high and how wide is estimated. The course menu lists every position to check.
 - Only short grass is calibrated. Other surfaces are ordered sensibly around it.
 
 ## Licence
