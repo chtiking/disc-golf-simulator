@@ -1,4 +1,5 @@
 // Thin WebGL2 layer: programs, textures, targets, meshes. No engine underneath.
+import { get } from './files.js';
 export let gl;
 export function initGL(canvas) {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('This game needs WebGL 2.');
@@ -49,9 +50,10 @@ export function vao(attrs, index) { const v = gl.createVertexArray(); gl.bindVer
 export function drop(m) { if (!m) return; gl.bindVertexArray(m.v); const b = [gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), ...[0, 1, 2, 3, 4, 5].map((i) => gl.getVertexAttrib(i, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING))]; gl.bindVertexArray(null); gl.deleteVertexArray(m.v); new Set(b).forEach((q) => q && gl.deleteBuffer(q)); }
 /** The see-through part of a leaf picture is white. Smaller copies of it mix that in, and far trees turn pale: give it the mean colour of the leaf. */
 function cut(b) { const g = Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }).getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const m = g.getImageData(0, 0, b.width, b.height), d = m.data, s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 230) { n++; for (let c = 0; c < 3; c++) s[c] += d[i + c]; } for (let i = 0; i < d.length; i += 4) if (d[i + 3] <= 230) for (let c = 0; c < 3; c++) d[i + c] = s[c] / n; return m; }
-export async function image(url, o) { const b = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: o.flip ? 'flipY' : 'none' }); const t = texture(b.width, b.height, o.linear ? 'rgba8' : 'srgb8', { img: o.cut ? cut(b) : b, mips: true, repeat: true, aniso: 8, ...o, flip: false }); b.close(); return t; }
+export async function image(url, o) { const b = await createImageBitmap(await (await get(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: o.flip ? 'flipY' : 'none' }); const t = texture(b.width, b.height, o.linear ? 'rgba8' : 'srgb8', { img: o.cut ? cut(b) : b, mips: true, repeat: true, aniso: 8, ...o, flip: false }); b.close(); return t; }
 /** Unpacks the files written by tools/pack.mjs. */
 export async function unpack(url) {
-  const j = await (await fetch(url)).json(), s = atob(j.data), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  if (!globalThis.DecompressionStream) throw Object.assign(new Error('This browser is too old for the game. Update it, then try again.'), { old: true });
+  const j = await (await get(url)).json(), s = atob(j.data), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   const b = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), T = { Int16Array, Uint8Array, Uint16Array, Uint32Array, Float32Array, Int8Array }, out = { meta: j.meta }; for (const [n, t, o, l] of j.idx) out[n] = new T[t](b, o, l); return out;
 }

@@ -1,11 +1,12 @@
 // Disc catalogue: flight numbers (Try Discs), PDGA dimensions and fitted aerodynamics.
 import { fly } from './physics.js';
+import { get } from './files.js';
 export const TYPES = ['Putter', 'Midrange', 'Fairway driver', 'Distance driver'];
 export const typeOf = (d) => TYPES[d.speed < 4 ? 0 : d.speed < 6.5 ? 1 : d.speed < 9.5 ? 2 : 3];
 export const COLORS = ['#ff5a36', '#ffd21f', '#35b5ff', '#ff4fa3', '#8be04e', '#ffffff', '#b06bff', '#ff9d2e', '#19c9b0', '#e8323c'];
 export let discs = [], byId = new Map();
 export async function loadDiscs(url) {
-  const [head, ...rows] = (await (await fetch(url)).text()).trim().split('\n'), k = head.split(',');
+  const [head, ...rows] = (await (await get(url)).text()).trim().split('\n'), k = head.split(',');
   discs = rows.map((l) => { const v = l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')), o = {}; k.forEach((q, i) => { o[q] = i < 2 ? v[i] : +v[i]; }); o.id = o.brand + '|' + o.name; o.find = (o.brand + ' ' + o.name).toLowerCase(); return o; });
   byId = new Map(discs.map((d) => [d.id, d])); return discs;
 }

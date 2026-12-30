@@ -1,6 +1,8 @@
 // Written by tools/course/place-holes.mjs, do not edit. Metres east and south of the origin in osm.js.
 // Lines, lengths, pars, mandos and lawn trees: club map 2025 by way of mhaegeman/kbh-disc-golf. survey lists what OpenStreetMap has as a
 // surveyed point; everything else is the drawing laid over the mapped paths, good to about 6 m.
+// Contains and is fitted to data from OpenStreetMap, (c) OpenStreetMap contributors, made available under the Open Database License 1.0,
+// https://opendatacommons.org/licenses/odbl/1-0/. The club map is used with its owner's permission, see THIRD_PARTY.md.
 export const HOLES = [
   {n: 1, par: 3, m: {white: 77, yellow: 64, red: 42}, basket: [174, -103.8], tee: {white: [197, -30.3], yellow: [193.7, -42.9], red: [187.3, -64]}, via: {}, survey: ['basket']},
   {n: 2, par: 5, parWhite: 4, m: {white: 193, yellow: 193, red: 149}, basket: [80.4, -193], tee: {white: [200.7, -70.1], yellow: [200.7, -70.1], red: [185.7, -112.6]}, via: {white: [[170.7, -147.8], [137.4, -198.3]], yellow: [[170.7, -147.8], [137.4, -198.3]], red: [[164.7, -156.9], [137.4, -198.3]]}, survey: []},

@@ -6,7 +6,7 @@ const hole = C.hole, B = hole.basket, RAD = Math.PI / 180;
 /** What the game builds when you look down the fairway and click. */
 function shot(from, id, type = 'back', left = false, off = 0) {
   const yaw = Math.atan2(B[1] - from[1], B[0] - from[0]) + off * RAD, wind = makeWind(3, 1, 0), lift = type === 'putt' ? 7 : 8, make = (v, e) => ({ ...params({ arm: 26, left }, { type, disc: { disc: byId.get(id), g: 174 }, yaw: yaw + e.late * RAD, hyzer: v.hyzer, launch: v.lift, nose: e.nose, power: v.power }, from), hole, wind, wobble: e.wobble });
-  const aim = new Aim(type, 'white'); for (let i = 0; i < 18; i++) aim.move(make, { lift, hyzer: 0 }, 'still'); return new Shot({ make, type, left, tee: 'white', reach: Math.hypot(from[0] - B[0], from[1] - B[1]), lift, power: aim.power });
+  const aim = new Aim(type, 'white'); for (let i = 0; i < 19; i++) aim.move(make, { lift, hyzer: 0 }, 'still'); return new Shot({ make, type, left, tee: 'white', reach: Math.hypot(from[0] - B[0], from[1] - B[1]), lift, power: aim.power });
 }
 /** Stops every gauge where pick(zone) says, as shares of the bar, and returns the metres left. */
 function play(s, pick) { for (;;) { while (!s.zone) s.move(1 / 60); const u = pick(s.zone); for (let i = 0; Math.abs(s.u - u) > 0.012 && i < 900; i++) s.move(1 / 60); if (s.click()) return s.line.left; } }

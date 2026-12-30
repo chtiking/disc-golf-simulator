@@ -1,4 +1,5 @@
-// Real geometry around the course, from OpenStreetMap (c) OpenStreetMap contributors, ODbL.
+// Real geometry around the course, from OpenStreetMap. (c) OpenStreetMap contributors. This file is made available under the Open Database
+// License 1.0, https://opendatacommons.org/licenses/odbl/1-0/, https://www.openstreetmap.org/copyright.
 // Metres east and south of 55.64140 N, 12.51600 E.
 const P = (s) => s.split(' ').map((p) => p.split(',').map(Number));
 export const ORIGIN = { lat: 55.6414, lon: 12.516 };

@@ -36,12 +36,12 @@ export function zone(cost, reach) {
 
 /** What shows before the first click: the line a throw would take from where you look, at the power that leaves the least to play. */
 export class Aim {
-  constructor(type, tee) { this.p = gauges(type, 1).power; this.tee = tee; this.power = 0.7; this.key = ''; this.cost = []; this.todo = 0; this.line = null; }
-  /** One frame. make and v as for Shot, key anything that changes when they do. One power is tried a frame, as if no tree stood in the way. */
+  constructor(type, tee) { this.p = gauges(type, 1).power; this.tee = tee; this.power = 0.7; this.key = ''; this.cost = []; this.todo = this.n = 0; this.line = null; this.old = true; }
+  /** One frame. make and v as for Shot, key anything that changes when they do. A frame flies one throw, never two, which a slow phone cannot do in time: the line you see, or a try at the best power as if no tree stood in the way. */
   move(make, v, key) {
-    if (key !== this.key) { this.key = key; this.todo = 36; } if (this.todo <= 0) return; const at = (k) => this.p.lo + (1 - this.p.lo) * k / 17, none = strain(0, 1);
-    this.todo--; this.cost.push(preview({ ...make({ ...v, power: at(this.cost.length) }, none), open: true }, this.tee).cost); if (this.cost.length === 18) { this.power = at(this.cost.indexOf(Math.min(...this.cost))); this.cost = []; }
-    this.line = preview(make({ ...v, power: this.power }, none), this.tee);
+    if (key !== this.key) { this.key = key; this.todo = 36; this.old = true; } else this.n = 0; const at = (k) => this.p.lo + (1 - this.p.lo) * k / 17, none = strain(0, 1);
+    if (this.old && this.n++ % 3 < 2) { this.line = preview(make({ ...v, power: this.power }, none), this.tee); this.old = false; return; } if (this.todo-- <= 0) return;
+    this.cost.push(preview({ ...make({ ...v, power: at(this.cost.length) }, none), open: true }, this.tee).cost); if (this.cost.length === 18) { this.power = at(this.cost.indexOf(Math.min(...this.cost))); this.cost = []; this.old = true; }
   }
 }
 
