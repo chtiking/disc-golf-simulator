@@ -1,6 +1,6 @@
 // The park and its eighteen holes, in real metres (x east, z south). Deterministic, no rendering:
 // the game, the offline light bake and the tests all build exactly the same course.
-import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js';
+import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN } from './seen.js';
 export const TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -20,9 +20,11 @@ const xz = (l) => l.split(' ').map((p) => p.split(',').map(Number)), flat = (a, 
 function straight(t, b) { const L = flat(t, b), u = [(t[0] - b[0]) / L, (t[1] - b[1]) / L], r = [t]; for (let d = L - 8; d > 4; d -= 8) { const s = 1.1 * Math.sin(Math.PI * d / L); r.push([b[0] + u[0] * d - u[1] * s, b[1] + u[1] * d + u[0] * s]); } r.push(b); return r; }
 /** Passes near each bend, the way the club map draws it. */
 function bent(p) { const q = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const c = p[i], n = p[i + 1], e = i === p.length - 2 ? n : [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2], o = q.at(-1); for (let k = 1; k <= 8; k++) { const u = k / 8; q.push([0, 1].map((j) => (1 - u) ** 2 * o[j] + 2 * u * (1 - u) * c[j] + u * u * e[j])); } } return q; }
-/** Baskets that do not stand at the usual height, from the owner, who plays here: 8 and 18 on a wooden platform, 14 a little low. [metres up, half the platform's width]: both numbers are estimates. */
-const RAISED = { 8: [0.8, 1.2], 14: [-0.2, 0], 18: [0.8, 1.2] };
-export const holes = HOLES.map((h) => ({ n: h.n, basket: h.basket, up: RAISED[h.n]?.[0] || 0, deck: RAISED[h.n]?.[1] || 0, m: h.m, dz: h.dz, survey: h.survey, tee: h.tee, par: { white: h.parWhite ?? h.par, yellow: h.par, red: h.par }, route: Object.fromEntries(Object.keys(TEES).map((t) => [t, h.via[t] ? bent([h.tee[t], ...h.via[t], h.basket]) : straight(h.tee[t], h.basket)])) }));
+/** Metres a basket stands higher than usual, from the owner's photos: 8 and 18 on a plinth, 14 a little low. All of it is measured by eye. */
+const RAISED = { 8: 0.92, 14: -0.2, 18: 0.92 };
+/** That plinth: a box of black plywood that narrows upwards. Its height and half its width at the ground and at the top, by eye from the same photos. */
+export const PLINTH = { h: 1.25, low: 0.375, top: 0.24 };
+export const holes = HOLES.map((h) => ({ n: h.n, basket: h.basket, up: RAISED[h.n] || 0, m: h.m, dz: h.dz, survey: h.survey, tee: h.tee, par: { white: h.parWhite ?? h.par, yellow: h.par, red: h.par }, route: Object.fromEntries(Object.keys(TEES).map((t) => [t, h.via[t] ? bent([h.tee[t], ...h.via[t], h.basket]) : straight(h.tee[t], h.basket)])) }));
 /** The hole being played. The park is one piece; this only says which part of it counts. */
 export let hole = holes[12]; export function setHole(n) { hole = holes[n - 1]; }
 export const next = (h) => holes[h.n % 18];
@@ -82,10 +84,8 @@ for (const h of holes) for (const t in h.tee) { // Tees are levelled (assumed): 
 export function ground(x, z) { const u = Math.max(0, Math.min(GRID.w - 1.001, x - GRID.x0)), v = Math.max(0, Math.min(GRID.h - 1.001, z - GRID.z0)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * GRID.w + i; return (heights[k] * (1 - f) + heights[k + 1] * f) * (1 - g) + (heights[k + GRID.w] * (1 - f) + heights[k + GRID.w + 1] * f) * g; }
 /** The height a hole's basket stands at. */
 export const foot = (h) => ground(...h.basket) + h.up;
-/** A spot as seen from the basket, in the directions of the platform's sides. The front faces the line of play. */
-export function onDeck(h, x, z) { const l = h.route.white, p = l.at(-2), dx = p[0] - h.basket[0], dz = p[1] - h.basket[1], L = Math.hypot(dx, dz), c = dx / L, s = dz / L, X = x - h.basket[0], Z = z - h.basket[1]; return { u: X * c + Z * s, v: Z * c - X * s, c, s }; }
-/** What you stand on: the ground, or the platform under the basket of the hole you play. */
-export function floorAt(h, x, z) { if (h?.deck && Math.hypot(x - h.basket[0], z - h.basket[1]) < h.deck * 1.42) { const { u, v } = onDeck(h, x, z); if (Math.max(Math.abs(u), Math.abs(v)) < h.deck) return foot(h); } return ground(x, z); }
+/** The way from a basket back to where throws come from. The front of a plinth faces it. */
+export const front = (h) => { const [x, z] = h.route.white.at(-2); return Math.atan2(z - h.basket[1], x - h.basket[0]); };
 export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 0.6, z)) / 1.2, b = (ground(x, z - 0.6) - ground(x, z + 0.6)) / 1.2, l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; }
 
 // --- Trees -----------------------------------------------------------------------------------
@@ -94,7 +94,7 @@ export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 
 // estimates: the crown map only says where crowns pass some 5 and some 12 m.
 export const KIND = [ // [name, crown radius / height, crown base / height, trunk radius / height, height range]
   ['ash pole', 0.13, 0.5, 0.0062, 12, 17], ['oak pole', 0.15, 0.45, 0.0068, 11.5, 16], ['maple pole', 0.14, 0.44, 0.0064, 11.5, 16.5], ['oak', 0.36, 0.24, 0.0150, 12, 17], ['ash', 0.42, 0.2, 0.0175, 12.5, 18],
-  ['hazel', 0.5, 0.18, 0.012, 2.6, 4.6], ['hawthorn', 0.75, 0.0, 0.02, 3.4, 5.2], ['poplar', 0.085, 0.09, 0.009, 17, 21], ['sapling', 0.3, 0.3, 0.007, 1.8, 3.6],
+  ['hazel', 0.5, 0.18, 0.012, 2.6, 4.6], ['hawthorn', 0.75, 0.0, 0.02, 3.4, 5.2], ['poplar', 0.085, 0.09, 0.009, 17, 21], ['sapling', 0.3, 0.3, 0.007, 1.8, 3.6], ['old tree', 0.33, 0.24, 0.0288, 14, 19], ['ivy', 0.26, 0.22, 0.007, 9, 13], ['birch', 0.29, 0.35, 0.02, 9, 14],
 ];
 export const trees = [];
 /** The hole whose fairway a spot is nearest to, and how far off it is. Past 60 m nobody asks. */
@@ -106,16 +106,16 @@ function clear(x, z) {
   for (const t of trails.slice(1, 4)) c = Math.min(c, along(t, [x, z]).d - 1); return c;
 }
 {
-  const R = rng(1313), cell = new Map(), key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`, paths = [...GRAVEL, ...ASPHALT, ...ROADS];
+  let R = rng(1313); const cell = new Map(), key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`, paths = [...GRAVEL, ...ASPHALT, ...ROADS];
   const free = (x, z, d) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < d) return false; return true; }, onPath = (x, z) => shore(x, z) < 1.5 || paths.some((l) => along(l, [x, z]).d < 2);
-  const add = (k, x, z, h0) => { const [, cr, cb, tr, a, b] = KIND[k], h = h0 || a + (b - a) * R(), t = { k, x, z, y: ground(x, z), h, yaw: R() * 6.2832, ph: R(), lean: (R() - 0.5) * (k < 3 ? (R() < 0.12 ? 0.3 : 0.11) : 0.04), r: cr * h, base: cb * h, tr: tr * h, kind: k === 5 || k === 6 || k === 8 ? 'bush' : k === 1 || k === 3 ? 'oak' : 'ash' }; trees.push(t); const q = key(x, z); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t); return t; };
+  const add = (k, x, z, h0) => { const [, cr, cb, tr, a, b] = KIND[k], h = h0 || a + (b - a) * R(), t = { k, x, z, y: ground(x, z), h, yaw: R() * 6.2832, ph: R(), lean: (R() - 0.5) * (k < 3 ? (R() < 0.12 ? 0.3 : 0.11) : 0.04), r: cr * h, base: cb * h, tr: tr * h, kind: [5, 6, 8, 10].includes(k) ? 'bush' : [1, 3, 9].includes(k) ? 'oak' : k === 11 ? 'birch' : 'ash' }; trees.push(t); const q = key(x, z); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t); return t; };
   // Trunks of the register stand where they stand, unless the drawn line is so far off that one would block the tee, the basket or the line itself.
   const blocks = (x, z) => spans.some(({ h, l, b }) => within(b, x, z) && (Math.hypot(x - h.basket[0], z - h.basket[1]) < 2 || Object.values(h.tee).some((t) => Math.hypot(x - t[0], z - t[1]) < 1.8) || l.some((q) => along(q, [x, z]).d < 1.2)));
   const crownTree = (x, z, r, k) => add(k, x, z, Math.max(3, Math.min(KIND[k][5], r / KIND[k][1]))), either = () => (R() < 0.5 ? 3 : 4);
   for (const [x, z, r, g] of TRUNKS) { if (blocks(x, z) || onPath(x, z) || !free(x, z, 0.8)) continue; const tall = woodAt(x, z) === 2; if (r) crownTree(x, z, r, g === 'o' ? 3 : g === 'a' ? 4 : either()); else add(g === 'o' ? (tall && R() < 0.4 ? 3 : 1) : g === 'a' ? (tall && R() < 0.4 ? 4 : 0) : (R() * 3) | 0, x, z, tall ? 0 : 6 + 4 * R()); }
   for (const [x, z, r] of CROWNS) if (!blocks(x, z) && !onPath(x, z)) crownTree(x, z, r, either()); for (const [x, z] of YOUNG) if (!blocks(x, z) && !onPath(x, z)) add(8, x, z);
   for (const { p, dir } of mandos) { const q = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25]; if (free(...q, 0.8)) add(4, ...q, 13); } // its trunk stands just on the closed side of its line, and is often one of the register
-  for (let i = GRID.w * GRID.h / 2.4; i > 0; i--) { // the stems nobody listed: thick along the holes that run through a wood, thinner where you only see the edge of it
+  const real = new Set(trees); for (let i = GRID.w * GRID.h / 2.4; i > 0; i--) { // the stems nobody listed: thick along the holes that run through a wood, thinner where you only see the edge of it
     const x = GRID.x0 + R() * (GRID.w - 1), z = GRID.z0 + R() * (GRID.h - 1), w = woodAt(x, z); if (!w) continue; const { d, h } = nearest(x, z), wooded = h === h13 || (h && WOODED.includes(h.n)), thick = d < (h === h13 ? 42 : wooded ? 20 : 12), low = w === 1 && 7 + 4 * R();
     if (w === 1 && !(wooded && thick)) { const k = R() < 0.5 ? 6 : either(), t = k === 6 ? 3.6 + 1.6 * R() : 7 + 3 * R(); if (woodAt(x - 2, z) && woodAt(x + 2, z) && woodAt(x, z - 2) && woodAt(x, z + 2) && free(x, z, 3.2) && clear(x, z) > KIND[k][1] * t - 3.5 && !onPath(x, z)) add(k, x, z, t); continue; } // belts and edges: small trees with hawthorn below, clear of the line
     if (!free(x, z, thick ? (wooded ? 1.7 : 2.4) + 1.5 * noise(x / 6, z / 6 + 9) : d < 60 ? 5.8 : 7.5)) continue; const c = clear(x, z); if (c < 0 || onPath(x, z)) continue;
@@ -124,12 +124,22 @@ function clear(x, z) {
   }
   for (const n of [13, ...WOODED]) { const [x0, x1, z0, z1] = box(Object.values(holes[n - 1].route).flat(), 30); for (let i = (x1 - x0) * (z1 - z0) / 8.5; i > 0; i--) { // understorey
     const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), q = noise(x / 9 + 20, z / 9); if (q < 0.52 || !inWood(x, z) || !free(x, z, 1.5) || clear(x, z) < 0.5 || onPath(x, z)) continue; add(R() < 0.4 && clear(x, z) > 2 ? 5 : 8, x, z); } }
-  for (const [x, z] of AVENUE) add(7, x, z);
+  for (const [x, z] of AVENUE) real.add(add(7, x, z));
+  // Last, what the photos show: no made-up stem where the ground is open, and the trees one sees. One within 4 m of a trunk in the register is that trunk, and keeps its place.
+  R = rng(77); const gone = new Set(), taken = new Set();
+  for (const { hole: n, from, open, seen } of SEEN) {
+    const h = holes[n - 1], l = h.route[from] || h.route.white, L = along(l, l.at(-1)).L, way = (s) => { const p = pointAt(l, Math.max(0, s - 2)), q = pointAt(l, Math.min(L, s + 2)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
+    const to = ([d, e]) => { const s = d + (h.route[from] ? 0 : L), m = Math.max(0, Math.min(L, s)), o = pointAt(l, m), a = way(m), c = Math.cos(a), k = Math.sin(a); return [o[0] + c * (s - m) - k * e, o[1] + k * (s - m) + c * e]; }, bare = open.map(to);
+    const spots = seen.map((q) => { const p = to(q), near = TRUNKS.filter((t) => flat(t, p) < 4 && !taken.has(t)).sort((u, v) => flat(u, p) - flat(v, p))[0]; if (near) taken.add(near); return near || p; });
+    for (const t of trees) if ((!real.has(t) && inside(bare, t.x, t.z)) || spots.some((p, i) => flat(p, [t.x, t.z]) < (real.has(t) ? 0.1 : KIND[seen[i][2]][3] > 0.012 ? 2 : 1))) gone.add(t);
+    seen.forEach(([d, , k, h0, { stems = 1, lean, ivy } = {}], i) => { const p = spots[i], many = stems > 1; for (let j = 0; j < stems; j++) { const w = many ? j / stems * 6.28 + R() : way(h.route[from] ? Math.max(0, d) : L) + Math.PI / 2, r = many ? 0.35 + 0.2 * R() : 0, t = add(k, p[0] + Math.cos(w) * r, p[1] + Math.sin(w) * r, h0 * (many ? 0.8 + 0.25 * R() : 1)); real.add(t); if (many || lean) { t.lean = lean ?? 0.08 + 0.14 * R(); t.yaw = -w; } } if (ivy) real.add(add(10, ...p, ivy)); });
+  }
+  trees.splice(0, trees.length, ...trees.filter((t) => !gone.has(t)));
 }
 /** Changes whenever a tree moves, so a test can tell that the baked light is out of date. */
 export const woodMark = trees.reduce((h, t) => (Math.imul(h, 31) + Math.round(t.x * 50) + Math.round(t.z * 50) * 7 + Math.round(t.h * 50)) | 0, trees.length);
 const CELL = 4, cells = new Map(), ck = (i, j) => (i + 500) * 4096 + j + 500, none = [];
-for (const t of trees) { const r = Math.max(t.r, t.tr) + 0.5; for (let i = Math.floor((t.x - r) / CELL); i <= (t.x + r) / CELL; i++) for (let j = Math.floor((t.z - r) / CELL); j <= (t.z + r) / CELL; j++) { const k = ck(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); } }
+for (const t of trees) { t.lx = t.lean * Math.cos(t.yaw); t.lz = -t.lean * Math.sin(t.yaw); const r = Math.max(t.r, t.tr) + 0.5 + Math.abs(t.lean) * t.h; for (let i = Math.floor((t.x - r) / CELL); i <= (t.x + r) / CELL; i++) for (let j = Math.floor((t.z - r) / CELL); j <= (t.z + r) / CELL; j++) { const k = ck(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); } }
 export const treesNear = (x, z) => cells.get(ck(Math.floor(x / CELL), Math.floor(z / CELL))) || none;
 export const SH = { n: 5, w: Math.ceil(GRID.w / 5) + 1, h: Math.ceil(GRID.h / 5) + 1 }; let cover = new Float32Array(SH.w * SH.h);
 for (const t of trees) if (t.k !== 8 && t.k !== 7) { const i = Math.round((t.x - GRID.x0) / 5), j = Math.round((t.z - GRID.z0) / 5); if (i >= 0 && j >= 0 && i < SH.w && j < SH.h) cover[j * SH.w + i] += Math.PI * t.r * t.r / 25; }
