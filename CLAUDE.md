@@ -43,6 +43,14 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - The song: "zen tune notes from hitting the metallic baskets". Every basket is a metal bowl with one note of D E G A C, long holes low, and the 18 notes in order are a tune (`TUNE`). Chains, tray and band ring it, a finger along the chains plays it, the round page plays it back with the scores. Other sounds stay on those five notes. Nobody has judged it by ear yet: speed is `BEAT`, how long it rings is `BOWL`.
    - White words need shade behind them: check new ones in snow at noon. Check every screen upright, sideways and on a computer.
 
+10. Looser basket chains. **Built on 2026-12-30, waiting for a verdict.** Chains hang slack (`drape` in sim.js). The picture and the catching use the same curve, so change both there. Slack and catch chances are estimates. Simulated players got about 1.2 strokes a round better, give or take one, and it was easy before. To tone it down, change the `12.5` and `0.065` in `basket()`.
+
+11. The real park. **Built on 2026-12-30, waiting for a verdict.** Ground heights (2011), wood outlines and crowns (2024) and the tree register (2026) come from open data of the City of Copenhagen, CC BY 4.0.
+   - `city.js` is written by `tools/course/city.mjs`; its header says how to run it again. It stays apart from the files made from OpenStreetMap, which have another licence.
+   - `giveWay` in `place-holes.mjs` moves ends nobody surveyed clear of registered trunks, by 6 m at most.
+   - Every pond has its own height: use `water(x, z)` or `pondY`.
+   - Still estimates: the lanes, their widths and the stems in the woods, tree heights, baskets and tees nobody surveyed, level ground under the tees.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
@@ -66,7 +74,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 ## Known gaps
 
-- Elevation is guessed. The Danish height model (DHM/Terræn 0.4 m) and orthophotos need a free Dataforsyningen login, which the owner has to create.
-- 6 baskets and 11 tees are surveyed in OpenStreetMap; the rest is the club drawing over mapped paths, good to about 6 m, 14 m at worst. On holes 3, 5, 7, 10, 15, 16 and 18 surveyed points give lengths up to 16 m off the official ones.
-- Trees inside a wood's outline are generated. Lawn trees come from the club map and step aside where they would stand in a fairway.
+- Ground heights are from 2011, with points some 5 m apart. A free Dataforsyningen login, which the owner has to create, would add the 0.4 m height model, heights of single trees, and spring aerial photos without leaves: the only source that could show the lanes, tees and baskets in the woods.
+- 6 baskets and 11 tees are surveyed in OpenStreetMap; the rest is the club drawing over mapped paths, good to about 6 m, 14 m at worst. On holes 3, 5, 7, 10, 15, 16 and 18 surveyed points give lengths up to 14 m off the official ones.
+- Stems between the registered trunks are generated.
 - Spike hyzers stick too readily in dry lawn. Surfaces other than short grass have no targets.
