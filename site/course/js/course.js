@@ -73,6 +73,10 @@ function raw(x, z) { // The city's ground. Only the last few centimetres are mad
   return y * smooth(0, 24, Math.min(x - GRID.x0, z - GRID.z0, GRID.x0 + GRID.w - 1 - x, GRID.z0 + GRID.h - 1 - z)); // flat at the rim, where the plain begins
 }
 for (let j = 0; j < GRID.h; j++) for (let i = 0; i < GRID.w; i++) heights[j * GRID.w + i] = raw(GRID.x0 + i, GRID.z0 + j);
+for (const h of holes) for (const t in h.tee) { // Tees are levelled (assumed): a flat mat would stick out of the slopes by 14 cm.
+  const p = h.tee[t], q = pointAt(h.route[t], 9), L = Math.hypot(q[0] - p[0], q[1] - p[1]), at = (f) => [0, 1].map((i) => p[i] + (q[i] - p[i]) / L * f), a = at(0.4), b = at(-2.9), y = raw(...p);
+  for (let z = Math.round(p[1]) - 8; z <= p[1] + 8; z++) for (let x = Math.round(p[0]) - 8; x <= p[0] + 8; x++) { const k = (z - GRID.z0) * GRID.w + x - GRID.x0; heights[k] += (y - heights[k]) * smooth(4.5, 2, segDist([x, z], a, b)[0]); }
+}
 export function ground(x, z) { const u = Math.max(0, Math.min(GRID.w - 1.001, x - GRID.x0)), v = Math.max(0, Math.min(GRID.h - 1.001, z - GRID.z0)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * GRID.w + i; return (heights[k] * (1 - f) + heights[k + 1] * f) * (1 - g) + (heights[k + GRID.w] * (1 - f) + heights[k + GRID.w + 1] * f) * g; }
 export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 0.6, z)) / 1.2, b = (ground(x, z - 0.6) - ground(x, z + 0.6)) / 1.2, l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; }
 
