@@ -53,6 +53,13 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 12. Raised baskets. **Built on 2026-12-30.** From the owner: 8 and 18 stand on wooden platforms, 14 is slightly low. `RAISED` in course.js holds height and width, both estimates (0.8 m, 2.4 m wide, 0.2 m low): ask the owner. Use `foot(hole)` for the height of a basket and `floorAt(hole, x, z)` for what is under a spot, not `ground`.
 
+13. Discs matter (Part 2 of the brief). **Built on 2026-12-30 on branch `discs-matter`, waiting for a verdict.**
+   - `caddie.js` works out disc, grip, shape, height and power by flying real throws, one flight per step, while the last disc is still in the air. `ponder` in main.js gives it a few milliseconds a picture. A full bag is cut to five candidates first, or a phone would need 700 flights.
+   - Help has three levels (`S.help`): full suggests everything, some picks a disc and shows the line without wind, none shows no line. Less help pays more (`MORE` in progress.js). The daily is always played with full help.
+   - `plastics.js`: three classes of plastic and the wear of each disc change the pitching moment and the grip in rain, nothing else. Every value is an estimate. `inHand(x)` gives a disc from the bag as it flies today: use it, not `byId`, for anything that flies.
+   - Wind shows: crowns, grass and undergrowth bend with it, and loose leaves fly at the wind of the player's spot. Things the wind carries follow `uBlow`, the way added up so far. Wind now times `T` threw rain and snow about with every gust.
+   - Simulated players (skill 2, release within 50 ms, wind 1 to 9 m/s, 39 rounds a bag, give or take half a stroke): Buzzz alone 1.5 over par, Hex and Mako3 0.1 over, five discs 2.6 under, fifteen 2.8 under. Five good discs bring nearly all of it, so more discs are for taste, not for score.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.

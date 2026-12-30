@@ -226,8 +226,8 @@ export const THROW = {
   putt: { name: 'Putt', spin: 1, power: 0.56, rate: 0.75, y: 1.25 },
 };
 export function params(p, plan, lie) {
-  const t = THROW[plan.type], hand = p.left ? -1 : 1, d = plan.disc.disc || plan.disc, speed = topSpeed(p.arm, plan) * plan.power * (1 - 0.07 * (p.wet || 0));
-  return { disc: d, grams: plan.disc.g || 175, x: lie[0], z: lie[1], y: ground(lie[0], lie[1]) + t.y, speed, yaw: plan.yaw, launch: plan.launch * RAD, nose: plan.nose * RAD, bank: -plan.hyzer * RAD * t.spin * hand, spin: t.spin * hand, spinRate: t.rate * (1 - 0.12 * (p.wet || 0)) };
+  const t = THROW[plan.type], hand = p.left ? -1 : 1, d = plan.disc.disc || plan.disc, wet = (p.wet || 0) * (plan.disc.slick ?? 1), speed = topSpeed(p.arm, plan) * plan.power * (1 - 0.07 * wet);
+  return { disc: d, grams: plan.disc.g || 175, x: lie[0], z: lie[1], y: ground(lie[0], lie[1]) + t.y, speed, yaw: plan.yaw, launch: plan.launch * RAD, nose: plan.nose * RAD, bank: -plan.hyzer * RAD * t.spin * hand, spin: t.spin * hand, spinRate: t.rate * (1 - 0.12 * wet) };
 }
 /** Slow discs are harder to throw at full arm speed: blunt rims give less grip. */
 export const topSpeed = (arm, plan) => { const d = plan.disc.disc || plan.disc; return arm * THROW[plan.type].power * (0.9 + 0.1 * Math.min(1, d.speed / 9)); };

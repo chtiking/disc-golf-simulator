@@ -46,15 +46,18 @@ export const goalsOf = (n) => { const [k, m] = GOALS[n]; return ['Par', 'Birdie'
 export function starsFor(n, par, r) { const [k, m] = GOALS[n]; return [r.n <= par, r.n <= par - 1, !!GOAL[k][1](r, m, par)]; }
 export const starCount = (p) => Object.values(p.stars).reduce((a, s) => a + s.filter(Boolean).length, 0);
 
+/** How much the game helps, and what playing with less of it adds to a hole's experience. 2: disc, direction and shape. 1: a disc, and the line in still air. 0: nothing but the wind arrow and your eyes. The shares are estimates. */
+export const HELP = ['No', 'Some', 'Full'], MORE = [0.5, 0.25, 0];
+
 /**
  * Books a finished hole: new stars and experience. Returns what to show, as [reason, points] lines, and what the hole is worth without its stars.
- * Clean releases pay up to par, so many small throws never beat few good ones. paid: what this hole has brought in this round already, so playing it again only pays for doing better. daily: points for ending the daily challenge with it.
+ * Clean releases pay up to par, so many small throws never beat few good ones. paid: what this hole has brought in this round already, so playing it again only pays for doing better. daily: points for ending the daily challenge with it. r.help: the most help used on the hole.
  */
-export function reward(p, n, par, r, paid = 0, daily = 0) {
+export function reward(p, n, par, r, paid = 0, daily = 0) { const more = MORE[r.help] || 0;
   const got = starsFor(n, par, r), had = p.stars[n] || [false, false, false], fresh = got.map((g, i) => g && !had[i]), under = par - r.n, lines = [r.n < LIMIT ? ['Hole finished', 20] : ['Picked up', 5]];
   if (r.n === 1) lines.push(['Ace', 150]); else if (under > 0) lines.push([under > 1 ? 'Eagle' : 'Birdie', under > 1 ? 60 : 30]); else if (under === 0) lines.push(['Par', 10]);
   const clean = (g) => r.shots.filter((s) => s.grade === g).length, perfect = Math.min(par, clean('Perfect')), great = Math.min(par - perfect, clean('Great')); if (perfect) lines.push([`Perfect × ${perfect}`, perfect * 6]); if (great) lines.push([`Great × ${great}`, great * 2]);
-  const worth = sum(lines.map((l) => l[1])); if (paid) lines.push(['Paid before', -Math.min(paid, worth)]);
+  if (more) lines.push([`Played with ${HELP[r.help].toLowerCase()} help`, Math.round(sum(lines.map((l) => l[1])) * more)]); const worth = sum(lines.map((l) => l[1])); if (paid) lines.push(['Paid before', -Math.min(paid, worth)]);
   const stars = fresh.filter(Boolean).length; if (stars) lines.push([stars > 1 ? `${stars} new stars` : 'New star', stars * 30]); if (daily) lines.push(['Daily challenge', daily]);
   const before = levelOf(p.xp).level; p.stars[n] = got.map((g, i) => g || had[i]); p.xp += sum(lines.map((l) => l[1])); return { got, had, fresh, lines, worth: Math.max(paid, worth), up: levelOf(p.xp).level - before };
 }

@@ -22,6 +22,8 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 
 - **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the gold. Settings also has the two timed gauges (the default with a mouse) and a flick.
 - **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
+- **As much help as you want.** Full help suggests a disc, a direction and the shape of the throw, worked out by flying real throws in the wind of the moment. With some or no help you read more yourself, and a hole pays more.
+- **Discs differ.** Weight, plastic and wear change the flight through the physics. How much plastic and wear do is an estimate. One disc is enough to finish every hole; five good ones save about three strokes a round.
 - **Holes are chains.** On the first screen every hole hangs from a rod, as long as the hole itself. Run a finger along them to choose one.
 - **The song.** Every basket is a metal bowl with a note of its own, and the 18 notes in order are one slow tune. A disc in the chains rings it, and after a round you hear how you played it.
 - **Stars.** Three goals on every hole, 54 in all.
