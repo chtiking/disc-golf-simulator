@@ -12,7 +12,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 2. Ground physics on a separate test range. **Built and calibrated to estimates. The owner has not approved the feel yet.**
 3. Move the ground physics into the course. **Not started. Do not touch the course until the owner says the range feels right.**
 4. One open hole, then a review. **Skipped: the owner asked for all 18 at once.**
-5. All 18 holes and three layouts (red, yellow, white). **Built on 2026-12-29, waiting for a verdict.** The park is one piece; only the fine ground and the light change with the hole. The rose garden and the beach are not modelled.
+5. All 18 holes and three layouts (red, yellow, white). **Built on 2026-12-29, waiting for a verdict.** The park is one piece; only the fine ground and the light change with the hole. The beach is not modelled, the Rose Garden only by its hedges (point 16).
 
 6. Mobile first and more fun. **Built on 2026-12-30 on branch `mobile-first`, waiting for a verdict from a real phone.** The owner's verdict on the 18 holes: "a decent game, a bit boring so far". Decided by the owner on 2026-12-30, after a look at Disc Golf Valley, Disc Golf Masters, Golf Clash and PGA Tour 2K25:
    - Phone throw: drag to aim, then pull the disc back for power, sideways for disc angle, let go on a moving marker. One thumb. The two gauges stay as an option.
@@ -85,6 +85,15 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Legends: eight of the park, in packs, and three of the sport, earned with a throw (`feats.js`). Only confirmed facts, no players' names until they agree. Left out because no source we could read confirms them: how long the 2016 throw was, and that the disc was lost and came back.
    - Six real editions have an empty record in stamps.json. A record without a file waits; one with a file must be complete.
 
+16. Best round, weekly set, landmarks (Part 5 of the brief). **Built on 2026-12-30 on branch `best-round`, waiting for a verdict.**
+   - `best.js`: every throw is filmed at its release, about a kilobyte each. The films of your best 18 holes from a tee stay in `p.top[tee]` and fly beside you in gold, throw by throw (`rival` in main.js). Only alone, only in a round of your own, and there is a setting. When the browser has no room, the films go first. It shows, it never touches the physics.
+   - Only the first try of a hole counts for the best round. "Again" would let anybody polish it hole by hole. Leaving a hole half way keeps its throws in the first try (`leftOpen`).
+   - Records in `p.rec`: longest throw, longest hole-out, aces, best daily.
+   - `weekly.js`: five of 14 tasks, the same draw for everybody, a pack for all five. Every hole counts once per task, so repeating an easy hole does not pay. Tasks that need a certain disc only come once you own one. A set you have begun waits for you: nothing runs out. A task whose disc is gone is replaced. The week comes from the clock of the device, like the daily, so a changed clock gives a new set early: left as it is, because blocking it would lock out people whose clock was wrong once. Texts swap left and right for left-handers. How hard the tasks are is an estimate from simulated players.
+   - `near.js` is written by `tools/course/near.mjs` from OpenStreetMap: hedges, 144 houses, a bench, place names for the map. It carries the Open Database License. Heights, colours and windows are estimates in `farMesh` (geo.js).
+   - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc in the air, sliding and rolling (`bars` in course.js, `bar()` in sim.js); lamps, hedges and houses do not.
+   - All of it is under 10,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
@@ -111,6 +120,6 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 - Ground heights are from 2011, with points some 5 m apart. A free Dataforsyningen login, which the owner has to create, would add the 0.4 m height model, heights of single trees, and spring aerial photos without leaves: the only source that could show the lanes, tees and baskets in the woods.
 - 6 baskets and 11 tees are surveyed in OpenStreetMap; the rest is the club drawing over mapped paths, good to about 6 m, 14 m at worst. On holes 3, 5, 7, 10, 15, 16 and 18 surveyed points give lengths up to 14 m off the official ones.
 - Photos of the course on DGCourseReview still follow the old order of the tees: their hole 1 is today's hole 11, says the owner. Match a photo by what it shows, never by its number.
-- Stems that are neither registered nor in `seen.js` are generated. Not built from the photos: the bench on hole 1, the log across hole 12.
+- Stems that are neither registered nor in `seen.js` are generated. Three registered trunks stand inside mapped houses.
 - Registered trunks near the white tees of holes 1 and 2 do not show in the photos taken there. Both tees may really lie some metres further along: ask for a GPS point.
 - Spike hyzers stick too readily in dry lawn. Surfaces other than short grass have no targets.
