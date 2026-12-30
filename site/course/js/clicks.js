@@ -37,9 +37,9 @@ export function zone(cost, reach) {
 /** What shows before the first click: the line a throw would take from where you look, at the power that leaves the least to play. */
 export class Aim {
   constructor(type, tee) { this.p = gauges(type, 1).power; this.tee = tee; this.power = 0.7; this.key = ''; this.cost = []; this.todo = this.n = 0; this.line = null; this.old = true; }
-  /** One frame. make and v as for Shot, key anything that changes when they do. A frame flies one throw, never two, which a slow phone cannot do in time: the line you see, or a try at the best power as if no tree stood in the way. */
-  move(make, v, key) {
-    if (key !== this.key) { this.key = key; this.todo = 36; this.old = true; } else this.n = 0; const at = (k) => this.p.lo + (1 - this.p.lo) * k / 17, none = strain(0, 1);
+  /** One frame. make and v as for Shot, key anything that changes when they do, known the best power where somebody has worked it out already. A frame flies one throw, never two, which a slow phone cannot do in time: the line you see, or a try at the best power as if no tree stood in the way. */
+  move(make, v, key, known) {
+    if (key !== this.key) { this.key = key; this.todo = known ? 0 : 36; this.power = known || this.power; this.cost = []; this.old = true; } else this.n = 0; const at = (k) => this.p.lo + (1 - this.p.lo) * k / 17, none = strain(0, 1);
     if (this.old && this.n++ % 3 < 2) { this.line = preview(make({ ...v, power: this.power }, none), this.tee); this.old = false; return; } if (this.todo-- <= 0) return;
     this.cost.push(preview({ ...make({ ...v, power: at(this.cost.length) }, none), open: true }, this.tee).cost); if (this.cost.length === 18) { this.power = at(this.cost.indexOf(Math.min(...this.cost))); this.cost = []; this.old = true; }
   }
@@ -74,10 +74,10 @@ export class Shot {
  * Where the marker is when you let go is where the disc leaves: left of the middle starts it left, right starts it right.
  */
 export class Pull {
-  /** make, type, left, tee, reach and lift as for Shot. power: the best one, shown as advice. skill: steps in the skill this throw needs. slip: 0 a dry disc, 1 a soaked one. */
-  constructor({ make, type, left, tee, reach, lift, power, skill = 0, slip = 0, pace = 1 }) {
+  /** make, type, left, tee, reach and lift as for Shot. power: the best one, shown as advice. hyzer: the angle of a straight pull. skill: steps in the skill this throw needs. slip: 0 a dry disc, 1 a soaked one. */
+  constructor({ make, type, left, tee, reach, lift, power, hyzer = 0, skill = 0, slip = 0, pace = 1 }) {
     this.make = make; this.tee = tee; this.reach = reach; this.pace = pace; this.side = THROW[type].spin * (left ? -1 : 1); this.max = type === 'putt' ? 25 : 40; this.best = power;
-    this.v = { lift, hyzer: 0, power: Pull.LO }; this.bands = bands(skill, slip); this.on = false; this.turn = 0; this.e = -1; this.line = null; this.fresh = true;
+    this.lean = hyzer; this.v = { lift, hyzer, power: Pull.LO }; this.bands = bands(skill, slip); this.on = false; this.turn = 0; this.e = -1; this.line = null; this.fresh = true;
   }
   static LO = 0.15; static HI = 1.1; static SURE = 0.04; // a little room at full power, so a thumb can stop there
   /** How far down a pull is for a power, as a share of the full pull. */
@@ -85,7 +85,7 @@ export class Pull {
   /** x to the right and y down, as shares of the full pull. Under a tenth it is no throw yet, so sliding back calls it off. */
   drag(x, y) {
     y = Math.min(1, Math.max(0, y)); const a = Math.max(0, Math.min(1, Math.abs(x)) - 0.14) / 0.86; this.on = y > 0.1; // the first bit sideways is only a thumb that does not pull straight
-    const w = Pull.LO + y * (Pull.HI + Pull.SURE - Pull.LO); this.v.power = w > 1 ? Math.max(1, w - Pull.SURE) : w; this.v.hyzer = -Math.sign(x) * a * this.max * this.side || 0; this.fresh = true;
+    const w = Pull.LO + y * (Pull.HI + Pull.SURE - Pull.LO); this.v.power = w > 1 ? Math.max(1, w - Pull.SURE) : w; this.v.hyzer = Math.max(-this.max, Math.min(this.max, this.lean - Math.sign(x) * a * this.max * this.side)) || 0; this.fresh = true;
   }
   move(dt) {
     if (!this.on) { this.turn = 0; this.e = -1; this.line = null; return; }

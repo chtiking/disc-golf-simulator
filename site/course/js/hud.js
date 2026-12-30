@@ -77,11 +77,11 @@ function drawMap(s) {
 /** Where the disc is held and how far a full pull goes, in page pixels. Below it has to be room for the thumb. */
 export const puck = (w, h) => (h > w ? { x: w / 2, y: h * 0.74, r: Math.min(170, h * 0.2) } : { x: w - 128, y: Math.max(h * 0.44, Math.min(h - 200, 420)), r: Math.min(170, h * 0.42) });
 /** One arc over the disc: white as far as the best power reaches, coral past full power. The gold sits at the power you hold and is as wide as a Perfect release, with a Great one at its thin ends. The marker swings through it: let go inside. */
-function drawPull(g, w, h, p, t) {
+function drawPull(g, w, h, p, t, bare) {
   const c = puck(w, h); if (!p?.on) { const k = 0.5 + 0.5 * Math.sin(t * 3.2), ring = (s, lw) => { g.beginPath(); g.arc(c.x, c.y, 50 + 4 * k, 0, 6.2832); g.lineWidth = lw; g.strokeStyle = s; g.stroke(); }; g.globalAlpha = 0.55 + 0.35 * k; ring(SHADE, 8); ring(PAPER, 4); arrow(g, c.x, c.y + 72 + 6 * k, Math.PI / 2, PAPER, 9); g.globalAlpha = 1; return; }
   const rx = Math.min(158, w - c.x - 14), ry = rx * 0.68, SWING = 0.2, at = (power) => power / Pull.HI * 0.82, now = at(p.v.power), { good, great } = p.bands, hard = p.v.power > 1, u = (e) => now + e * SWING, spot = (v, r) => { const a = Math.PI * (1 + v); return [c.x + Math.cos(a) * (rx + r), c.y + Math.sin(a) * (ry + r)]; };
   const arc = (a, b, s, lw, cap = 'round') => { g.beginPath(); g.ellipse(c.x, c.y, rx, ry, 0, Math.PI * (1 + a), Math.PI * (1 + b)); g.lineCap = cap; g.lineWidth = lw; g.strokeStyle = s; g.stroke(); };
-  arc(0, 1, SHADE, 22); arc(0, at(p.best), PAPER, 12); arc(at(1), 1, CORAL, 12); arc(u(-great), u(great), SHADE, 14, 'butt'); arc(u(-great), u(great), GOLD, 8, 'butt'); arc(u(-good) - 0.006, u(good) + 0.006, SHADE, 30, 'butt'); arc(u(-good), u(good), hard ? CORAL : GOLD, 24, 'butt');
+  arc(0, 1, SHADE, 22); arc(0, bare ? at(1) : at(p.best), PAPER, 12); arc(at(1), 1, CORAL, 12); arc(u(-great), u(great), SHADE, 14, 'butt'); arc(u(-great), u(great), GOLD, 8, 'butt'); arc(u(-good) - 0.006, u(good) + 0.006, SHADE, 30, 'butt'); arc(u(-good), u(good), hard ? CORAL : GOLD, 24, 'butt');
   const m = u(p.e), [x0, y0] = spot(m, -21), [x1, y1] = spot(m, 21); g.lineCap = 'round'; for (const [s, lw] of [['#14181f', 15], ['#fff', 9]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineWidth = lw; g.strokeStyle = s; g.stroke(); }
 }
 /** A ribbon behind the disc, wide and bright at the disc, gone about thirty metres back. */
@@ -98,18 +98,18 @@ export function confetti(n) { if (CALM) return; const w = innerWidth, h = innerH
 function drawBits(g, dt, h) { for (const b of bits) { b.t += dt; b.vy += h * 0.9 * dt; b.vx *= 1 - dt; b.vy *= 1 - 0.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 7; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.cos(b.r * 1.7)); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); g.restore(); } bits = bits.filter((b) => b.y < h + 20 && b.t < 5); }
 
 // --- Gauge ----------------------------------------------------------------------------------------------
-function drawGauge(s) {
+function drawGauge(s, bare) {
   const e = $('#gauge'); e.hidden = !s; if (!s) return; const G = s.g[s.key], pc = (v) => `${(v * 100).toFixed(2)}%`;
   [...$('#gSteps').children].forEach((c, i) => { const k = STEPS[i]; c.className = i === s.i ? 'on' : i < s.i ? (s.good[k] ? 'done hit' : 'done') : ''; c.children[0].textContent = s.g[k].name; c.children[1].textContent = i > s.i ? '' : s.g[k].text(s.v[k]); });
-  const good = $('#gGood'), over = $('#gOver'); good.hidden = !s.zone; if (s.zone) { good.style.left = pc(s.zone[0]); good.style.width = pc(s.zone[1] - s.zone[0]); } over.hidden = s.key !== 'power'; over.style.left = pc((1 - G.lo) / (G.hi - G.lo)); $('#gMark').style.left = pc(s.u); $('#gLo').textContent = G.ends[0]; $('#gHi').textContent = G.ends[1];
+  const good = $('#gGood'), over = $('#gOver'); good.hidden = !s.zone || bare; if (s.zone) { good.style.left = pc(s.zone[0]); good.style.width = pc(s.zone[1] - s.zone[0]); } over.hidden = s.key !== 'power'; over.style.left = pc((1 - G.lo) / (G.hi - G.lo)); $('#gMark').style.left = pc(s.u); $('#gLo').textContent = G.ends[0]; $('#gHi').textContent = G.ends[1];
 }
 
 /** The map alone, for the pause screen. */
 export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
 export function drawHud(e, s) {
-  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
-  if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t); if (!s.map) return; const B = C.hole.basket;
+  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+  if (s.bare) { /* without help you see the park and the wind, nothing else */ } else if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t, s.bare); if (!s.map) return; const B = C.hole.basket;
   const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });
   for (const m of C.mandos) if (m.hole === C.hole.n) { // the tree to pass, and on which side

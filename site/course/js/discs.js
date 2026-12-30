@@ -18,8 +18,8 @@ export const BAGS = {
   Nordic: ['Løft Discs|Bohrium', 'Løft Discs|Titanium', 'Løft Discs|Xenon', 'Løft Discs|Silicon', 'Løft Discs|Neon', 'Løft Discs|Hydrogen', 'Kastaplast|Stal', 'Latitude 64|Grace', 'Kastaplast|Rask', 'Kastaplast|Falk', 'Kastaplast|Lots', 'Kastaplast|Kaxe', 'Westside|Harp', 'Kastaplast|Berg', 'Kastaplast|Reko'],
 };
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const entry = (id) => ({ id, g: Math.min(byId.get(id).maxg, byId.get(id).speed < 5 ? 174 : 173), color: COLORS[hash(id) % COLORS.length] });
+export const entry = (id) => ({ id, g: Math.min(byId.get(id).maxg, byId.get(id).speed < 5 ? 174 : 173), color: COLORS[hash(id) % COLORS.length], p: 'tough', w: 0 });
 export const presetBag = (n = 'MVP') => BAGS[n].filter((id) => byId.has(id)).slice(0, 15).map(entry);
 const memo = new Map();
 /** Flat backhand on open ground at a player's arm speed: used for the chart and to pick a disc. */
-export function chart(d, arm, g) { const k = [d.id, arm.toFixed(1), g].join(); let r = memo.get(k); if (!r) { if (memo.size > 3000) memo.clear(); r = fly(d, { speed: arm * (0.9 + 0.1 * Math.min(1, d.speed / 9)), grams: g, dt: 1 / 60 }); memo.set(k, r); } return r; }
+export function chart(d, arm, g) { const k = [d.id, d.cm0.toFixed(5), arm.toFixed(1), g].join(); let r = memo.get(k); if (!r) { if (memo.size > 3000) memo.clear(); r = fly(d, { speed: arm * (0.9 + 0.1 * Math.min(1, d.speed / 9)), grams: g, dt: 1 / 60 }); memo.set(k, r); } return r; }
