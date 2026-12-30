@@ -3,7 +3,9 @@
 import { step, body, release, DT, G } from './physics.js';
 import { mandos, ground, groundNormal, shore, shelter, treesNear, surface, outOfBounds, along, pointAt, log, WATER_Y, rng } from './course.js';
 
-export const BASKET = { tray: 0.6, rim: 0.82, chainTop: 1.32, top: 1.44, r: 0.33, chainR: 0.29, pole: 0.035 };
+export const BASKET = { tray: 0.6, rim: 0.82, chainTop: 1.32, top: 1.44, r: 0.33, chainR: 0.29, pole: 0.035, ends: 0.7, gather: 0.085 };
+/** How far from the pole a chain hangs at a height. It is slack: it drops first and turns in late. The slack, and how much a loose chain catches, are estimates. */
+export const drape = (y, r0 = 0.283, r1 = BASKET.gather) => { const top = BASKET.chainTop + 0.03, u = Math.max(0, Math.min(1, (top - y) / (top - BASKET.ends))); return r1 + (r0 - r1) * (1 - u ** 2) ** 0.75; };
 const RAD = Math.PI / 180;
 // Sliding friction, hardness (0 lawn, 1 tarmac) and how much speed a skid keeps, dry.
 const GROUND = { asphalt: [0.32, 1, 0.92], gravel: [0.44, 0.7, 0.88], dirt: [0.47, 0.4, 0.9], grass: [0.55, 0, 0.9], litter: [0.72, 0, 0.74] };
@@ -159,23 +161,24 @@ export class Throw {
     if (y > B.top + 0.12 || d > B.r + r + 0.4) return;
     const vh = Math.hypot(s[3], s[5]) || 1e-6, nx = dx / (d || 1), nz = dz / (d || 1), vn = s[3] * nx + s[5] * nz;
     const bounce = (type, e) => { if (vn >= 0) return; this.say(type, vh); s[3] -= (1 + e) * vn * nx; s[5] -= (1 + e) * vn * nz; s[3] *= 0.6; s[5] *= 0.6; s[6] += (this.R() - 0.5) * 0.5; s[8] += (this.R() - 0.5) * 0.5; this.fixN(); s[9] *= 0.5; };
-    if (y > B.rim + 0.03 && y < B.chainTop) {
-      if (d < B.chainR + 0.05 && !this.throughChains) {
+    if (y > B.rim + 0.016 && y < B.chainTop) { // 0.016: half a disc and half a wire
+      const cage = drape(y);
+      if (d < cage + r * 0.9 && !this.throughChains) {
         const miss = Math.abs(dx * s[5] - dz * s[3]) / vh, v = this.speed; this.throughChains = true;   // offset from the pole
-        const p = (v < 11 ? 0.99 : Math.max(0.12, 0.99 - (v - 11) * 0.085)) * (miss < 0.15 ? 1 : Math.max(0.2, 1 - (miss - 0.15) * 5));
+        const p = Math.max(0.15, 0.99 - Math.max(0, v - 12.5) * 0.065) * (1 - Math.max(0, miss - cage + r * 0.35) / r * 0.72);
         this.say('chains', v);
-        if (this.R() < p) { this.holed = true; this.mode = 'chains'; this.k = 0; this.from = [s[0], s[1], s[2]]; const a = this.R() * 6.28; this.to = [bx + Math.cos(a) * 0.14, this.by + B.tray + 0.05, bz + Math.sin(a) * 0.14]; return; }
-        const side = Math.sign(dx * s[5] - dz * s[3]) || 1, ox = s[3], oz = s[5]; s[3] = ox * 0.3 + oz * 0.18 * side; s[5] = oz * 0.3 - ox * 0.18 * side; s[4] -= 0.6; s[9] *= 0.4;
+        if (this.R() < p) { this.holed = true; this.mode = 'chains'; this.k = 0; this.sway = 1; this.from = [s[0], s[1], s[2]]; const a = Math.atan2(dz, dx) + (this.R() - 0.5) * 2; this.to = [bx + Math.cos(a) * 0.17, this.by + B.tray + 0.028, bz + Math.sin(a) * 0.17]; return; }
+        const side = Math.sign(dx * s[5] - dz * s[3]) || 1, ox = s[3], oz = s[5]; s[3] = ox * 0.24 + oz * 0.18 * side; s[5] = oz * 0.24 - ox * 0.18 * side; s[4] -= 0.6; s[9] *= 0.4;
       }
     } else if (y >= B.chainTop && y < B.top && d < B.chainR + r * 0.8) bounce('band', 0.25);
     else if (y >= B.top && d < B.chainR && s[4] < 0) { this.say('band', 2); s[4] = 1; s[3] *= 0.6; s[5] *= 0.6; s[1] = this.by + B.top + 0.03; }
-    else if (y > B.tray - 0.05 && y <= B.rim + 0.03) {
-      if (py - this.by > B.rim && d < B.r - 0.02) { this.holed = true; this.say('tray', 3); this.mode = 'chains'; this.k = 0.5; this.from = [s[0], s[1], s[2]]; this.to = [bx + dx * 0.5, this.by + B.tray + 0.05, bz + dz * 0.5]; } else if (d < B.r + r * 0.8) bounce('tray', 0.3);
+    else if (y > B.tray - 0.05 && y <= B.rim + 0.016) {
+      if (py - this.by > B.rim && d < B.r - 0.02) { this.holed = true; this.say('tray', 3); this.mode = 'chains'; this.k = 0.33; this.sway = 0; this.from = [s[0], s[1], s[2]]; const q = 0.17 / (d || 1); this.to = [bx + dx * q, this.by + B.tray + 0.028, bz + dz * q]; } else if (d < B.r + r * 0.8) bounce('tray', 0.3);
     } else if (y < B.tray && d < B.pole + r) bounce('pole', 0.35);
   }
-  settle() { // caught: swing into the chains, then drop to the tray
-    const s = this.s, [bx, bz] = this.o.hole.basket; this.k += DT * 1.7; const k = Math.min(1, this.k), a = Math.min(1, k * 3), f = Math.max(0, (k - 0.33) / 0.67);
-    const cx = this.from[0] + (bx + (this.from[0] - bx) * 0.35 - this.from[0]) * a, cz = this.from[2] + (bz + (this.from[2] - bz) * 0.35 - this.from[2]) * a;
+  settle() { // caught: swing into the chains as far as the pole, then drop to the tray. Fell in from above: only drop
+    const s = this.s, [bx, bz] = this.o.hole.basket; this.k += DT * 1.7; const k = Math.min(1, this.k), a = this.sway * Math.min(1, k * 3), f = Math.max(0, (k - 0.33) / 0.67);
+    const dx = this.from[0] - bx, dz = this.from[2] - bz, i = 1 - a * (1 - Math.min(1, 0.15 / (Math.hypot(dx, dz) || 1))), cx = bx + dx * i, cz = bz + dz * i;
     s[0] = cx + (this.to[0] - cx) * f; s[2] = cz + (this.to[2] - cz) * f; s[1] = this.from[1] + (this.to[1] - this.from[1]) * f * f; s[3] = s[4] = s[5] = 0; s[9] *= 0.97;
     s[6] += (0.35 * Math.sin(k * 9) * (1 - k) - s[6]) * 0.05; s[8] += (0.12 - s[8]) * 0.05; this.fixN();
     if (k >= 1) { if (f >= 1) this.say('tray', 1.5); this.rest(); }
