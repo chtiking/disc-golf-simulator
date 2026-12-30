@@ -1,7 +1,7 @@
 // What makes you come back: experience and skills, three stars a hole, and the daily challenge. No page in here, so the tests can play it.
 import { rng, holes } from './course.js';
 import { local, localToUTC } from './astro.js';
-import { LIMIT } from './turns.js';
+import { LIMIT } from './turns.js'; import { earn, gifts, LINKS, linksOf } from './packs.js';
 
 // --- Skills -------------------------------------------------------------------------------------------
 export const STEPS_MAX = 10;
@@ -51,21 +51,25 @@ export const HELP = ['No', 'Some', 'Full'], MORE = [0.5, 0.25, 0];
 
 /**
  * Books a finished hole: new stars and experience. Returns what to show, as [reason, points] lines, and what the hole is worth without its stars.
- * Clean releases pay up to par, so many small throws never beat few good ones. paid: what this hole has brought in this round already, so playing it again only pays for doing better. daily: points for ending the daily challenge with it. r.help: the most help used on the hole.
+ * Clean releases pay up to par, so many small throws never beat few good ones. paid: what this hole has brought in this round already, so playing it again only pays for doing better. daily: points for ending the daily challenge with it. best: points for a personal best. r.help: the most help used on the hole.
  */
-export function reward(p, n, par, r, paid = 0, daily = 0) { const more = MORE[r.help] || 0;
+export function reward(p, n, par, r, paid = 0, daily = 0, best = 0) { const more = MORE[r.help] || 0;
   const got = starsFor(n, par, r), had = p.stars[n] || [false, false, false], fresh = got.map((g, i) => g && !had[i]), under = par - r.n, lines = [r.n < LIMIT ? ['Hole finished', 20] : ['Picked up', 5]];
   if (r.n === 1) lines.push(['Ace', 150]); else if (under > 0) lines.push([under > 1 ? 'Eagle' : 'Birdie', under > 1 ? 60 : 30]); else if (under === 0) lines.push(['Par', 10]);
   const clean = (g) => r.shots.filter((s) => s.grade === g).length, perfect = Math.min(par, clean('Perfect')), great = Math.min(par - perfect, clean('Great')); if (perfect) lines.push([`Perfect × ${perfect}`, perfect * 6]); if (great) lines.push([`Great × ${great}`, great * 2]);
   if (more) lines.push([`Played with ${HELP[r.help].toLowerCase()} help`, Math.round(sum(lines.map((l) => l[1])) * more)]); const worth = sum(lines.map((l) => l[1])); if (paid) lines.push(['Paid before', -Math.min(paid, worth)]);
-  const stars = fresh.filter(Boolean).length; if (stars) lines.push([stars > 1 ? `${stars} new stars` : 'New star', stars * 30]); if (daily) lines.push(['Daily challenge', daily]);
+  const stars = fresh.filter(Boolean).length; if (stars) lines.push([stars > 1 ? `${stars} new stars` : 'New star', stars * 30]); if (best) lines.push(['Your best here', best]); if (daily) lines.push(['Daily challenge', daily]);
   const before = levelOf(p.xp).level; p.stars[n] = got.map((g, i) => g || had[i]); p.xp += sum(lines.map((l) => l[1])); return { got, had, fresh, lines, worth: Math.max(paid, worth), up: levelOf(p.xp).level - before };
 }
 
 const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
-/** A player is through with a hole: score, stars and experience, all at once, so closing the page loses nothing. day: the daily challenge it belongs to. True when that is now complete. */
-export function finish(q, hole, tee, day) {
-  const par = hole.par[tee], i = hole.n - 1, last = !!day && day.score.length === day.holes.length - 1; q.done = true; q.score[i] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - par] || `${q.n} throws`, ...reward(q.p, hole.n, par, q, q.paid[i], last ? 60 : 0) }; q.paid[i] = q.won.worth;
+/** Fewer throws than ever on this hole and tee? The first time sets the mark and pays nothing. */
+function record(p, tee, n, throws) { const best = (p.best ||= {}), k = tee[0] + n, was = best[k]; if (!was || throws < was) best[k] = throws; return throws < was ? 40 : 0; }
+/** A player is through with a hole: score, stars, experience and links, all at once, so closing the page loses nothing. day: the daily challenge it belongs to. True when that is now complete. free: practice, which brings nothing. */
+export function finish(q, hole, tee, day, free) {
+  if (free) { q.done = true; q.score[hole.n - 1] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - hole.par[tee]] || `${q.n} throws`, got: [], had: [], fresh: [], lines: [] }; return false; }
+  const par = hole.par[tee], i = hole.n - 1, last = !!day && day.score.length === day.holes.length - 1; q.done = true; q.score[i] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - par] || `${q.n} throws`, ...reward(q.p, hole.n, par, q, q.paid[i], last ? 170 : 0, record(q.p, tee, hole.n, q.n)) }; q.paid[i] = q.won.worth;
+  if (q.p.packs) { const was = linksOf(q.p); q.won.packs = earn(q.p, Math.max(0, sum(q.won.lines.map((l) => l[1])))); q.won.links = linksOf(q.p) - was + q.won.packs * LINKS; q.won.gifts = gifts(q.p, Object.keys(q.p.stars).length); } // only who collects has packs; friends throw borrowed discs
   if (day) { day.score.push(q.n); day.marks.push(q.shots.map((s) => (s.penalty ? 'penalty' : s.grade))); day.done = last; } return last;
 }
 

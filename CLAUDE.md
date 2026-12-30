@@ -64,7 +64,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Wind shows: crowns, grass and undergrowth bend with it, and loose leaves fly at the wind of the player's spot. Things the wind carries follow `uBlow`, the way added up so far. Wind now times `T` threw rain and snow about with every gust.
    - Simulated players (skill 2, release within 50 ms, wind 1 to 9 m/s, 39 rounds a bag, give or take half a stroke): Buzzz alone 1.5 over par, Hex and Mako3 0.1 over, five discs 2.6 under, fifteen 2.8 under. Five good discs bring nearly all of it, so more discs are for taste, not for score.
 
-14. Packs (Part 3 of the brief). **Built on 2026-12-30 on branch `one-perfect-slice`, waiting for a verdict.** A new player picks one of three discs, and there is one pack of five, one of each rarity. Everybody gets that pack once, old players too.
+14. Packs (Part 3 of the brief). **Built on 2026-12-30 on branch `one-perfect-slice`, waiting for a verdict.** A new player picks one of three discs. The pack of five, one of each rarity, is now only on the page for brands.
    - A disc is mold, plastic, weight, print and rarity. `r` is the rarity (0 to 4), `seed` marks a disc that was found: its plastic and weight cannot be changed, and leaving the bag puts it on `p.shelf`. Never destroy one.
    - Rarity is looks only (`looks.js`). A test flies the same mold, plastic and weight at every rarity and with every print and compares bit by bit.
    - `packs.js` decides what is inside and saves it before anything moves. `tear` hands the discs over on the first rip, so closing the game loses nothing. `opening.js` is the timing, `show.js` what one sees and touches.
@@ -73,6 +73,17 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Names live in `discs.csv` only. To rename a mold, change its name and put the old `brand|name` in a column `id`. Never delete a row: saved discs point at it.
    - The camera flies closer and higher behind the disc (2.15 m back, 1.9 m up), or the print cannot be seen in the air.
    - Estimates: the speed of the opening, how hard the pack tears, how strong foil and glow are. Nobody has judged the sounds by ear.
+
+15. The collection (Part 4 of the brief). **Built on 2026-12-30 on branch `the-collection`, waiting for a verdict.**
+   - `set.js` holds the 60 molds, 15 for each kind of pack. A test flies them all: any two land more than 2.9 m apart at one of three arm speeds at least. Swap a mold there and the test says whether it is distinct.
+   - Winning packs: experience fills a chain of 12 links, 85 points each (`LINK`, `LINKS` in packs.js). Not stars and records alone: those run dry after four rounds. A putter after hole 1, a driver after hole 3 and a full pack after 18 different holes come for certain. `node tools/course/pace.mjs` plays new players: about a pack a round, 24 discs after six. Simulated thumbs are an assumption.
+   - Guarantees: Epic within 10 packs, Legendary within 40, counted in `p.luck` and shown with the odds. A park legend you lack comes before one you have.
+   - An exact copy (mold, weight, plastic, rarity) becomes plastic by itself. That is about 1 disc in 240, so discs can also be melted by hand, with two taps. Never a Legendary, never the last disc.
+   - `bagOf()` says whose discs are thrown: loaned in the daily, any mold in practice, else the first player's, which friends borrow. Never read `p.bag` for a throw.
+   - Practice sets the round aside like the daily does (`held`), and books nothing.
+   - Old players choose once: keep their discs or start fresh. Fresh puts the old ones in `p.before`, with a button to take them back.
+   - Legends: eight of the park, in packs, and three of the sport, earned with a throw (`feats.js`). Only confirmed facts, no players' names until they agree. Left out because no source we could read confirms them: how long the 2016 throw was, and that the disc was lost and came back.
+   - Six real editions have an empty record in stamps.json. A record without a file waits; one with a file must be complete.
 
 ## Next steps
 

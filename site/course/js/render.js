@@ -102,7 +102,7 @@ export async function makeRenderer(canvas, quality, progress) {
     /** Mesh, skin and surface of a disc of somebody's own. Skins that have not been asked for in a while make room. */
     disc(x) {
       const st = stampOf(x), here = st && stampImage(st), l = lookOf(x), k = [x.id, x.color, l.r, x.seed, x.n, here ? st.id : ''].join(); let m = discs.get(k); if (!meshes.has(x.id)) meshes.set(x.id, G.discMesh(byId.get(x.id)));
-      if (m) { discs.delete(k); discs.set(k, m); } else { if (discs.size > 23) { const [q, o] = discs.entries().next().value; gl.deleteTexture(o.tex.t); discs.delete(q); } const tex = G.discTex(x); discs.set(k, m = { mesh: meshes.get(x.id), tex, foil: tex.own && l.foil ? metal(l.foil) : [0, 0, 0], ink: metal(inkFor(l)), look: [l.r, 0, tex.own ? 0 : st.foil ? 2 : 1, (x.seed || 0) % 97 / 97] }); }
+      if (m) { discs.delete(k); discs.set(k, m); } else { if (discs.size > 23) { const [q, o] = discs.entries().next().value; gl.deleteTexture(o.tex.t); discs.delete(q); } const tex = G.discTex(x); discs.set(k, m = { mesh: meshes.get(x.id), tex, foil: tex.own && l.foil ? metal(l.foil) : [0, 0, 0], ink: metal(inkFor(l)), look: [l.rim ? 3.6 : l.r, 0, tex.own ? 0 : st.foil ? 2 : 1, (x.seed || 0) % 97 / 97] }); }
       m.look[1] = x.w || 0; return m;
     },
     get pack() { return pack ||= { mesh: G.packMesh(), tex: {} }; }, packTex(k) { return api.pack.tex[k] ||= G.packTex(PACKS[k]); },

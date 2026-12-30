@@ -5,10 +5,104 @@
     "mold": "Sample",
     "edition": "Northern Light, a test print",
     "artist": "Drawn for this test",
-    "permission": { "by": "Nobody has to: the brand is invented", "date": "2026-12-30", "covers": "Testing the print slot in the demo" },
+    "permission": {
+      "by": "Nobody has to: the brand is invented",
+      "date": "2026-12-30",
+      "covers": "Testing the print slot in the demo"
+    },
     "credit": "Northern Light, an invented stamp of Example Discs, a brand that does not exist",
     "link": "none, the brand is invented",
     "file": "example/northern-light.svg",
     "foil": true
+  },
+  {
+    "id": "axiom-envy-2021",
+    "brand": "Axiom",
+    "mold": "Envy",
+    "edition": "Commemorative edition 2021",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
+  },
+  {
+    "id": "innova-aviar-18-under",
+    "brand": "Innova",
+    "mold": "Aviar",
+    "edition": "18-Under, 2018",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
+  },
+  {
+    "id": "innova-roc-ce",
+    "brand": "Innova",
+    "mold": "Roc",
+    "edition": "Champion Edition (CE)",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
+  },
+  {
+    "id": "discraft-buzzz",
+    "brand": "Discraft",
+    "mold": "Buzzz",
+    "edition": "Standard stamp",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
+  },
+  {
+    "id": "axiom-hex",
+    "brand": "Axiom",
+    "mold": "Hex",
+    "edition": "Standard stamp",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
+  },
+  {
+    "id": "innova-mako3",
+    "brand": "Innova",
+    "mold": "Mako3",
+    "edition": "Standard stamp",
+    "artist": "",
+    "permission": {
+      "by": "",
+      "date": "",
+      "covers": ""
+    },
+    "credit": "",
+    "link": "",
+    "file": ""
   }
 ]
