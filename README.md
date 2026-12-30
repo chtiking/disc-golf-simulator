@@ -82,7 +82,7 @@ site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
                            chains, rules), clicks (the aim line, the pull, the two gauges), follow (the camera behind the disc),
                            progress (stars, experience, skills, the daily three), turns (what a throw counts for, whose turn it is),
-                           save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
+                           save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, plastics (what plastic and wear change), caddie (the suggested throw), audio
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
 tools/                     local server, release, table and calibration commands, and the scripts that place the holes and bake trees,
