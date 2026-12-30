@@ -64,7 +64,7 @@ export function reward(p, n, par, r, paid = 0, daily = 0, best = 0) { const more
 
 const NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
 /** Fewer throws than ever on this hole and tee? The first time sets the mark and pays nothing. */
-function record(p, tee, n, throws) { const best = (p.best ||= {}), k = tee[0] + n, was = best[k]; if (!was || throws < was) best[k] = throws; return throws < was ? 40 * (was - throws) : 0; }
+function record(p, tee, n, throws) { const best = (p.best ||= {}), k = tee[0] + n, was = best[k]; if (!was || throws < was) best[k] = throws; return throws < was ? 40 : 0; }
 /** A player is through with a hole: score, stars, experience and links, all at once, so closing the page loses nothing. day: the daily challenge it belongs to. True when that is now complete. free: practice, which brings nothing. */
 export function finish(q, hole, tee, day, free) {
   if (free) { q.done = true; q.score[hole.n - 1] = q.n; q.won = { name: q.n === 1 ? 'Ace' : NAMES[q.n - hole.par[tee]] || `${q.n} throws`, got: [], had: [], fresh: [], lines: [] }; return false; }

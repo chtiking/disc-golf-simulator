@@ -83,7 +83,8 @@ site/course/js/            main (game), render + shaders + glsl + sky + gi (engi
                            chains, rules), clicks (the aim line, the pull, the two gauges), follow (the camera behind the disc),
                            progress (stars, experience, skills, the daily three), turns (what a throw counts for, whose turn it is),
                            save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, plastics (what plastic and wear change), caddie (the suggested throw), audio,
-                           looks + prints + stamps (how a disc looks), packs (what is inside), opening + show (tearing one open)
+                           looks + prints + stamps (how a disc looks), packs + set (what is inside, how they are won), opening + show (tearing one open),
+                           feats (throws that earn a legend), adds (what a new disc brings)
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
 tools/                     local server, release, table and calibration commands, and the scripts that place the holes and bake trees,
