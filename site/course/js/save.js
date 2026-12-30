@@ -5,10 +5,18 @@ export const KEY = PREVIEW ? 'valby18-preview' : 'valby18';
 const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), num = (v, a, b, or) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or), parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
 const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite), hole = (n) => Number.isInteger(n) && n >= 1 && n <= 18, scores = (l) => Array.from({ length: 18 }, (_, i) => num(l?.[i], 1, 99, null));
 
+/** A disc of somebody's own: mold, grams, plastic, wear, and how it looks: rarity r, the pour seed, n which legend, st an official stamp. */
+function copied(x) {
+  if (!obj(x) || typeof x.id !== 'string' || !Number.isFinite(x.g)) return null; const { id, g, r, seed, n, st } = x, word = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
+  return { id, g, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36', p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), ...(r !== undefined && { r: Math.round(num(r, 0, 4, 0)), seed: Math.round(num(seed, 0, 1e9, 0)) }), ...(word(n) && { n }), ...(word(st) && { st }) };
+}
+const copies = (l) => (Array.isArray(l) ? l : []).map(copied).filter(Boolean);
+function sealed(k) { if (!obj(k) || !/^[a-z]{1,20}$/.test(k.kind)) return null; const discs = copies(k.discs); return discs.length ? { kind: k.kind, open: !!k.open, at: Math.round(num(k.at, 0, discs.length, 0)), discs } : null; }
+
 function player(p, i) {
   if (!obj(p)) return null; const skill = {}, stars = {}; for (const k of ['power', 'accuracy', 'putting', 'grip']) skill[k] = Math.round(num(p.skill?.[k], 0, 10, 0));
   for (const [n, s] of Object.entries(obj(p.stars) ? p.stars : {})) if (hole(+n) && Array.isArray(s)) stars[n] = [0, 1, 2].map((k) => !!s[k]);
-  return { ...p, name: typeof p.name === 'string' && p.name ? p.name.slice(0, 16) : `Player ${i + 1}`, left: !!p.left, xp: num(p.xp, 0, 1e9, 0), skill, stars, bag: (Array.isArray(p.bag) ? p.bag : []).filter((x) => obj(x) && typeof x.id === 'string' && Number.isFinite(x.g)).map((x) => ({ ...x, p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36' })) };
+  return { ...p, name: typeof p.name === 'string' && p.name ? p.name.slice(0, 16) : `Player ${i + 1}`, left: !!p.left, xp: num(p.xp, 0, 1e9, 0), skill, stars, bag: copies(p.bag), ...(p.shelf !== undefined && { shelf: copies(p.shelf) }), ...(p.packs !== undefined && { packs: (Array.isArray(p.packs) ? p.packs : []).map(sealed).filter(Boolean).slice(0, 60) }) };
 }
 /** Where a player stands on a hole. fly: a throw that was in the air. won: what the hole brought, until it has been shown. */
 const standing = (q) => (obj(q) && Number.isInteger(q.n) && q.n >= 0 && spot(q.lie) ? { ...q, combo: num(q.combo, 0, 999, 0), help: num(q.help, 0, 2, 2), shots: Array.isArray(q.shots) ? q.shots.filter(obj) : [], score: scores(q.score), paid: Array.from({ length: 18 }, (_, i) => num(q.paid?.[i], 0, 999, 0)), fly: obj(q.fly) && Array.isArray(q.fly.s) && q.fly.s.length === 3 && q.fly.s.every(Number.isFinite) && spot(q.fly.start) && spot(q.fly.lastIn) ? q.fly : null, won: obj(q.won) && ['got', 'had', 'fresh', 'lines'].every((k) => Array.isArray(q.won[k])) && q.won.lines.every((l) => Array.isArray(l) && typeof l[0] === 'string' && Number.isFinite(l[1])) ? q.won : null } : null);

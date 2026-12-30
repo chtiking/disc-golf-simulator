@@ -1,0 +1,14 @@
+[
+  {
+    "id": "example-northern-light",
+    "brand": "Example Discs",
+    "mold": "Sample",
+    "edition": "Northern Light, a test print",
+    "artist": "Drawn for this test",
+    "permission": { "by": "Nobody has to: the brand is invented", "date": "2026-12-30", "covers": "Testing the print slot in the demo" },
+    "credit": "Northern Light, an invented stamp of Example Discs, a brand that does not exist",
+    "link": "none, the brand is invented",
+    "file": "example/northern-light.svg",
+    "foil": true
+  }
+]
