@@ -97,8 +97,8 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 - On a recent Android phone, Light graphics run at about 30 to 50 pictures a second. The picture gets coarser by itself when that helps, and Settings shows both. The first visit downloads about 11 MB.
 - iPhones do not let web pages vibrate.
-- Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The stems between those trunks, tree heights, the lanes through the woods and most tees and baskets are estimates.
-- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. Baskets 8 and 18 stand on wooden platforms and basket 14 is a little low, as the owner knows them; how high and how wide is estimated. The course menu lists every position to check.
+- Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The trees you see from the white tees of holes 1 to 4 and 11 to 13, on hole 5 and around baskets 8 and 18 are placed by eye from photos (`seen.js`). All other stems, tree heights, the lanes through the woods and most tees and baskets are estimates.
+- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. Baskets 8 and 18 stand on black plinths, measured by eye in photos, and basket 14 is a little low, by an estimated 20 cm. The course menu lists every position to check.
 - Only short grass is calibrated. Other surfaces are ordered sensibly around it.
 
 ## Licence
