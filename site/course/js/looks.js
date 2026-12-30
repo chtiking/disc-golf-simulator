@@ -10,7 +10,7 @@ export const RARITY = [
 // Uncommon: two tones. Rare: a dark plastic and its foil. Epic: three colours that light shines through.
 const MIX = {
   1: [['#12906c', '#eab878'], ['#1f6fd0', '#f4efe2'], ['#e8553c', '#ffd27a'], ['#7a4bd0', '#ffb3d1'], ['#0f7f9c', '#c9ec7a'], ['#d63a6a', '#fff0e0']],
-  2: [['#2b2f37', '#e8a93a'], ['#123a5e', '#dde6ee'], ['#4a1024', '#f0a870'], ['#0f3d33', '#e7c35a'], ['#3a2460', '#d2d9ea'], ['#7e1a16', '#ffcf7a']],
+  2: [['#23262d', '#ffb52e'], ['#0f3358', '#e4eef8'], ['#430d20', '#ff9f63'], ['#0b352b', '#ffc93f'], ['#2f1b56', '#ffcf5e'], ['#6b1411', '#ffe08a']],
   3: [['#3a2bd0', '#8fe6ff', '#b06bff'], ['#e0336b', '#ffc46b', '#ff7ab8'], ['#0a8f78', '#b9ff8a', '#37c8ff'], ['#ff5a2c', '#ffe27a', '#e0307a'], ['#1546c8', '#e9f4ff', '#37e0c8']],
 };
 /** Park legends: a number, a name, a line that is true, and a trail of their own. */

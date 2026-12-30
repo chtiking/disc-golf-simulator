@@ -8,7 +8,7 @@ import { makeSky } from './sky.js';
 import { makeGI } from './gi.js';
 import * as C from './course.js';
 import * as G from './geo.js';
-import { byId } from './discs.js'; import { lookOf, rgb } from './looks.js'; import { stampImage, stampOf } from './stamps.js';
+import { byId } from './discs.js'; import { lookOf, rgb } from './looks.js'; import { inkFor } from './prints.js'; import { KINDS as PACKS } from './packs.js'; import { stampImage, stampOf } from './stamps.js';
 
 const NONE = [0, 0, 0, 0], BLACK = [0, 0, 0], SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple' };
@@ -81,7 +81,7 @@ export async function makeRenderer(canvas, quality, progress) {
   function scene(s, VP) {
     const lit = { uShadow: shTex, ...gi.tex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise }, gr = { uHgt: hgt, uCtl: ctl, uCtlN: ctlN, uGrid: grid, uNear: near, uShelBox: shelBox, uShel: shel };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); lodFill(s.cam, VP);
-    const prop = (o) => { if (o.ghost || !inSight(o, s.cam)) return; if (o.sign) { o.tex = o.sign(); o.sign = null; } P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uLook: o.look || NONE, uFoil: o.foil || BLACK, uTear: o.tear || NONE, uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHeld: o.held || 0, uHand: o.shadow === false ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }; P.prop.use(lit); for (const o of [...s.items, ...stat]) if (!o.front) prop(o);
+    const prop = (o) => { if (o.ghost || !inSight(o, s.cam)) return; if (o.sign) { o.tex = o.sign(); o.sign = null; } P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uLook: o.look || NONE, uFoil: o.foil || BLACK, uInk: o.ink || BLACK, uTear: o.tear || NONE, uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHeld: o.held || 0, uHand: o.shadow === false ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }; P.prop.use(lit); for (const o of [...s.items, ...stat]) if (!o.front) prop(o);
     if (api.sub) api.sub('props'); P.bark.use(lit); for (const k of kinds) { const b = BARK[k.sp]; P.bark.use({ ...treeUni(k, s), uTex: tx[b + '_bark'], uNrm: tx[b + '_bark_n'], uTint: k.sp === 'maple' ? [0.68, 0.62, 0.56, 1] : k.sp === 'hazel' ? [0.54, 0.43, 0.34, 1] : [0.74, 0.67, 0.58, 1] }); for (const l of k.lods) if (l.n) { gl.bindVertexArray(l.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, l.branches.n, l.branches.it, 0, l.n); } }
     if (api.sub) api.sub('bark'); P.leaf.use(lit); for (const k of kinds) { if (s.on[k.sp] < 0.01) continue; P.leaf.use({ ...treeUni(k, s), uTex: tx[LEAFT[k.sp] + '_leaf'], uTintL: s.tint[k.sp], uAut: s.aut[k.sp], uBlos: [0, 0, 0, k.sp === 'hawthorn' ? s.blossom : 0] }); for (const l of k.lods) if (l.n && l.leaves) { gl.bindVertexArray(l.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, l.leaves.n, l.leaves.it, 0, l.n); } }
     if (api.sub) api.sub('leaf'); P.ter.use({ ...lit, ...gr, uMat: tx.soil, uGrassT: s.grass, uPrev: R.hdr[1 - (frame & 1)].tex[0], uPrevD: R.hdr[1 - (frame & 1)].depth }); gl.bindVertexArray(ground.v); gl.drawElements(gl.TRIANGLES, ground.n, ground.it, 0);
@@ -91,7 +91,7 @@ export async function makeRenderer(canvas, quality, progress) {
     if (s.snow < 0.03) { P.lit.use({ ...lit, ...gr, uR: 6.5, uFoc: foc(6.5), uTex: tx.leaves, uFall: s.fall }); gl.bindVertexArray(litter.v); gl.drawElementsInstanced(gl.TRIANGLES, litter.n, litter.it, 0, Q.lit); }
     if (api.sub) api.sub('grass'); P.sky.use({ uTrans: sky.trans, uView: sky.view, uCloudA: sky.a, uCloudB: sky.b, uCloudMix: sky.mix, uTrueSun: s.sun, uMoonD: s.moon, uMoonC: s.moonC, uSunDisc: s.sunDisc, uGmst: s.gmst, uPre: s.pre }); gl.depthMask(false); full(); gl.bindVertexArray(null);
     const loose = s.snow < 0.03 ? Math.min(220, Math.max(0, s.wind.v - 1.5) * (22 + 18 * s.autumn)) : 0; if (s.rain > 0.01 || s.snowing > 0.01 || loose > 1) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.8); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.CONSTANT_ALPHA); /* alpha tells the frames pass that this moves */ for (const [k, amt, sn, R0, v] of [['r', s.rain, 0, 9, 7.6], ['s', s.snowing, 1, 8, 1.25]]) if (amt > 0.01) { P.pre.use({ ...lit, ...gr, uBlow: s.blown, uP: [sn, R0, v, amt] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sn ? 9000 : 8000); } if (loose > 1) { P.pre.use({ ...lit, ...gr, uBlow: s.blown, uP: [2, 9, 0.45, 1] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, loose | 0); } if (s.rain > 0.01) { P.spl.use({ ...lit, ...gr, uP: [0, 0, 0, s.rain] }); gl.bindVertexArray(drops.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 900); } gl.disable(gl.BLEND); }
-    if (s.veil) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE); P.veil.use({ uExp: expo[eCur].tex[0], uVeil: s.veil.c, uDark: [...s.veil.k, ...s.veil.way] }); full(); gl.disable(gl.BLEND); }
+    if (s.veil) { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.ONE); P.veil.use({ uExp: expo[eCur].tex[0], uVeil: s.veil.c, uDark: [...s.veil.k, ...s.veil.way] }); full(); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
     gl.depthMask(true); if (s.items.some((o) => o.front)) { P.prop.use(lit); for (const o of s.items) if (o.front) prop(o); }
   }
 
@@ -100,10 +100,10 @@ export async function makeRenderer(canvas, quality, progress) {
     /** Mesh, skin and surface of a disc of somebody's own. Skins that have not been asked for in a while make room. */
     disc(x) {
       const st = stampOf(x), here = st && stampImage(st), l = lookOf(x), k = [x.id, x.color, l.r, x.seed, x.n, here ? st.id : ''].join(); let m = discs.get(k); if (!meshes.has(x.id)) meshes.set(x.id, G.discMesh(byId.get(x.id)));
-      if (m) { discs.delete(k); discs.set(k, m); } else { if (discs.size > 23) { const [q, o] = discs.entries().next().value; gl.deleteTexture(o.tex.t); discs.delete(q); } const tex = G.discTex(x); discs.set(k, m = { mesh: meshes.get(x.id), tex, foil: tex.own && l.foil ? metal(l.foil) : [0, 0, 0], look: [l.r, 0, tex.own ? 0 : st.foil ? 2 : 1, (x.seed || 0) % 97 / 97] }); }
+      if (m) { discs.delete(k); discs.set(k, m); } else { if (discs.size > 23) { const [q, o] = discs.entries().next().value; gl.deleteTexture(o.tex.t); discs.delete(q); } const tex = G.discTex(x); discs.set(k, m = { mesh: meshes.get(x.id), tex, foil: tex.own && l.foil ? metal(l.foil) : [0, 0, 0], ink: metal(inkFor(l)), look: [l.r, 0, tex.own ? 0 : st.foil ? 2 : 1, (x.seed || 0) % 97 / 97] }); }
       m.look[1] = x.w || 0; return m;
     },
-    get pack() { return pack ||= { mesh: G.packMesh(), tex: {} }; },
+    get pack() { return pack ||= { mesh: G.packMesh(), tex: {} }; }, packTex(k) { return api.pack.tex[k] ||= G.packTex(PACKS[k]); },
     warm() { for (const k in P) P[k].ready(); },
     /** Moves the fine ground, its painting and the light to the hole in play. */
     hole(baked) { settle(baked); },

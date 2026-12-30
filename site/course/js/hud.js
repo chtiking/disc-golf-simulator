@@ -88,10 +88,11 @@ function drawPull(g, w, h, p, t, bare) {
 function drawTrail(g, e, w, h, f) {
   const k = h / (2 * Math.tan(e.fov / 2)), P = f.trail.slice(-54).map((p) => project(e, p, w, h)); while (P.length && P[0][2] < 0.6) P.shift(); const n = P.length; if (n < 4) return; const [q, z] = [P[0], P[n - 1]];
   // One shape with a soft edge, not a row of strokes: those show as beads.
-  for (const [wide, col] of [[0.075, f.color], [0.022, f.clean ? '#ffffff' : f.color]]) {
-    const side = (s) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, r = Math.min(wide * 70, wide * k / p[2]) * (i / n) * s; return [p[0] - y / l * r, p[1] + x / l * r]; }), edge = [...side(1), ...side(-1).reverse()], paint = g.createLinearGradient(q[0], q[1], z[0], z[1] + 0.1);
+  for (const [wide, col, off = 0] of f.strands ? f.strands.map((c, k) => [0.034, c, k * 2.1]).concat([[0.1, f.strands[0]]]) : [[0.075, f.color], [0.022, f.clean ? '#ffffff' : f.color]]) { // a Legendary trails three strands that wind around each other
+    const side = (s) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, r = Math.min(wide * 70, wide * (f.fat || 1) * k / p[2]) * (i / n) * s + (off || wide === 0.034 ? Math.min(9, 0.06 * (f.fat || 1) * k / p[2]) * (i / n) * Math.sin(i * 0.42 + off) : 0); return [p[0] - y / l * r, p[1] + x / l * r]; }), edge = [...side(1), ...side(-1).reverse()], paint = g.createLinearGradient(q[0], q[1], z[0], z[1] + 0.1);
     paint.addColorStop(0, `${col}00`); paint.addColorStop(1, `${col}${wide > 0.05 ? '70' : 'd0'}`); g.fillStyle = paint; g.beginPath(); edge.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
   }
+  if (f.hide) { const [x, y, d] = project(e, f.hide.p, w, h), r = f.hide.r * k / d; g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(x, y, r, r * f.hide.flat, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; } // the disc is in front of its trail
 }
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let bits = [];
 export function confetti(n) { if (CALM) return; const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5, v = h * (0.5 + Math.random() * 0.75), l = i % 2; bits.push({ x: l ? w * 0.9 : w * 0.1, y: h * 0.72, vx: Math.cos(a) * v * 0.6 + (l ? -1 : 1) * w * 0.35, vy: Math.sin(a) * v, r: Math.random() * 6, s: 5 + Math.random() * 7, c: [CORAL, GOLD, '#35b48d', PAPER, '#35b5ff'][i % 5], t: 0 }); } }
@@ -107,8 +108,8 @@ function drawGauge(s, bare) {
 /** The map alone, for the pause screen. */
 export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
-export function drawHud(e, s) {
-  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+export function drawHud(e, s, line) {
+  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (line) drawTrail(g, e, w, h, line); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
   if (s.bare) { /* without help you see the park and the wind, nothing else */ } else if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t, s.bare); if (!s.map) return; const B = C.hole.basket;
   const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });

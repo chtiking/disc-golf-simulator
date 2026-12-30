@@ -3,8 +3,8 @@ import { byId, COLORS } from './discs.js'; import { colorOf, LEGENDS, RARITY } f
 
 /** Kinds of pack. pool: the molds it draws from. fixed: rarities, for the pack that shows one of each. */
 export const KINDS = {
-  first: { name: 'First pack', discs: 5, fixed: [0, 1, 2, 3, 4], pool: ['Innova|Roc', 'Innova|Leopard', 'Innova|TeeBird', 'Axiom|Envy', 'Latitude 64|River'] },
-  woods: { name: 'Woods pack', discs: 3, pool: ['Innova|Roc', 'Innova|Leopard', 'Innova|TeeBird', 'Axiom|Envy', 'Latitude 64|River', 'Innova|Aviar', 'Discraft|Zone', 'Discraft|Buzzz', 'Axiom|Hex', 'Innova|Mako3', 'Discraft|Undertaker', 'Kastaplast|Berg'] },
+  first: { name: 'First pack', tint: ['#ff6a3c', '#d9361f'], discs: 5, fixed: [0, 1, 2, 3, 4], pool: ['Innova|Roc', 'Innova|Leopard', 'Innova|TeeBird', 'Axiom|Envy', 'Latitude 64|River'] },
+  woods: { name: 'Woods pack', tint: ['#3fae74', '#12603f'], discs: 3, pool: ['Innova|Roc', 'Innova|Leopard', 'Innova|TeeBird', 'Axiom|Envy', 'Latitude 64|River', 'Innova|Aviar', 'Discraft|Zone', 'Discraft|Buzzz', 'Axiom|Hex', 'Innova|Mako3', 'Discraft|Undertaker', 'Kastaplast|Berg'] },
 };
 export const STARTERS = ['Discraft|Buzzz', 'Axiom|Hex', 'Innova|Mako3'], FULL = 15;
 const one = (l, R) => l[Math.floor(R() * l.length)];

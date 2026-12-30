@@ -7,7 +7,7 @@ export const COLORS = ['#ff5a36', '#ffd21f', '#35b5ff', '#ff4fa3', '#8be04e', '#
 export let discs = [], byId = new Map();
 export async function loadDiscs(url) {
   const [head, ...rows] = (await (await get(url)).text()).trim().split('\n'), k = head.split(',');
-  discs = rows.map((l) => { const v = l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')), o = {}; k.forEach((q, i) => { o[q] = i < 2 ? v[i] : +v[i]; }); o.id = o.brand + '|' + o.name; o.find = (o.brand + ' ' + o.name).toLowerCase(); return o; });
+  discs = rows.map((l) => { const v = l.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((x) => x.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')), o = {}; k.forEach((q, i) => { o[q] = i < 2 || q === 'id' ? v[i] : +v[i]; }); o.id ||= o.brand + '|' + o.name; /* a mold that has to be called something else keeps what saves and bags know it by in a column id */ o.find = (o.brand + ' ' + o.name).toLowerCase(); return o; });
   byId = new Map(discs.map((d) => [d.id, d])); return discs;
 }
 export const BAGS = {
