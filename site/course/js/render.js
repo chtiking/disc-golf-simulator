@@ -8,7 +8,7 @@ import { makeGI } from './gi.js';
 import * as C from './course.js';
 import * as G from './geo.js';
 
-const SHN = 2048, SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+const SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple' };
 
 const lights = new Map();
@@ -16,7 +16,7 @@ const lights = new Map();
 export function light(n) { if (!lights.has(n)) lights.set(n, unpack(`data/light/${n}.json`).catch((e) => { lights.delete(n); throw e; })); return lights.get(n); }
 
 export async function makeRenderer(canvas, quality, progress) {
-  initGL(canvas); const Q = { low: { res: 0.62, ms: 0, tuft: 4000, lit: 2000, near: 0.6, fog: 3 }, medium: { res: 0.85, ms: 2, tuft: 11000, lit: 5000, near: 0.85, fog: 2 }, high: { res: 1, ms: 4, tuft: 20000, lit: 9000, near: 1.1, fog: 2 } }[quality];
+  initGL(canvas); const Q = { low: { res: 0.62, dpr: 2, ms: 0, tuft: 4000, lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, ms: 2, tuft: 11000, lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, ms: 4, tuft: 20000, lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh;
   const discs = new Map();
   let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
   const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], out: ['lens', FULL_VS, S.outFS] };
@@ -26,11 +26,11 @@ export async function makeRenderer(canvas, quality, progress) {
   const [td, baked, body] = await Promise.all([unpack('data/trees.json').then((x) => (step(0.12, 'Growing the wood'), x)), light(C.hole.n).then((x) => (step(0.08, 'Reading how light travels'), x)), unpack('data/body.json'), soils().then((x) => { tx.soil = x; step(0.14, 'Loading bark and soil'); }), ...names.map(async (n) => { tx[n] = await image(`tex/${n}.jpg`, {}); step(0.02, 'Loading bark and soil'); }), ...lin.map(async (n) => { tx[n] = await image(`tex/${n}.jpg`, { linear: true }); step(0.02, 'Loading bark and soil'); }), ...png.map(async (n) => { tx[n] = await image(`tex/${n}.png`, { flip: n !== 'leaves', wrapT: gl.CLAMP_TO_EDGE, repeat: n !== 'leaves' }); step(0.02, 'Loading leaves'); })]);
   step(0.05, 'Mixing the sky'); await tick(); const sky = makeSky(), gi = makeGI(sky);
   step(0.1, 'Laying the ground'); await tick();
-  const hgt = texture(C.GRID.w, C.GRID.h, 'r32f', { data: C.heights, nearest: !gl.getExtension('OES_texture_float_linear') }), shel = texture(C.SH.w, C.SH.h, 'r8', { data: Uint8Array.from(C.shelterGrid, (v) => v * 255) });
+  const hgt = texture(C.GRID.w, C.GRID.h, gl.getExtension('OES_texture_float_linear') ? 'r32f' : 'r16', { data: C.heights }), shel = texture(C.SH.w, C.SH.h, 'r8', { data: Uint8Array.from(C.shelterGrid, (v) => v * 255) });
   const grid = [C.GRID.x0, C.GRID.z0, C.GRID.w, C.GRID.h], shelBox = [C.GRID.x0 - 2.5, C.GRID.z0 - 2.5, C.SH.w * 5, C.SH.h * 5], ctl = paint(grid[0], grid[1], grid[2] - 1, grid[3] - 1, 960, 1040); let near, ctlN, ground;
   const pond = ponds();
   // --- Trees: one buffer per kind and detail level, refilled when the camera moves.
-  const kinds = td.meta.kinds.map((k, i) => { const list = C.trees.filter((t) => t.k === i), lods = k.lods.map((L, l) => { const ib = buffer(new Float32Array(Math.max(1, list.length) * 8), true), o = { ib, n: 0, data: new Float32Array(Math.max(1, list.length) * 8) }; for (const part of ['branches', 'leaves']) { const q = L[part]; if (!q) continue; const a = buffer(td[q.key + 'p']), b = buffer(td[q.key + 'a']), c = buffer(td[q.key + 't']); o[part] = vao([[0, a, 4, gl.SHORT, true], [1, b, 4, gl.UNSIGNED_BYTE, true], [2, c, 2, gl.UNSIGNED_SHORT, true], [4, ib, 4, gl.FLOAT, false, 32, 0, 1], [5, ib, 4, gl.FLOAT, false, 32, 16, 1]], td[q.key + 'i']); } return o; }); return { ...k, i, list, lods, sh: [0, 1, 2].map(() => ({ n: 0 })) }; });
+  const kinds = td.meta.kinds.map((k, i) => { const list = C.trees.filter((t) => t.k === i), lods = [...k.lods, k.lods[2]].map((L, l) => { const ib = buffer(new Float32Array(Math.max(1, list.length) * 8), true), o = { ib, n: 0, data: new Float32Array(Math.max(1, list.length) * 8) }; for (const part of ['branches', 'leaves']) { const q = L[part]; if (!q) continue; const a = buffer(td[q.key + 'p']), b = buffer(td[q.key + 'a']), c = buffer(td[q.key + 't']); o[part] = vao([[0, a, 4, gl.SHORT, true], [1, b, 4, gl.UNSIGNED_BYTE, true], [2, c, 2, gl.UNSIGNED_SHORT, true], [4, ib, 4, gl.FLOAT, false, 32, 0, 1], [5, ib, 4, gl.FLOAT, false, 32, 16, 1]], td[q.key + 'i']); } if (l === 3) o.branches.n = Math.floor(o.branches.n / 9) * 3; return o; }); return { ...k, i, list, lods, sh: [0, 1, 2].map(() => ({ n: 0 })) }; });
   for (const t of C.trees) { const d = C.nearest(t.x, t.z), k = kinds[t.k]; const amt = d.h && t.k < 5 ? Math.max(0, 1 - Math.max(0, d.d - 1.8) / 4) * (0.5 + 0.5 * t.ph) : 0; const from = d.h ? C.pointAt(d.l, Math.max(0, d.s - 9)) : [0, 0], a = Math.atan2(from[1] - t.z, from[0] - t.x); const face = (((a + t.yaw) / 6.28318) % 1 + 1) % 1; t.inst = [t.x, t.y - 0.04, t.z, t.h / k.H, t.yaw, t.ph, t.lean, Math.floor(face * 63.99) + Math.min(0.98, amt)]; }
   const quad = gl.createVertexArray(), rnd = (n, s) => { const r = C.rng(s), a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = r(); return buffer(a); };
   const tuft = tuftMesh(rnd(Q.tuft, 3)), litter = vao([[4, rnd(Q.lit, 4), 4, gl.FLOAT, false, 0, 0, 1]], new Uint16Array([0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4, 3, 4, 6, 4, 7, 6, 4, 5, 7, 5, 8, 7])), drops = vao([[4, rnd(9000, 5), 4, gl.FLOAT, false, 0, 0, 1]]);
@@ -47,7 +47,7 @@ export async function makeRenderer(canvas, quality, progress) {
   
 
   function size() {
-    const dpr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.75 : 1.25), W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr), W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const w = Math.max(2, Math.round(W * api.scale)), h = Math.max(2, Math.round(H * api.scale)); if (R && R.w === w && R.h === h) return; if (R) R.all.forEach(free);
     const ms = Math.min(Q.ms, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0), mk = (a, b, f = 'rgba16f', o) => target([texture(a, b, f, o)]), dep = () => texture(w, h, 'depth', { nearest: true });
     R = { w, h, ms: ms > 1 ? msaa(w, h, ms) : null, hdr: [0, 1].map(() => target([texture(w, h, 'rgba16f')], dep())), fog: [0, 1].map(() => mk(Math.ceil(w / Q.fog), Math.ceil(h / Q.fog))), ao: [0, 1].map(() => mk(w >> 1, h >> 1, 'rgba8')), bloom: [] }; for (let a = w >> 1, b = h >> 1, i = 0; i < 7 && a > 4 && b > 4; i++, a >>= 1, b >>= 1) R.bloom.push([mk(a, b), mk(a, b)]); R.all = [R.ms, ...R.hdr, ...R.fog, ...R.ao, ...R.bloom.flat()].filter(Boolean); first = true;
@@ -55,7 +55,7 @@ export async function makeRenderer(canvas, quality, progress) {
   const inSight = (o, cam) => !o.far || Math.hypot(o.m[12] - cam[0], o.m[14] - cam[2]) < o.far;
   function lodFill(cam, VP) {
     const pl = M.planes(VP), [cx, , cz] = cam, n = Q.near;
-    for (const k of kinds) { k.lods.forEach((l) => { l.n = 0; }); for (const t of k.list) { const d = Math.hypot(t.x - cx, t.z - cz), r = t.h * 0.62 + 1; if (d > 420 && k.i !== 7) continue; if (!M.seen(pl, t.x, t.y + t.h * 0.5, t.z, r)) continue; const l = k.lods[d < (k.i > 2 ? 17 : 13) * n ? 0 : d < 38 * n ? 1 : 2]; l.data.set(t.inst, l.n++ * 8); } for (const l of k.lods) if (l.n) { gl.bindBuffer(gl.ARRAY_BUFFER, l.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.data, 0, l.n * 8); } }
+    for (const k of kinds) { k.lods.forEach((l) => { l.n = 0; }); for (const t of k.list) { const d = Math.hypot(t.x - cx, t.z - cz), r = t.h * 0.62 + 1; if (d > 420 && k.i !== 7) continue; if (!M.seen(pl, t.x, t.y + t.h * 0.5, t.z, r)) continue; const l = k.lods[d < (k.i > 2 ? 17 : 13) * n ? 0 : d < 38 * n ? 1 : d < Q.thin ? 2 : 3]; l.data.set(t.inst, l.n++ * 8); } for (const l of k.lods) if (l.n) { gl.bindBuffer(gl.ARRAY_BUFFER, l.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.data, 0, l.n * 8); } }
   }
   const treeUni = (k, w) => ({ uKind: [k.M, k.H, k.tr, k.i === 5 || k.i === 6 || k.i === 8 ? 1 : 0], uShelBox: shelBox, uShel: shel, uOn: w.on[k.sp] });
   function shadows(s) {
@@ -64,7 +64,7 @@ export async function makeRenderer(canvas, quality, progress) {
       if (!first && frame % (c === 0 ? 2 : c === 1 ? 4 : 16) !== (c === 0 ? 0 : c === 1 ? 1 : 3)) continue; // one cascade a frame at most
       const r = SPLIT[c], f = r * (c === 2 ? 0.0 : 0.55), ctr = [s.cam[0] + s.fwd[0] * f, s.cam[1], s.cam[2] + s.fwd[2] * f], tx_ = 2 * r / SHN, px = Math.round(M.dot(ctr, x) / tx_) * tx_, py = Math.round(M.dot(ctr, y) / tx_) * tx_, pz = M.dot(ctr, z), p = [0, 1, 2].map((k) => x[k] * px + y[k] * py + z[k] * pz); const mm = shM[c] = M.mul(M.ortho(-r, r, -r, r, -170, 170), M.view(x, y, z, p));
       gl.bindFramebuffer(gl.FRAMEBUFFER, shF[c]); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); const pl = M.planes(mm);
-      for (const k of kinds) { const lod = k.lods[c === 0 ? 1 : 2], buf = k.shB ||= new Float32Array(Math.max(1, k.list.length) * 8), ib = lod.ib; let n = 0; for (const t of k.list) { if (Math.hypot(t.x - ctr[0], t.z - ctr[2]) > r + 45 || !M.seen(pl, t.x, t.y + t.h * 0.5, t.z, t.h * 0.6)) continue; buf.set(t.inst, n++ * 8); } if (!n) continue; gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n * 8);
+      for (const k of kinds) { const lod = k.lods[c === 0 ? 1 : c === 1 ? 2 : 3], buf = k.shB ||= new Float32Array(Math.max(1, k.list.length) * 8), ib = lod.ib; let n = 0; for (const t of k.list) { if (Math.hypot(t.x - ctr[0], t.z - ctr[2]) > r + 45 || !M.seen(pl, t.x, t.y + t.h * 0.5, t.z, t.h * 0.6)) continue; buf.set(t.inst, n++ * 8); } if (!n) continue; gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n * 8);
         const u = { ...treeUni(k, s), uM: mm }; P.tsh.use({ ...u, uLeaf: 0, uTex: tx[LEAFT[k.sp] + '_leaf'] }); gl.bindVertexArray(lod.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, lod.branches.n, lod.branches.it, 0, n); if (lod.leaves && s.on[k.sp] > 0.01) { P.tsh.use({ uLeaf: 1 }); gl.bindVertexArray(lod.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, lod.leaves.n, lod.leaves.it, 0, n); } }
       if (c < 2 || first) { P.psh.use({ uL: mm }); for (const o of [...stat, ...s.items]) if (o.shadow !== false && inSight(o, s.cam)) { P.psh.use({ uM: o.m }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); } }
     }
@@ -91,7 +91,7 @@ export async function makeRenderer(canvas, quality, progress) {
   }
 
   const api = {
-    quality, scale: Q.res, kinds, sky, stat, white, G, tx, hand, shoe,
+    quality, scale: Q.res, least: 0.4, most: quality === 'low' ? 0.9 : Q.res, kinds, sky, stat, white, G, tx, hand, shoe,
     disc(d) { let m = discs.get(d.id); if (!m) discs.set(d.id, m = { mesh: G.discMesh(d), tex: G.discTex(d) }); return m; },
     warm() { for (const k in P) P[k].ready(); },
     /** Moves the fine ground, its painting and the light to the hole in play. */
@@ -122,7 +122,8 @@ export async function makeRenderer(canvas, quality, progress) {
   }
   // --- Builders ------------------------------------------------------------------------------------
   function paint(x0, z0, w, h, W, H) { // R worn soil, G wood floor, B gravel
-    const [c, c2] = [0, 1].map(() => { const q = document.createElement('canvas'); q.width = W; q.height = H; return q; }), [g, g2] = [c, c2].map((q) => q.getContext('2d', { willReadFrequently: true })), sx = W / w; const run = (ch, fn, bl) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(W / w, 0, 0, H / h, -x0 * W / w, -z0 * H / h); g.lineCap = g.lineJoin = 'round'; fn(); g2.filter = `blur(${(bl * sx).toFixed(2)}px)`; g2.drawImage(c, 0, 0); const d = g2.getImageData(0, 0, W, H).data; // one blur a layer: a blur on every stroke takes seconds
+    const [c, c2] = [0, 1].map(() => { const q = document.createElement('canvas'); q.width = W; q.height = H; return q; }), [g, g2] = [c, c2].map((q) => q.getContext('2d', { willReadFrequently: true })), sx = W / w; const run = (ch, fn, bl) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(W / w, 0, 0, H / h, -x0 * W / w, -z0 * H / h); g.lineCap = g.lineJoin = 'round'; fn(); if ('filter' in g2) { g2.filter = `blur(${(bl * sx).toFixed(2)}px)`; g2.drawImage(c, 0, 0); } else { const k = Math.max(1, bl * sx * 1.5), a = Math.ceil(W / k), b = Math.ceil(H / k), e = document.createElement('canvas'); e.width = a; e.height = b; e.getContext('2d').drawImage(c, 0, 0, a, b); g2.imageSmoothingQuality = 'high'; g2.drawImage(e, 0, 0, W, H); } const d = g2.getImageData(0, 0, W, H).data; // Safari has no canvas blur: down and up again is close
+      // one blur a layer: a blur on every stroke takes seconds
       for (let i = 0; i < d.length; i += 4) out[i + ch] = d[i]; }, out = new Uint8Array(W * H * 4).fill(255);
     const path = (l) => { g.beginPath(); l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); }, line = (l, wd, s) => { path(l); g.lineWidth = wd; g.strokeStyle = s; g.stroke(); }, dot = (x, z, r, s) => { g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = s; g.fill(); };
     run(1, () => { g.fillStyle = '#fff'; for (const p of [...C.WOODSX]) { path(p); g.closePath(); g.fill(); } }, 1.4);

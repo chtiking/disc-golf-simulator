@@ -4,15 +4,27 @@ A first-person disc golf game of Valbyparken in Copenhagen, in the browser. Cust
 
 ![Hole 13 in December](docs/media/hole13-december.jpg)
 
+Made for a phone first, upright or sideways, and it plays with a mouse too:
+
+![Menu, pulling the disc back, following the throw, a result and the player's skills on a phone](docs/media/phone-play.jpg)
+
 Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four grounds in slow motion](docs/media/skip-slow-motion.mp4).
 
 | Part | Where | State |
 |---|---|---|
-| The course, 18 holes | `site/course/` | Red, yellow and white tees, mandos, drop zones and out of bounds, a scorecard. Any date, hour and weather, one to six players on one screen, bags of up to 15 discs from 908 molds. Aim by looking and click, then stop two timed gauges, or flick the mouse. A map, and markers for the basket and your disc |
+| The course, 18 holes | `site/course/` | Red, yellow and white tees, mandos, drop zones and out of bounds, a scorecard. Any date, hour and weather, one to six players on one screen, bags of up to 15 discs from 908 molds. A map, and markers for the basket and your disc |
 | Skip range | `site/range/` | Ground physics, side-by-side comparison, table of every disc on every surface, calibration |
 | First draft | `archive/` | An early three.js version, and the club map's data the holes are placed from |
 
 **The course does not use the new ground physics yet.** It still has its older, simpler skip. The range comes first, and moves into the course once it feels right.
+
+## How it plays
+
+- **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the green. Settings also has the two timed gauges (the default with a mouse) and a flick.
+- **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
+- **Stars.** Three goals on every hole, 54 in all.
+- **Skills.** Playing earns experience. Each level gives a point for power, accuracy, putting or wet grip.
+- **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a streak, and a result to share as text. There is no server: the date decides the holes, and everything you earn stays in your browser.
 
 ## Run it
 
@@ -59,8 +71,8 @@ Change a value, then run `calibrate`, `proof` and `test`, in that order.
 ```
 site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
-                           chains, rules), clicks (the aim line, the two gauges and their green zones), hud (markers, flight
-                           line, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
+                           chains, rules), clicks (the aim line, the pull, the two gauges), follow (the camera behind the disc),
+                           progress (stars, experience, skills, the daily three), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, audio
 site/range/js/             skip (ground physics), tune (all values), calibrate (targets, checks, fitting),
                            app (page), view (3D), sound, notes
 tools/                     local server, table and calibration commands, and the scripts that place the holes and bake trees,
@@ -73,7 +85,8 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 
 ## Known limits
 
-- The frame rate has not been measured. If the course stutters, set Graphics to Medium or Light in its menu.
+- The frame rate has not been measured on a real phone. The picture gets coarser by itself when frames come late, and Settings shows the frames per second. The first visit downloads about 11 MB.
+- iPhones do not let web pages vibrate.
 - Ground heights in the park are guessed. Single tree positions are generated inside mapped wood outlines.
 - 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. The course menu lists every position to check.
 - Only short grass is calibrated. Other surfaces are ordered sensibly around it.

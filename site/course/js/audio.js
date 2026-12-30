@@ -21,6 +21,10 @@ export function sound(type, v = 5) {
   if (type === 'snow') { burst(0.14, 'lowpass', 700, 0.6, 0.3); burst(0.1, 'bandpass', 2200, 0.8, 0.08); }
   if (type === 'splash') { burst(0.6, 'lowpass', 1400, 0.7, 0.6); burst(0.9, 'highpass', 2200, 0.5, 0.16, 0.05); tone(240, 0.25, 0.2, 0.02, 'sine', 90); }
   if (type === 'throw') burst(0.22, 'bandpass', 620, 0.9, 0.35 * (0.4 + k));
+  if (type === 'perfect') { const f = 2 ** (Math.min(7, v - 1) / 12); [784, 988, 1175].forEach((n, i) => tone(n * f, 0.2, 0.06, i * 0.045, 'triangle')); } if (type === 'great') tone(784, 0.14, 0.05, 0, 'triangle');
+  if (type === 'star') { const f = [880, 1109, 1319][v] || 880; tone(f, 0.35, 0.08, 0, 'triangle'); tone(f * 2, 0.3, 0.03, 0.02); } if (type === 'level') [523, 659, 784, 1047].forEach((n, i) => tone(n, 0.3, 0.07, i * 0.09, 'triangle'));
+  // A handful of people clapping, each at their own beat. v: how many.
+  if (type === 'crowd') for (let p = 0; p < v; p++) { const beat = 0.17 + Math.random() * 0.08, f = 900 + Math.random() * 900, n = 7 + Math.random() * 9 | 0, late = Math.random() * 0.45; for (let i = 0; i < n; i++) burst(0.035, 'bandpass', f, 1.6, 0.10 * (1 - i / n * 0.7) * (0.5 + Math.random() * 0.5), late + i * beat + Math.random() * 0.02); }
   if (type === 'tick') tone(880, 0.05, 0.06); if (type === 'good') { tone(660, 0.12, 0.07); tone(990, 0.18, 0.07, 0.09); }
 }
 function bird() { if (on && ac?.state === 'running' && Math.random() < birds) { const n = 2 + Math.random() * 5 | 0, f = 2300 + Math.random() * 2400, v = 0.006 + Math.random() * 0.012; for (let i = 0; i < n; i++) tone(f * (1 + Math.random() * 0.2), 0.09, v, i * (0.11 + Math.random() * 0.05), 'sine', f * (0.75 + Math.random() * 0.6)); } setTimeout(bird, 1400 + Math.random() * 5200); }
