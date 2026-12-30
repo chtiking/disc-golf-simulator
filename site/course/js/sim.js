@@ -1,7 +1,7 @@
 // One throw from release to rest: air, trees, chains, ground, water. Shared by the game, the
 // aiming preview, the caddie and the tests.
 import { step, body, release, DT, G } from './physics.js';
-import { mandos, ground, groundNormal, shore, shelter, treesNear, surface, outOfBounds, along, pointAt, log, WATER_Y, rng } from './course.js';
+import { mandos, ground, groundNormal, shelter, treesNear, surface, outOfBounds, along, pointAt, log, water, rng } from './course.js';
 
 export const BASKET = { tray: 0.6, rim: 0.82, chainTop: 1.32, top: 1.44, r: 0.33, chainR: 0.29, pole: 0.035 };
 const RAD = Math.PI / 180;
@@ -106,8 +106,8 @@ export class Throw {
     if (o.hole) this.basket(px, py, pz);
     if (this.mode !== 'air') return;
     // Ground and water.
-    const g = ground(s[0], s[2]), tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
-    if (s[1] < WATER_Y + 0.02 && g < WATER_Y && shore(s[0], s[2]) < 0) { this.say('splash', this.speed); s[1] = WATER_Y - 0.05; return this.rest(); }
+    const g = ground(s[0], s[2]), w = water(s[0], s[2]), tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
+    if (s[1] < w + 0.02 && g < w) { this.say('splash', this.speed); s[1] = w - 0.05; return this.rest(); }
     if (s[1] - tip * 0.85 <= g + 0.012) this.land(g, tip);
   }
   fixN() { const s = this.s, l = Math.hypot(s[6], s[7], s[8]) || 1; s[6] /= l; s[7] /= l; s[8] /= l; }
@@ -140,7 +140,7 @@ export class Throw {
     s[0] += s[3] * DT; s[2] += s[5] * DT; this.seat(n, 0.12); s[4] = 0; s[9] *= 0.985;
     for (const t of treesNear(s[0], s[2])) if (Math.hypot(s[0] - t.x, s[2] - t.z) < t.tr + this.b.r) { this.say('trunk', nv); return this.rest(); }
     if (this.o.hole && Math.hypot(s[0] - this.o.hole.basket[0], s[2] - this.o.hole.basket[1]) < this.b.r + BASKET.pole) return this.rest();
-    if (s[1] < WATER_Y && shore(s[0], s[2]) < 0) { this.say('splash', 2); s[1] = WATER_Y - 0.05; this.rest(); }
+    const w = water(s[0], s[2]); if (s[1] < w) { this.say('splash', 2); s[1] = w - 0.05; this.rest(); }
   }
   seat(n, k) { const s = this.s, u = s[7] < 0 ? -1 : 1; for (let i = 0; i < 3; i++) s[6 + i] += (u * n[i] - s[6 + i]) * k; this.fixN(); s[1] += (ground(s[0], s[2]) + 0.02 - s[1]) * Math.max(k, 0.3); }
   roll() {
@@ -151,7 +151,7 @@ export class Throw {
     const h = Math.sin(this.off), q = Math.cos(this.off) * this.tilt; s[6] = -Math.sin(this.head) * q; s[7] = h; s[8] = Math.cos(this.head) * q;
     s[1] = ground(s[0], s[2]) + r * Math.cos(this.off); s[9] = -this.tilt * this.v / r;
     for (const t of treesNear(s[0], s[2])) if (Math.hypot(s[0] - t.x, s[2] - t.z) < t.tr + 0.06) { this.say('trunk', this.v); this.v = 0; }
-    if (shore(s[0], s[2]) < 0 && ground(s[0], s[2]) < WATER_Y) { this.say('splash', this.v); s[1] = WATER_Y - 0.05; return this.rest(); }
+    const w = water(s[0], s[2]); if (ground(s[0], s[2]) < w) { this.say('splash', this.v); s[1] = w - 0.05; return this.rest(); }
     if (this.v < 1.6 || this.off > 1.15) { this.mode = 'slide'; s[3] *= 0.5; s[5] *= 0.5; this.say('ground', 1); }
   }
   basket(px, py, pz) {

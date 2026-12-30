@@ -1,8 +1,7 @@
 // The park and its eighteen holes, in real metres (x east, z south). Deterministic, no rendering:
 // the game, the offline light bake and the tests all build exactly the same course.
-import { PONDS, GRAVEL, ASPHALT, ROADS, WOODS, HEDGES, AVENUE } from './osm.js';
-import { HOLES, MANDOS, LAKE, OB, LAWN } from './holes.js';
-export const WATER_Y = -0.75, TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
+import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js';
+export const TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }
@@ -33,12 +32,25 @@ const h13 = holes[12], B = h13.basket, U = [0.4037, 0.9149], at = (d, s = 0) => 
 export const log = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17 };                               // fallen trunk drawn on the club map
 /** Half the width kept free of trunks, in metres. Estimates: narrow where a hole runs through a mapped wood. */
 const WIDE = { 1: 3.6, 6: 3.4, 10: 3.8, 12: 2.8 }, WOODED = [1, 6, 10, 12];
-export const WOODSX = WOODS;
+export const WOODSX = WOODS, GRID = { x0: -230, z0: -440, w: 481, h: 521, n: 1 };
+/** 1 where crowns close up, 2 where they are tall. Every throw and every ray of light asks, so it is worked out once. */
+const stand = new Uint8Array(GRID.w * GRID.h);
+[...WOODS.map((p) => [p, 1]), ...TALL.map((p) => [p, 2])].forEach(([p, v]) => { for (let j = 0; j < GRID.h; j++) { const z = GRID.z0 + j, c = []; for (let i = 0, q = p.length - 1; i < p.length; q = i++) if ((p[i][1] > z) !== (p[q][1] > z)) c.push((p[q][0] - p[i][0]) * (z - p[i][1]) / (p[q][1] - p[i][1]) + p[i][0]); c.sort((a, b) => a - b); for (let i = 0; i < c.length; i += 2) for (let x = Math.max(0, Math.ceil(c[i] - GRID.x0)); x <= Math.min(GRID.w - 1, c[i + 1] - GRID.x0); x++) stand[j * GRID.w + x] = v; } });
+const woodAt = (x, z) => { const i = Math.round(x - GRID.x0), j = Math.round(z - GRID.z0); return i >= 0 && j >= 0 && i < GRID.w && j < GRID.h ? stand[j * GRID.w + i] : 0; };
 export const ponds = [...PONDS, xz(LAKE)], gravel = GRAVEL, asphalt = ASPHALT, roads = ROADS;
 export const trails = [h13.route.white, [at(68), at(74, -1), at(84, 3)], [B, [-93, -141.5], [-99, -139.5], [-106, -139]], [at(52), at(50, 5), at(46, 9), at(42, 15)], ...WOODED.map((n) => holes[n - 1].route.white)], worn = [trails[0], ...trails.slice(4)]; // worn: the trails throws and feet follow
-const pondBox = ponds.map((p) => box(p, 24)), woodBox = WOODS.map((w) => box(w));
-export function shore(x, z) { let best = 99; ponds.forEach((p, k) => { if (!within(pondBox[k], x, z)) return; let d = 99; for (let i = 0, j = p.length - 1; i < p.length; j = i++) d = Math.min(d, segDist([x, z], p[j], p[i])[0]); best = Math.min(best, inside(p, x, z) ? -d : d); }); return best; }
-export const inWood = (x, z) => WOODS.some((w, i) => within(woodBox[i], x, z) && inside(w, x, z));
+/** Metres above the sea, as the city measured them. Between the values every 4 m it bends smoothly. */
+const metres = Float32Array.from({ length: LAND.w * LAND.h }, (_, k) => { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; return LAND.low + (A.indexOf(LAND.y[2 * k]) * 64 + A.indexOf(LAND.y[2 * k + 1])) / 50; });
+const bow = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+export function land(x, z) { const u = Math.max(0, Math.min(LAND.w - 1.001, (x - GRID.x0) / LAND.st)), v = Math.max(0, Math.min(LAND.h - 1.001, (z - GRID.z0) / LAND.st)), i = u | 0, j = v | 0, at = (a, b) => metres[Math.max(0, Math.min(LAND.h - 1, b)) * LAND.w + Math.max(0, Math.min(LAND.w - 1, a))], row = (b) => bow(at(i - 1, b), at(i, b), at(i + 1, b), at(i + 2, b), u - i); return bow(row(j - 1), row(j), row(j + 1), row(j + 2), v - j); }
+/** The height above the sea that counts as 0 here, and how high the water stands in each pond: a little under what was measured, so that its shore is dry. */
+const SEA = 2.4, pondBox = ponds.map((p) => box(p, 24)); export const pondY = ponds.map((p) => land(...[0, 1].map((a) => p.reduce((s, q) => s + q[a], 0) / p.length)) - SEA - 0.15);
+/** The nearest pond: how far its shore is, negative on the water, and how high it stands. */
+const pond = (x, z) => { const r = { d: 99, y: -99 }; ponds.forEach((p, k) => { if (!within(pondBox[k], x, z)) return; let d = 99; for (let i = 0, j = p.length - 1; i < p.length; j = i++) d = Math.min(d, segDist([x, z], p[j], p[i])[0]); if (inside(p, x, z)) d = -d; if (d < r.d) { r.d = d; r.y = pondY[k]; } }); return r; };
+export const shore = (x, z) => pond(x, z).d;
+/** How high the water stands at a spot. On land it is far below everything. */
+export const water = (x, z) => { const { d, y } = pond(x, z); return d < 0 ? y : -99; };
+export const inWood = (x, z) => woodAt(x, z) > 0;
 /** '' in bounds, 'water', or 'line' for on or across a path or painted line that is out for this hole. */
 export function outOfBounds(n, x, z) {
   if (shore(x, z) < 0) return 'water';
@@ -51,13 +63,12 @@ export function outOfBounds(n, x, z) {
 }
 
 // --- Ground ----------------------------------------------------------------------------------
-export const GRID = { x0: -230, z0: -440, w: 481, h: 521, n: 1 };
 export const heights = new Float32Array(GRID.w * GRID.h);
 const trailBox = trails.map((t) => box(t, 3));
 const trailD = (x, z) => { let d = 9; trails.forEach((t, i) => { if (within(trailBox[i], x, z)) d = Math.min(d, along(t, [x, z]).d); }); return d; };
-function raw(x, z) { // Nearly flat. No elevation data could be reached, so the small rises are a guess.
-  let y = (noise(x / 58 + 7, z / 58 + 3) - 0.5) * 1.5 + (noise(x / 19 + 1, z / 19) - 0.5) * 0.4 + (noise(x / 5, z / 5) - 0.5) * 0.1; if (y < -0.2) y = -0.2 + (y + 0.2) * 0.25;
-  const d = shore(x, z); if (d < 18) y = y * smooth(2, 18, d) - 0.35 * (1 - smooth(2, 18, d)); if (d < 2.2) y = Math.min(y, -0.35 - 1.5 * smooth(2.2, -3.5, d));
+function raw(x, z) { // The city's ground. Only the last few centimetres are made up: its points stand some 5 m apart.
+  let y = land(x, z) - SEA + (noise(x / 5, z / 5) - 0.5) * 0.1;
+  const { d, y: w } = pond(x, z); if (d < 18) y = Math.min(y, w + 0.4 - 1.5 * smooth(2.2, -3.5, d) + Math.max(0, d - 2.2) * 0.5); if (d > 0.4 && d < 18) y = Math.max(y, w + 0.12); // the measuring saw the water's surface, not the bottom
   y -= 0.09 * smooth(1.6, 0.2, trailD(x, z));                                                      // trodden trail
   return y * smooth(0, 24, Math.min(x - GRID.x0, z - GRID.z0, GRID.x0 + GRID.w - 1 - x, GRID.z0 + GRID.h - 1 - z)); // flat at the rim, where the plain begins
 }
@@ -66,10 +77,11 @@ export function ground(x, z) { const u = Math.max(0, Math.min(GRID.w - 1.001, x 
 export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 0.6, z)) / 1.2, b = (ground(x, z - 0.6) - ground(x, z + 0.6)) / 1.2, l = Math.hypot(a, 1, b); return [a / l, 1 / l, b / l]; }
 
 // --- Trees -----------------------------------------------------------------------------------
-// k = tree kind in data/trees.json. The outlines of the woods and hedges are mapped; the single
-// stems inside them are not, so their positions are generated at the density seen in photos.
+// k = tree kind in data/trees.json. The outlines of the woods, single crowns and the trunks in the city's register are real.
+// The other stems in the woods are not mapped, so their positions are generated at the density seen in photos. Heights are
+// estimates: the crown map only says where crowns pass some 5 and some 12 m.
 export const KIND = [ // [name, crown radius / height, crown base / height, trunk radius / height, height range]
-  ['ash pole', 0.13, 0.5, 0.0062, 11, 15], ['oak pole', 0.15, 0.45, 0.0068, 9.5, 13], ['maple pole', 0.14, 0.44, 0.0064, 9, 13.5], ['oak', 0.36, 0.24, 0.0150, 11, 15], ['ash', 0.42, 0.2, 0.0175, 12, 16],
+  ['ash pole', 0.13, 0.5, 0.0062, 12, 17], ['oak pole', 0.15, 0.45, 0.0068, 11.5, 16], ['maple pole', 0.14, 0.44, 0.0064, 11.5, 16.5], ['oak', 0.36, 0.24, 0.0150, 12, 17], ['ash', 0.42, 0.2, 0.0175, 12.5, 18],
   ['hazel', 0.5, 0.18, 0.012, 2.6, 4.6], ['hawthorn', 0.75, 0.0, 0.02, 3.4, 5.2], ['poplar', 0.085, 0.09, 0.009, 17, 21], ['sapling', 0.3, 0.3, 0.007, 1.8, 3.6],
 ];
 export const trees = [];
@@ -85,24 +97,22 @@ function clear(x, z) {
   const R = rng(1313), cell = new Map(), key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`, paths = [...GRAVEL, ...ASPHALT, ...ROADS];
   const free = (x, z, d) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < d) return false; return true; }, onPath = (x, z) => shore(x, z) < 1.5 || paths.some((l) => along(l, [x, z]).d < 2);
   const add = (k, x, z, h0) => { const [, cr, cb, tr, a, b] = KIND[k], h = h0 || a + (b - a) * R(), t = { k, x, z, y: ground(x, z), h, yaw: R() * 6.2832, ph: R(), lean: (R() - 0.5) * (k < 3 ? (R() < 0.12 ? 0.3 : 0.11) : 0.04), r: cr * h, base: cb * h, tr: tr * h, kind: k === 5 || k === 6 || k === 8 ? 'bush' : k === 1 || k === 3 ? 'oak' : 'ash' }; trees.push(t); const q = key(x, z); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t); return t; };
-  for (const { p, dir } of mandos) add(4, p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25, 13); // the trunk stands just on the closed side of its line
-  for (const w of WOODS) { // stems: thick along the holes that run through a wood, thinner where you only see the edge of it
-    const [x0, x1, z0, z1] = box(w), n = (x1 - x0) * (z1 - z0) / 2.4;
-    for (let i = 0; i < n; i++) {
-      const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (!inside(w, x, z)) continue; const { d, h } = nearest(x, z), thick = d < (h === h13 ? 42 : h && WOODED.includes(h.n) ? 24 : 12);
-      if (!free(x, z, thick ? 1.7 + 1.5 * noise(x / 6, z / 6 + 9) : d < 60 ? 4.2 : 7)) continue; const c = clear(x, z); if (c < 0 || onPath(x, z)) continue;
-      const edge = !inside(w, x + 5, z) || !inside(w, x - 5, z) || !inside(w, x, z + 5) || !inside(w, x, z - 5), stand = noise(x / 17 + 3, z / 17);
-      if (thick) add(edge && R() < 0.25 && c > 2 ? (R() < 0.5 ? 3 : 4) : stand < 0.42 ? 0 : stand < 0.62 ? 2 : 1, x, z); else add(d < 60 && R() < 0.5 ? (R() * 3) | 0 : R() < 0.5 ? 3 : 4, x, z);
-    }
+  // Trunks of the register stand where they stand, unless the drawn line is so far off that one would block the tee, the basket or the line itself.
+  const blocks = (x, z) => spans.some(({ h, l, b }) => within(b, x, z) && (Math.hypot(x - h.basket[0], z - h.basket[1]) < 2 || Object.values(h.tee).some((t) => Math.hypot(x - t[0], z - t[1]) < 1.8) || l.some((q) => along(q, [x, z]).d < 1.2)));
+  const crownTree = (x, z, r, k) => add(k, x, z, Math.max(3, Math.min(KIND[k][5], r / KIND[k][1]))), either = () => (R() < 0.5 ? 3 : 4);
+  for (const [x, z, r, g] of TRUNKS) { if (blocks(x, z) || onPath(x, z) || !free(x, z, 0.8)) continue; const tall = woodAt(x, z) === 2; if (r) crownTree(x, z, r, g === 'o' ? 3 : g === 'a' ? 4 : either()); else add(g === 'o' ? (tall && R() < 0.4 ? 3 : 1) : g === 'a' ? (tall && R() < 0.4 ? 4 : 0) : (R() * 3) | 0, x, z, tall ? 0 : 6 + 4 * R()); }
+  for (const [x, z, r] of CROWNS) if (!blocks(x, z) && !onPath(x, z)) crownTree(x, z, r, either()); for (const [x, z] of YOUNG) if (!blocks(x, z) && !onPath(x, z)) add(8, x, z);
+  for (const { p, dir } of mandos) { const q = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25]; if (free(...q, 0.8)) add(4, ...q, 13); } // its trunk stands just on the closed side of its line, and is often one of the register
+  for (let i = GRID.w * GRID.h / 2.4; i > 0; i--) { // the stems nobody listed: thick along the holes that run through a wood, thinner where you only see the edge of it
+    const x = GRID.x0 + R() * (GRID.w - 1), z = GRID.z0 + R() * (GRID.h - 1), w = woodAt(x, z); if (!w) continue; const { d, h } = nearest(x, z), wooded = h === h13 || (h && WOODED.includes(h.n)), thick = d < (h === h13 ? 42 : wooded ? 20 : 12), low = w === 1 && 7 + 4 * R();
+    if (w === 1 && !(wooded && thick)) { const k = R() < 0.5 ? 6 : either(), t = k === 6 ? 3.6 + 1.6 * R() : 7 + 3 * R(); if (woodAt(x - 2, z) && woodAt(x + 2, z) && woodAt(x, z - 2) && woodAt(x, z + 2) && free(x, z, 3.2) && clear(x, z) > KIND[k][1] * t - 3.5 && !onPath(x, z)) add(k, x, z, t); continue; } // belts and edges: small trees with hawthorn below, clear of the line
+    if (!free(x, z, thick ? (wooded ? 1.7 : 2.4) + 1.5 * noise(x / 6, z / 6 + 9) : d < 60 ? 5.8 : 7.5)) continue; const c = clear(x, z); if (c < 0 || onPath(x, z)) continue;
+    const edge = !woodAt(x + 5, z) || !woodAt(x - 5, z) || !woodAt(x, z + 5) || !woodAt(x, z - 5), mix = noise(x / 17 + 3, z / 17);
+    if (thick) add(edge && !low && R() < 0.25 && c > 2 ? either() : mix < 0.42 ? 0 : mix < 0.62 ? 2 : 1, x, z, low); else add(d < 60 && R() < 0.5 ? (R() * 3) | 0 : either(), x, z);
   }
   for (const n of [13, ...WOODED]) { const [x0, x1, z0, z1] = box(Object.values(holes[n - 1].route).flat(), 30); for (let i = (x1 - x0) * (z1 - z0) / 8.5; i > 0; i--) { // understorey
     const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), q = noise(x / 9 + 20, z / 9); if (q < 0.52 || !inWood(x, z) || !free(x, z, 1.5) || clear(x, z) < 0.5 || onPath(x, z)) continue; add(R() < 0.4 && clear(x, z) > 2 ? 5 : 8, x, z); } }
-  for (const h of HEDGES) { const [x0, x1, z0, z1] = box(h); for (let i = 0; i < 500; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (inside(h, x, z) && free(x, z, 3.2) && clear(x, z) > -2) add(6, x, z); } }
   for (const [x, z] of AVENUE) add(7, x, z);
-  for (let [x, z, r] of xz(LAWN)) { // drawn trees. One that would stand in a fairway steps aside: the drawing is only good to some metres
-    for (let i = 0; i < 12 && clear(x, z) < 0.4 * r; i++) { const { l, s } = nearest(x, z), q = pointAt(l, s), e = Math.hypot(x - q[0], z - q[1]) || 1; x += (x - q[0]) / e; z += (z - q[1]) / e; }
-    if (clear(x, z) < 0 || onPath(x, z) || !free(x, z, 3)) continue; const k = R() < 0.5 ? 3 : 4; add(k, x, z, Math.max(7.5, Math.min(KIND[k][5], r / KIND[k][1])));
-  }
 }
 /** Changes whenever a tree moves, so a test can tell that the baked light is out of date. */
 export const woodMark = trees.reduce((h, t) => (Math.imul(h, 31) + Math.round(t.x * 50) + Math.round(t.z * 50) * 7 + Math.round(t.h * 50)) | 0, trees.length);
