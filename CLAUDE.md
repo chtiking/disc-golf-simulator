@@ -27,13 +27,20 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Leaf pictures are white where they are see-through. `cut` in gl.js fills that in, or far trees turn pale.
    - Compare pictures at the same pixel density, 2 for a phone. Comparing 1 with 2 flatters the new version.
 
-8. The owner's collection brief, five parts, shown to the owner after each. It is not in this repository, which is public. **Part 1, trust, built on 2026-12-30 on branch `trust`, waiting for a verdict.** Between Part 1 and 2: the real park, its trees and heights.
+8. The owner's collection brief, five parts, shown to the owner after each. It is not in this repository, which is public. **Part 1, trust, is live since 2026-12-30; the owner's verdict: "feels good".** Between Part 1 and 2, asked for together: looser basket chains, the real park, the new look (points 9 to 11). Then Part 2.
    - A rule that is fixed moves out of main.js into a file with a test: `turns.js` (counting, whose turn), `save.js`, `sharp.js`, `finish` in progress.js. `tests/rules.test.mjs` plays the reported bugs in the page with time wound by hand, `tests/browser.test.mjs` plays what gets published.
    - A throw counts from its release: `launch` works out where it ends and saves that with the player (`fly`).
    - Everything read from a save or a file goes through `mend` in save.js, because a file can come from anybody. New things worth keeping need a line there.
    - The daily challenge holds hour, wind, ground and marker speed still. Days played only go up; there is no streak to lose.
    - Clean releases pay up to par, and a hole pays once a round unless you do better.
    - Load pictures and data with `get` in files.js, or the release cannot find them.
+
+9. New look, "Chainsong". **Built on 2026-12-30 on branch `chainsong-ui`, waiting for a verdict.** From the owner's design folder `chainsong/`, which stays out of this repository. Taken over: screens, disc pictures, chains, icon. Left out: its song and its packs (Part 3).
+   - The park is the background. One coral button on a screen, white round plates with dark text, big words, few words. No dark see-through panels.
+   - Holes hang as chains (`chains.js`): length is the hole's length, gold is under par or all three stars, dark is over par.
+   - Every mold has a print drawn in code (`prints.js`), the same in the menus and on the disc in the game. No maker's stamp is copied.
+   - The small map is gone from the throw screen and sits behind the pause button. Ask the owner whether it is missed.
+   - White words need shade behind them: check new ones in snow at noon. Check every screen upright, sideways and on a computer.
 
 ## Next steps
 

@@ -2,6 +2,7 @@
 // Material codes: 0 plain, 1 metal, 2 wood, 3 turf, 4 skin, 5 cloth, 6 disc, 7 chain, 8 printed (uses the texture).
 import { gl, buffer, vao, texture } from './gl.js';
 import { BASKET } from './sim.js';
+import { printOf } from './prints.js';
 export class Mesh {
   constructor() { this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
   tri(v, n, c, m, uv) { const o = this.p.length / 3; for (let k = 0; k < v.length; k++) { this.p.push(...v[k]); this.n.push(...n[k].map((x) => Math.round(x * 127))); if (this.n.length % 4) this.n.push(0); this.c.push(...c, m); this.t.push(...(uv ? uv[k] : [0, 0])); } return o; }
@@ -31,6 +32,7 @@ export function canvasTex(w, h, draw, repeat) { const c = document.createElement
 /** Disc with the mold's true diameter, height, rim width and rim depth. */
 export function discMesh(d) {
   const R = d.dia / 200, h = d.height / 100, w = Math.min(d.rim / 100, R * 0.3), rd = Math.min(d.rimDepth / 100, h - 0.002), o = h * 0.45, V = (x, y) => [x, y - o], m = new Mesh();
-  m.lathe([V(0.0001, h), V(R * 0.3, h), V(R * 0.6, h * 0.99), V(R - w * 1.5, h * 0.965), V(R - w * 0.9, h * 0.88), V(R - w * 0.35, h * 0.66), V(R - w * 0.06, h * 0.46), V(R, h * 0.36), V(R - w * 0.08, h * 0.22), V(R - w * 0.45, h * 0.05), V(R - w * 0.8, 0), V(R - w, h * 0.04), V(R - w, rd * 0.86), V(R - w * 1.2, rd), V(R * 0.4, rd * 1.02), V(0.0001, rd * 1.02)], 64, [255, 255, 255], 6, R); return m.build();
+  m.lathe([V(0.0001, h), V(R * 0.3, h), V(R * 0.6, h * 0.99), V(R - w * 1.5, h * 0.965), V(R - w * 0.9, h * 0.88), V(R - w * 0.35, h * 0.66), V(R - w * 0.06, h * 0.46), V(R, h * 0.36), V(R - w * 0.08, h * 0.22), V(R - w * 0.45, h * 0.05), V(R - w * 0.8, 0), V(R - w, h * 0.04), V(R - w, rd * 0.86), V(R - w * 1.2, rd), V(R * 0.4, rd * 1.02), V(0.0001, rd * 1.02)].reverse(), 64, [255, 255, 255], 6, R); return m.build();
 }
-export function discTex(d) { return canvasTex(512, 512, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); x.fillStyle = 'rgba(16,20,26,.85)'; x.textAlign = 'center'; let s = 92; const f = () => { x.font = `italic 700 ${s}px "Barlow Condensed",sans-serif`; }; f(); while (x.measureText(d.name).width > 290) { s -= 4; f(); } x.fillText(d.name, 256, 256 + s * 0.3); x.font = '600 30px "Barlow Condensed",sans-serif'; x.fillText(`${d.speed}  ${d.glide}  ${d.turn}  ${d.fade}`, 256, 330); x.lineWidth = 6; x.strokeStyle = 'rgba(16,20,26,.6)'; for (const [a, b] of [[-2.6, -0.54], [0.6, 2.54]]) { x.beginPath(); x.arc(256, 256, 172, a, b); x.stroke(); } }); }
+/** White plastic and a black print: the shader gives both their colour. */
+export function discTex(d) { return canvasTex(512, 512, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); const p = printOf(d), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 512; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillRect(0, 0, 512, 512); x.drawImage(k, 0, 0); }); }

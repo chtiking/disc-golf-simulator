@@ -8,7 +8,9 @@
 | Disc flight numbers | `site/course/data/discs.csv` | Disc data by Try Discs. They ask for a visible credit, which the course page has. Check their terms before commercial use |
 | Disc dimensions | `discs.csv`, `site/range/js/tune.js` | Facts from PDGA certification sheets |
 | Course positions, lengths, pars, mandos, out of bounds and lawn trees | `site/course/js/holes.js`, `archive/` | From the Valbyparken Disc Golf site, mhaegeman/kbh-disc-golf. That repository had no licence file when this was made. Used with permission, as the owner of this project confirmed on 2026-12-30 |
-| Barlow and Barlow Condensed | `site/fonts/` | © 2017 The Barlow Project Authors, SIL Open Font License 1.1, `site/fonts/OFL.txt` |
+| Bricolage Grotesque and Instrument Sans | `site/fonts/` | SIL Open Font License 1.1, `site/fonts/OFL-bricolage.txt` and `site/fonts/OFL-instrument.txt` |
+| Barlow and Barlow Condensed, on the range only | `site/fonts/` | © 2017 The Barlow Project Authors, SIL Open Font License 1.1, `site/fonts/OFL.txt` |
+| Disc blanks, chains and icon in the menus | `site/course/tex/disc.webp`, `chain-*.png`, `site/course/icon.png` | Drawn for this project. The prints on the discs are drawn in code, `site/course/js/prints.js`, and copy no maker's stamp |
 | three.js | development only, for baking and the archived draft | MIT |
 | playwright-core | development only, for the browser tests | Apache 2.0 |
 

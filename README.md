@@ -1,4 +1,4 @@
-# Valbyparken disc golf
+# Chainsong
 
 A first-person disc golf game of Valbyparken in Copenhagen, in the browser. Custom WebGL 2 engine, real map data, and flight and skip physics from first principles. No build step and no runtime dependencies.
 
@@ -6,7 +6,7 @@ A first-person disc golf game of Valbyparken in Copenhagen, in the browser. Cust
 
 Made for a phone first, upright or sideways, and it plays with a mouse too:
 
-![Menu, pulling the disc back, following the throw, a result and the player's skills on a phone](docs/media/phone-play.jpg)
+![Home, pulling the disc back, your discs, a result and a whole round on a phone](docs/media/phone-play.jpg)
 
 Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four grounds in slow motion](docs/media/skip-slow-motion.mp4).
 
@@ -20,8 +20,9 @@ Recordings: [a throw on hole 13](docs/media/hole13-throw.mp4), [one skip on four
 
 ## How it plays
 
-- **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the green. Settings also has the two timed gauges (the default with a mouse) and a flick.
+- **Throw.** Look where the disc should go, hold it, pull back for power and sideways to tip it, and let go when the marker is in the gold. Settings also has the two timed gauges (the default with a mouse) and a flick.
 - **Flight.** The camera leaves your eyes and follows the disc, and slows down when the throw is about to reach the chains. Settings can keep it in your eyes.
+- **Holes are chains.** On the first screen every hole hangs from a rod, as long as the hole itself. Run a finger along them to choose one.
 - **Stars.** Three goals on every hole, 54 in all.
 - **Skills.** Playing earns experience. Each level gives a point for power, accuracy, putting or wet grip.
 - **Today's three.** Three holes a day with the same tees, weather, wind and player skills for everybody. One try, a count of the days you played, and a result to share as text. There is no server: the date decides the holes.

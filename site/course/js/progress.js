@@ -86,5 +86,10 @@ const BOX = { Perfect: '🟩', Tap: '🟩', Great: '🟨', penalty: '🟥' };
 /** marks: for each hole, the grade of every throw; score: throws with penalties; days: how many days played, 0 to leave it out. */
 export function shareText(d, score, marks, days, url) {
   const par = d.holes.map((n) => holes[n - 1].par[d.tee]);
-  return [`Valbyparken daily #${d.n}: ${under(sum(score) - sum(par))}`, ...d.holes.map((n, i) => `🥏 Hole ${n}: ${marks[i].map((g) => BOX[g] || '⬜').join('')} ${under(score[i] - par[i])}`), ...(days > 1 ? [`${days} days played`] : []), url].join('\n');
+  return [`Chainsong daily #${d.n}: ${under(sum(score) - sum(par))}`, ...d.holes.map((n, i) => `🥏 Hole ${n}: ${marks[i].map((g) => BOX[g] || '⬜').join('')} ${under(score[i] - par[i])}`), ...(days > 1 ? [`${days} days played`] : []), url].join('\n');
+}
+/** A round as text: a circle for each hole, gold under par and dark above it. */
+export function roundText(score, tee, url) {
+  const l = holes.filter((h) => score[h.n - 1]), d = l.map((h) => score[h.n - 1] - h.par[tee]), dots = d.map((v) => (v < 0 ? '🟡' : v ? '⚫' : '⚪')).join('');
+  return [`Chainsong, Valbyparken: ${under(sum(d))}`, `${sum(l.map((h) => score[h.n - 1]))} throws from the ${tee} tees`, ...dots.match(/.{1,9}/gu), url].join('\n');
 }
