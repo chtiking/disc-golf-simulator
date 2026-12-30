@@ -15,7 +15,7 @@ const MIX = {
 };
 /** Park legends: a number, a name, a line that is true, and a trail of their own. */
 export const LEGENDS = {
-  chainsong: { no: 1, name: 'Chainsong', story: 'Eighteen baskets, eighteen notes. Play them in order and you hear the song of the park.', mix: ['#141b2e', '#2b3f6b', '#7fd6ff'], foil: '#f4f7ff', trail: ['#7fd6ff', '#ffd98a', '#ff8fb1'] },
+  chainsong: { no: 1, id: 'Latitude 64|River', name: 'Chainsong', story: 'Eighteen baskets, eighteen notes. Play them in order and you hear the song of the park.', mix: ['#141b2e', '#2b3f6b', '#7fd6ff'], foil: '#f4f7ff', trail: ['#7fd6ff', '#ffd98a', '#ff8fb1'] },
 };
 /** The colours of a disc: { mix: plastic, foil }. x: a disc of somebody's own, { color, r: rarity, seed, n: which legend }. */
 export function lookOf(x) {
