@@ -108,7 +108,7 @@ export class Throw {
     if (o.hole) this.basket(px, py, pz);
     if (this.mode !== 'air') return; if (this.side(py)) return;
     // Ground and water.
-    const g = this.floor(), w = water(s[0], s[2]), tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
+    const g = this.floor(), w = s[1] < 3 ? water(s[0], s[2]) : -99, tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
     if (s[1] < w + 0.02 && g < w) { this.say('splash', this.speed); s[1] = w - 0.05; return this.rest(); }
     if (s[1] - tip * 0.85 <= g + 0.012) this.land(g, tip);
   }

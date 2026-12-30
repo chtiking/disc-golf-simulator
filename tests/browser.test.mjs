@@ -4,8 +4,8 @@ import test, { describe } from 'node:test'; import assert from 'node:assert/stri
 const made = (path, f = join(SITE, path, 'index.html')) => existsSync(f) && /\/r\/\w+\//.test(readFileSync(f, 'utf8'));
 /** Pictures come by themselves; once that is seen, they are asked for one by one. A machine without a graphics card has nothing left for the other tests otherwise. */
 const wind = async (p) => { const t = await p.evaluate(() => game.env.t); await p.waitForFunction((t) => game.env.t > t, t); await p.evaluate(() => { window.holdFrames = true; let T = performance.now(); window.run = (n) => { for (let i = 0; i < n; i++) game.loop(T += 16.7); }; }); };
-/** Pictures come by themselves again. A browser needs them to end the glide after a pull, and swallows the next tap until then. */
-const flow = (p) => p.evaluate(() => { window.holdFrames = false; requestAnimationFrame(game.loop); });
+/** Pictures come by themselves again. A browser needs them to end the glide after a pull, and swallows the next tap until then. Only the first two draw the park: without a graphics card one takes a second, and the taps would wait behind them. */
+const flow = (p) => p.evaluate(() => { const draw = game.R.render; let n = 0; game.R.render = (...a) => { if (n++ < 2) draw(...a); }; window.holdFrames = false; requestAnimationFrame(game.loop); });
 describe('what gets published', { concurrency: 2 }, () => {
 for (const path of ['course/', 'preview/course/']) if (own || made(path)) test(`${path} opens, plays a throw, finishes a hole and comes back after a reload`, { timeout: 720000 }, async () => {
   const { p, cx, wrong } = await phone(path); await ready(p); const cdp = await cx.newCDPSession(p); assert.ok((await p.screenshot()).length > 60000, 'the picture is empty'); assert.deepEqual(await p.evaluate(async () => { await document.fonts.ready; const of = (s) => [...new Set([...document.fonts].filter((f) => f.status === s).map((f) => f.family))]; return [of('loaded').length, of('error')]; }), [2, []], 'one font for words, one for headings, whatever this version calls them'); await glad(p, wrong); await wind(p);
