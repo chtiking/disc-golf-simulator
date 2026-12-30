@@ -5,9 +5,9 @@ import { makeWind } from './sim.js';
 import { clamp, mix } from './mathx.js';
 import { rng } from './course.js';
 export const KINDS = {
-  clear: { label: 'Clear', cover: 0.1, soft: 0, base: 1.5, thick: 0.9, fog: 0.0009, rain: 0, snow: 0, wind: 3 },
-  broken: { label: 'Broken cloud', cover: 0.5, soft: 0.05, base: 1.2, thick: 1.4, fog: 0.0011, rain: 0, snow: 0, wind: 5 },
-  overcast: { label: 'Overcast', cover: 0.97, soft: 0.8, base: 0.9, thick: 1.0, fog: 0.002, rain: 0, snow: 0, wind: 5 },
+  clear: { label: 'Clear', cover: 0.1, soft: 0, base: 1.5, thick: 0.9, fog: 0.0003, rain: 0, snow: 0, wind: 3 },
+  broken: { label: 'Broken cloud', cover: 0.5, soft: 0.05, base: 1.2, thick: 1.4, fog: 0.0004, rain: 0, snow: 0, wind: 5 },
+  overcast: { label: 'Overcast', cover: 0.97, soft: 0.8, base: 0.9, thick: 1.0, fog: 0.001, rain: 0, snow: 0, wind: 5 },
   fog: { label: 'Fog', cover: 0.62, soft: 0.9, base: 0.7, thick: 0.5, fog: 0.034, rain: 0, snow: 0, wind: 0.8 },
   rain: { label: 'Rain', cover: 1, soft: 0.7, base: 0.7, thick: 1.7, fog: 0.0048, rain: 0.75, snow: 0, wind: 7 },
   snow: { label: 'Snow', cover: 1, soft: 0.9, base: 0.7, thick: 1.2, fog: 0.0075, rain: 0, snow: 0.7, wind: 3 },
@@ -49,12 +49,12 @@ export class Weather {
     const sT = sunlight([0, Math.sin(Math.max(a, -0.6) * D), 0].map((v, i) => (i === 1 ? v : 0)), haze), disc = st(-0.55, 0.35, a), mT = sunlight([0, Math.max(0.02, Math.sin(mAlt * D)), 0], haze), moonE = 10 * 2.6e-6 * H.moon.lit ** 2 * st(-0.3, 1.5, mAlt), under = 1 - 0.992 * st(0.72, 0.99, n.cover) * (0.4 + 0.6 * Math.max(n.soft, n.snow * 1.4, n.rain * 1.3 > 1 ? 1 : n.rain * 1.3));
     const E = skyE(a) * 10, avg = (useSun ? 10 * disc * Math.max(0, Math.sin(a * D)) * sT[1] * 0.35 : 0) + E * 0.9 + moonE * 0.4 + city * 2.2 + 2e-6, pre = clamp(1.1 / avg, 0.2, 1.2e5);
     const grey = st(0.75, 1, n.cover) * 0.88, neu = (c) => { const l = c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1; return [mix(c[0], l * 0.97, grey), mix(c[1], l, grey), mix(c[2], l * 1.05, grey)]; }; const keyC = neu(useSun ? sT.map((v) => 10 * v * disc) : mT.map((v, i) => moonE * v * [0.86, 0.95, 1.1][i])).map((v) => v * pre * under), hiA = Math.max(a + 1.3, -0.4), hT = sunlight([0, Math.sin(hiA * D), 0], haze * 0.6), hi = neu(a > -3.5 ? hT.map((v) => 10 * v * st(-3.5, 0.4, a)) : mT.map((v) => moonE * v)).map((v) => v * pre), sc = E * pre / Math.PI, warm = st(8, -3, a);
-    const at = [0.62 + 0.25 * warm * (1 - grey), 0.80, 1.05].map((v, i) => v * sc + glow[i] * pre * 1.2), ab = [0.50 + 0.3 * warm, 0.60, 0.74].map((v, i) => v * sc * 0.8 + glow[i] * pre * 2.4), low = n.cover * 0.35;
+    const at = [0.62 + 0.25 * warm * (1 - grey), 0.80, 1.05].map((v, i) => v * sc + glow[i] * pre * 1.2), ab = [0.56 + 0.3 * warm, 0.62, 0.72].map((v, i) => v * sc * (1.35 - 0.55 * n.soft) + glow[i] * pre * 2.4), low = n.cover * 0.35;
     const w = n.wind, frost = clamp(-this.temp / 3, 0, 1) * (1 - st(0.0, 0.02, this.snowD)) * (n.cover < 0.7 ? 1 : 0.35), g0 = st(75, 125, doy) * (1 - st(275, 330, doy)), sum = st(185, 215, doy) * (1 - st(235, 262, doy)), grass = [mix(1.05, 0.92, g0) + sum * 0.28, mix(0.80, 1.0, g0) + sum * 0.04, mix(0.72, 0.72, g0) + fresh * 0.0 - sum * 0.02];
     const lg = (s) => GREEN[s].map((v, i) => mix([0.10, 0.17, 0.045][i] * v * 1.15, [0.42, 0.36, 0.16][i] * AUT[s][i] * 0.62, autumn));
     return { t: clock, ms: this.ms, sunAlt: a, sunAz: H.sun.az, sun: H.sun.dir, moon: H.moon.dir, moonAlt: mAlt, moonLit: H.moon.lit, key: key[1] < 0.012 ? normUp(key) : key, keyC, sunDisc: sT.map((v) => Math.min(2.5e4, 9e4 * v * pre) * st(-0.9, 0.0, a) * Math.pow(under, 3)), moonC: mT.map((v) => v * 0.09 * pre * (0.0006 + 0.0010 * night)), gmst: H.gmst * D, pre, haze, glow: glow.map((v) => v * pre), night,
       cover: n.cover, soft: n.soft, cloudOff: this.off, cloudShadow: useSun ? 1 : 0.6, cloud: { base: n.base, thick: n.thick, dens: mix(0.95, 1.15, n.soft) + n.rain * 0.8 + low * 0, hi: hi, at, ab }, fog: n.fog * (1 + 0.9 * st(12, 0, a) * st(200, 260, doy)), fogFall: n.fog > 0.01 ? 0.085 : 0.03, mist: n.fog > 0.01 ? 0.85 : 0.25,
-      wet: this.wet, puddle: this.puddle, snow: this.snowD, rain: n.rain, snowing: n.snow, frost, leafOn, autumn, fall, key0: 0.135 * Math.pow(clamp(avg, 1e-6, 1), 0.135) * (1 + 0.65 * st(0, 0.03, this.snowD)), sat: 1 - 0.45 * night, fresh, blossom, on, tint, aut: AUT, grass, leafGI: null, leafGIset: [lg('oak'), lg('ash'), lg('maple')].flat(), wind: { d: [Math.cos(this.dir), Math.sin(this.dir)], v: w, gust: 1, waves: this.waves }, temp: this.temp, doy };
+      wet: this.wet, puddle: this.puddle, snow: this.snowD, rain: n.rain, snowing: n.snow, frost, leafOn, autumn, fall, key0: 0.235 * (1 - 0.45 * night) * Math.pow(clamp(avg, 1e-6, 1), 0.135) * (1 + 0.65 * st(0, 0.03, this.snowD)), sat: 1 - 0.45 * night, fresh, blossom, on, tint, aut: AUT, grass, leafGI: null, leafGIset: [lg('oak'), lg('ash'), lg('maple')].flat(), wind: { d: [Math.cos(this.dir), Math.sin(this.dir)], v: w, gust: 1, waves: this.waves }, temp: this.temp, doy };
   }
 }
 const normUp = (k) => { const l = Math.hypot(k[0], 0.012, k[2]); return [k[0] / l, 0.012 / l, k[2] / l]; };

@@ -22,11 +22,16 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Published on GitHub Pages when done. Not chosen: computer rivals, beat-my-throw links.
    - Estimates to tune to the owner's feel: arm speed, timing windows and experience in `progress.js`; how far a thumb pulls, marker speed and what a bad release does in `Pull` (clicks.js); camera distance and slow motion in `follow.js`. Simulated players with human timing score 1 to 10 under par a round, so it may be too easy.
 
+7. Better graphics, still in a browser. **Built on 2026-12-30 on branch `better-graphics`, waiting for a verdict.** The owner on the phone version: "I love it now, just not sure about the graphics yet, I am sure we can do way better". Stayed on WebGL 2: WebGPU is not on by default everywhere, and no fault came from WebGL.
+   - Frames add up (`taaFS`): every frame is drawn a fraction of a pixel aside and joined with the earlier ones. It replaced multisampling. Use `noi()` for noise that should average out. Anything thin that moves by itself must lower alpha, as rain does, or it vanishes; what the player holds writes alpha 0.
+   - Leaf pictures are white where they are see-through. `cut` in gl.js fills that in, or far trees turn pale.
+   - Compare pictures at the same pixel density, 2 for a phone. Comparing 1 with 2 flatters the new version.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
 - Get someone who plays there to check the positions in the menu's list, first the lanes through the woods on holes 1, 6, 10 and 12: their widths (`WIDE` in course.js) are guesses.
-- Measure frames per second on the owner's phone (Settings shows it), light graphics draw 1 to 2 million triangles a frame.
+- Measure frames per second on the owner's phone (Settings shows it), light graphics draw 1.3 to 2.5 million triangles a frame.
 - Tune the pull and the click throw to the owner's feel. The first click takes direction and height from the look, by the owner's wish; keep it that way. Sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
 - Replace the estimates in `TARGETS` (site/range/js/tune.js) when real throws are measured.
 - Step 3 means replacing the skip part of `site/course/js/sim.js` with `simulate()` from `site/range/js/skip.js`, feeding it the course's height, wetness, frost and surface at each point, and keeping trees, chains and rules in sim.js. The course has 908 molds, the range has 5: the missing cross-section values (parting line, edge radius, flat, bead) must be estimated from the certified dimensions and marked as estimates.
