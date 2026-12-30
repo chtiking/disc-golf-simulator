@@ -1,5 +1,6 @@
 // What you earned lives in this browser and nowhere else, so it is looked after: everything read is checked, the state at the start of
 // a visit is kept beside it, and a tab never writes over what another tab has saved since.
+import { LEGENDS } from './looks.js';
 const PREVIEW = /\/preview\//.test(globalThis.location?.pathname || ''); // the preview is next door on the same site, with the same storage
 export const KEY = PREVIEW ? 'valby18-preview' : 'valby18';
 const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), num = (v, a, b, or) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or), parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
@@ -7,8 +8,8 @@ const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinit
 
 /** A disc of somebody's own: mold, grams, plastic, wear, and how it looks: rarity r, the pour seed, n which legend, st an official stamp. */
 function copied(x) {
-  if (!obj(x) || typeof x.id !== 'string' || !Number.isFinite(x.g)) return null; const { id, g, r, seed, n, st } = x, word = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
-  return { id, g, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36', p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), ...(r !== undefined && { r: Math.round(num(r, 0, 4, 0)), seed: Math.round(num(seed, 0, 1e9, 0)) }), ...(word(n) && { n }), ...(word(st) && { st }), ...(x.twin === true && { twin: true }) };
+  if (!obj(x) || typeof x.id !== 'string' || !Number.isFinite(x.g)) return null; const { id, g, r, seed, n, st } = x, word = (v) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v), rank = Math.round(num(r, 0, 4, 0));
+  return { id, g, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ff5a36', p: ['base', 'tough', 'clear'].includes(x.p) ? x.p : 'tough', w: num(x.w, 0, 1, 0), ...((r !== undefined || seed !== undefined) && { r: rank, seed: Math.round(num(seed, 0, 1e9, 0)) }), ...(rank === 4 && { n: Object.hasOwn(LEGENDS, n) ? n : 'chainsong' }), ...(word(st) && { st }), ...(x.twin === true && { twin: true }) };
 }
 const copies = (l) => (Array.isArray(l) ? l : []).map(copied).filter(Boolean);
 function sealed(k) { if (!obj(k) || !/^[a-z]{1,20}$/.test(k.kind)) return null; const discs = copies(k.discs); return discs.length ? { kind: k.kind, open: !!k.open, at: Math.round(num(k.at, 0, discs.length, 0)), discs } : null; }
@@ -16,13 +17,13 @@ function sealed(k) { if (!obj(k) || !/^[a-z]{1,20}$/.test(k.kind)) return null; 
 /** What a player's collection stands at: packs won, links, luck owed, plastic, gifts had, best scores, and the discs put aside when they started afresh. */
 function gathered(p) {
   const o = {}, whole = (k, most) => { if (p[k] !== undefined) o[k] = Math.round(num(p[k], 0, most, 0)); }; whole('won', 999); whole('chain', 1e5); whole('plastic', 1e6); if (obj(p.luck)) o.luck = { epic: Math.round(num(p.luck.epic, 0, 99, 0)), legend: Math.round(num(p.luck.legend, 0, 99, 0)) };
-  if (p.gifts !== undefined) o.gifts = (Array.isArray(p.gifts) ? p.gifts : []).filter((g) => typeof g === 'string' && /^[a-z]{1,20}$/.test(g)).slice(0, 20); if (p.best !== undefined) o.best = Object.fromEntries(Object.entries(obj(p.best) ? p.best : {}).filter(([k, v]) => /^[wyr]([1-9]|1[0-8])$/.test(k) && Number.isInteger(v) && v > 0 && v < 100)); if (p.before !== undefined) o.before = copies(p.before); if (typeof p.kept === 'boolean') o.kept = p.kept; return o;
+  if (p.gifts !== undefined) o.gifts = (Array.isArray(p.gifts) ? p.gifts : []).filter((g) => typeof g === 'string' && /^[a-z]{1,20}$/.test(g)).slice(0, 20); if (p.best !== undefined) o.best = Object.fromEntries(Object.entries(obj(p.best) ? p.best : {}).filter(([k, v]) => /^[wyr]([1-9]|1[0-8])$/.test(k) && Number.isInteger(v) && v > 0 && v < 100)); if (p.before !== undefined) o.before = copies(p.before); if (typeof p.kept === 'boolean') o.kept = p.kept; if (p.far !== undefined) o.far = num(p.far, 0, 1000, 0); return o;
 }
 
 function player(p, i) {
   if (!obj(p)) return null; const skill = {}, stars = {}; for (const k of ['power', 'accuracy', 'putting', 'grip']) skill[k] = Math.round(num(p.skill?.[k], 0, 10, 0));
   for (const [n, s] of Object.entries(obj(p.stars) ? p.stars : {})) if (hole(+n) && Array.isArray(s)) stars[n] = [0, 1, 2].map((k) => !!s[k]);
-  const { won, chain, plastic, luck, gifts, best, before, kept, ...rest } = p;
+  const { won, chain, plastic, luck, gifts, best, before, kept, far, ...rest } = p;
   return { ...rest, ...gathered(p), name: typeof p.name === 'string' && p.name ? p.name.slice(0, 16) : `Player ${i + 1}`, left: !!p.left, xp: num(p.xp, 0, 1e9, 0), skill, stars, ...(p.pick === true && { pick: true }), bag: copies(p.bag), ...(p.shelf !== undefined && { shelf: copies(p.shelf) }), ...(p.packs !== undefined && { packs: (Array.isArray(p.packs) ? p.packs : []).map(sealed).filter(Boolean).slice(0, 60) }) };
 }
 /** Where a player stands on a hole. fly: a throw that was in the air. won: what the hole brought, until it has been shown. */

@@ -1,5 +1,5 @@
 // Packs: how they are won, and what is in them. The contents are decided when a kind is chosen and saved at once; opening one only shows what is there. No page in here.
-import { byId, COLORS } from './discs.js'; import { colorOf, LEGENDS, RARITY } from './looks.js'; import { SET } from './set.js';
+import { byId, COLORS } from './discs.js'; import { colorOf, LEGENDS, PARK, RARITY } from './looks.js'; import { SET } from './set.js';
 
 /** Kinds of pack. pool: the molds it draws from. choice: one of the four a player picks from. fixed: rarities, for the pack that shows one of each to brands. */
 export const KINDS = {
@@ -9,6 +9,7 @@ export const KINDS = {
   short: { name: 'Short game', says: 'Putters and discs for the last 60 metres', tint: ['#b483e8', '#5a2f9c'], discs: 3, choice: true, pool: SET.short },
   putter: { name: 'Your first putter', tint: ['#b483e8', '#5a2f9c'], discs: 1, pool: ['Innova|Aviar', 'Dynamic Discs|Judge', 'Latitude 64|Pure', 'Streamline|Pilot', 'Latitude 64|Dagger'] },
   driver: { name: 'Your first driver', tint: ['#ffb63d', '#d9651f'], discs: 1, pool: ['Latitude 64|River', 'Latitude 64|Diamond', 'Innova|Sidewinder', 'Kastaplast|Falk', 'Dynamic Discs|Contender'] },
+  legend: { name: 'A legend of the sport', tint: ['#2b3f6b', '#0b0d12'], discs: 1, pool: [] },
   first: { name: 'First pack', tint: ['#ff6a3c', '#d9361f'], discs: 5, fixed: [0, 1, 2, 3, 4], pool: ['Innova|Roc', 'Innova|Leopard', 'Innova|TeeBird', 'Axiom|Envy', 'Latitude 64|River'] },
 };
 export const CHOICE = Object.keys(KINDS).filter((k) => KINDS[k].choice), STARTERS = ['Discraft|Buzzz', 'Axiom|Hex', 'Innova|Mako3'], FULL = 15;
@@ -19,20 +20,20 @@ const one = (l, R) => l[Math.floor(R() * l.length)];
 export const EPIC_BY = 10, LEGEND_BY = 40;
 /** Rolls a rarity. least: what this disc is at least; what falls below it becomes that. */
 export function roll(R, least = 0) { let u = R(); for (let r = 4; r > 0; r--) { if (u < RARITY[r].odds) return Math.max(r, least); u -= RARITY[r].odds; } return least; }
-/** A disc of somebody's own. Weight and plastic are drawn apart from the rarity, so a common one can be the better thrower. n: which legend. */
+/** A disc of somebody's own. Weight and plastic are drawn apart from the rarity, so a common one can be the better thrower. n: which legend, which brings its own mold, and what is known of its plastic and weight. */
 export function copy(id, r, R, n) {
-  const d = byId.get(id), seed = Math.floor(R() * 1e9), top = Math.min(d.maxg, 180), u = R();
-  return { id, g: Math.round(top - R() * 14), p: u < 0.35 ? 'base' : u < 0.8 ? 'tough' : 'clear', w: 0, r, seed, ...(n && { n }), color: colorOf(r, seed, n, one(COLORS, R)) };
+  const l = r === 4 ? LEGENDS[n] : null; id = l ? l.id : id; const d = byId.get(id), seed = Math.floor(R() * 1e9), top = Math.min(d.maxg, 180), u = R();
+  return { id, g: l?.g || Math.round(top - R() * 14), p: l?.p || (u < 0.35 ? 'base' : u < 0.8 ? 'tough' : 'clear'), w: 0, r, seed, ...(n && { n }), color: colorOf(r, seed, n, one(COLORS, R)) };
 }
 /** Every disc somebody owns. */
 export const owned = (p) => [...p.bag, ...(p.shelf || [])];
 /** A park legend from this kind of pack, one the player does not have yet as long as there is one anywhere. */
-function legend(kind, p, R) { const all = Object.keys(LEGENDS).filter((n) => !LEGENDS[n].sport), fresh = all.filter((n) => !p || !owned(p).some((x) => x.n === n)), here = (l) => l.filter((n) => KINDS[kind].pool.includes(LEGENDS[n].id)); return one([here(fresh), fresh, here(all), all].find((l) => l.length), R); }
+function legend(kind, p, R) { const fresh = PARK.filter((n) => !p || !owned(p).some((x) => x.n === n)), here = (l) => l.filter((n) => KINDS[kind].pool.includes(LEGENDS[n].id)); return one([here(fresh), fresh, PARK].find((l) => l.length), R); }
 /** A sealed pack: { kind, discs, at: how many have been turned over, open }. The best one comes last. p: whose it is, for what luck owes them. */
 export function makePack(kind, R = Math.random, p = null) {
   const k = KINDS[kind], luck = k.choice && p ? (p.luck ||= { epic: 0, legend: 0 }) : null, least = !luck ? 1 : luck.legend + 1 >= LEGEND_BY ? 4 : luck.epic + 1 >= EPIC_BY ? 3 : 1;
   const ranks = (k.fixed || Array.from({ length: k.discs }, (_, i) => roll(R, i === k.discs - 1 ? least : 0))).slice().sort((a, b) => a - b), best = ranks.at(-1), pool = [...k.pool]; if (luck) { luck.epic = best >= 3 ? 0 : luck.epic + 1; luck.legend = best === 4 ? 0 : luck.legend + 1; }
-  return { kind, open: false, at: 0, discs: ranks.map((r, i) => { if (r === 4) { const n = k.fixed ? 'chainsong' : legend(kind, p, R); return copy(LEGENDS[n].id, 4, R, n); } return copy(k.fixed ? k.pool[i] : pool.splice(Math.floor(R() * pool.length), 1)[0], r, R); }) };
+  return { kind, open: false, at: 0, discs: ranks.map((r, i) => { if (r === 4) return copy(null, 4, R, k.fixed ? 'chainsong' : legend(kind, p, R)); return copy(k.fixed ? k.pool[i] : pool.splice(Math.floor(R() * pool.length), 1)[0], r, R); }) };
 }
 
 // --- Whose they are --------------------------------------------------------------------------------------
