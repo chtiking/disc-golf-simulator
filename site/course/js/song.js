@@ -13,9 +13,9 @@ export function makeSong(ac, out) {
   room.buffer = air; bus.gain.value = 0.17; wet.gain.value = 0.5; soft.threshold.value = -16; soft.ratio.value = 14; soft.attack.value = 0.002; bus.connect(soft).connect(out); soft.connect(room).connect(wet).connect(out);
   /** Strikes the bowl of step k. force 0 to 1: harder is louder and brighter. at: seconds from now. */
   function strike(k, force = 0.6, at = 0) {
-    const f = pitch(k), t = ac.currentTime + at, long = (440 / f) ** 0.35, bowl = ac.createGain(); bowl.connect(bus); ringing.get(k)?.gain.setTargetAtTime(0, t, 0.05); ringing.set(k, bowl); // a bowl struck again starts anew, so a busy finger never piles up tones
+    const f = pitch(k), t = ac.currentTime + at, long = (440 / f) ** 0.35, bowl = ac.createGain(); bowl.connect(bus); const was = ringing.get(k), all = []; if (was) { was.bowl.gain.setTargetAtTime(0, t, 0.05); for (const o of was.all) o.stop(t + 0.4); } ringing.set(k, { bowl, all }); // a bowl struck again starts anew, so a busy finger never piles up tones
     BOWL.forEach(([r, l, s], i) => { const o = ac.createOscillator(), g = ac.createGain(), v = l * force ** (0.7 + i * 0.25) * (i === 2 || i === 3 ? Math.max(1, 330 / f) : 1); // a phone hardly plays the low notes themselves, so their overtones carry them
-      o.frequency.value = f * r; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0004, t + s * long); o.connect(g).connect(bowl); o.start(t); o.stop(t + s * long + 0.02); });
+      o.frequency.value = f * r; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0004, t + s * long); o.connect(g).connect(bowl); o.start(t); o.stop(t + s * long + 0.02); all.push(o); });
   }
   return {
     strike,

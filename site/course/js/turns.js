@@ -1,5 +1,6 @@
 // The rules of a hole that need no page: what a throw counts for, and whose turn it is.
 import { Throw, ruling } from './sim.js';
+import { knocks } from './plastics.js';
 /** Twelve throws, then you pick up. Inside TAP metres the disc is tapped in: it counts as a throw, but nobody has to make it. */
 export const LIMIT = 12, TAP = 2;
 /** Books a throw that has come to rest. th: the throw, q: the player's hole, which changes. end says how the hole ended, if it did. */
@@ -12,6 +13,6 @@ export function book(q, th, hole, tee, grade, touched) {
 /** Leaves count as touching a tree. */
 export const brushed = (e) => e.type === 'trunk' || e.type === 'leaves';
 /** Where a throw ends, worked out as it leaves the hand. From then on it counts, whatever happens to the page: this goes into the save, and book() takes it like the throw itself. o: the options of the real throw. */
-export function outcome(o, grade) { const th = new Throw(o); while (th.step()); return { s: [...th.s.slice(0, 3)], start: th.start, lastIn: th.lastIn, holed: th.holed, missedMando: !!th.missedMando, touched: th.events.some(brushed), grade }; }
+export function outcome(o, grade) { const th = new Throw(o); while (th.step()); return { s: [...th.s.slice(0, 3)], start: th.start, lastIn: th.lastIn, holed: th.holed, missedMando: !!th.missedMando, touched: th.events.some(brushed), knocks: knocks(th.events), grade }; }
 /** Whose turn it is: whoever has not thrown yet, then whoever is farthest out. -1 when everybody is through. left(q): metres to the basket. */
 export function nextUp(P, left) { const open = P.map((q, i) => [q, i]).filter(([q]) => !q.done); if (!open.length) return -1; return (open.find(([q]) => !q.n) || open.reduce((a, b) => (left(b[0]) > left(a[0]) ? b : a)))[1]; }

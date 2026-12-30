@@ -108,7 +108,7 @@ export class Throw {
     if (o.hole) this.basket(px, py, pz);
     if (this.mode !== 'air') return; if (this.plinth(py)) return;
     // Ground and water.
-    const g = ground(s[0], s[2]), w = water(s[0], s[2]), tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
+    const g = ground(s[0], s[2]), w = s[1] < 3 ? water(s[0], s[2]) : -99, tip = b.r * Math.sqrt(Math.max(0, 1 - s[7] * s[7]));
     if (s[1] < w + 0.02 && g < w) { this.say('splash', this.speed); s[1] = w - 0.05; return this.rest(); }
     if (s[1] - tip * 0.85 <= g + 0.012) this.land(g, tip);
   }
@@ -222,8 +222,8 @@ export const THROW = {
   putt: { name: 'Putt', spin: 1, power: 0.56, rate: 0.75, y: 1.25 },
 };
 export function params(p, plan, lie) {
-  const t = THROW[plan.type], hand = p.left ? -1 : 1, d = plan.disc.disc || plan.disc, speed = topSpeed(p.arm, plan) * plan.power * (1 - 0.07 * (p.wet || 0));
-  return { disc: d, grams: plan.disc.g || 175, x: lie[0], z: lie[1], y: ground(lie[0], lie[1]) + t.y, speed, yaw: plan.yaw, launch: plan.launch * RAD, nose: plan.nose * RAD, bank: -plan.hyzer * RAD * t.spin * hand, spin: t.spin * hand, spinRate: t.rate * (1 - 0.12 * (p.wet || 0)) };
+  const t = THROW[plan.type], hand = p.left ? -1 : 1, d = plan.disc.disc || plan.disc, wet = (p.wet || 0) * (plan.disc.slick ?? 1), speed = topSpeed(p.arm, plan) * plan.power * (1 - 0.07 * wet);
+  return { disc: d, grams: plan.disc.g || 175, x: lie[0], z: lie[1], y: ground(lie[0], lie[1]) + t.y, speed, yaw: plan.yaw, launch: plan.launch * RAD, nose: plan.nose * RAD, bank: -plan.hyzer * RAD * t.spin * hand, spin: t.spin * hand, spinRate: t.rate * (1 - 0.12 * wet) };
 }
 /** Slow discs are harder to throw at full arm speed: blunt rims give less grip. */
 export const topSpeed = (arm, plan) => { const d = plan.disc.disc || plan.disc; return arm * THROW[plan.type].power * (0.9 + 0.1 * Math.min(1, d.speed / 9)); };

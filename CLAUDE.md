@@ -51,11 +51,18 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Every pond has its own height: use `water(x, z)` or `pondY`.
    - Still estimates: the lanes, their widths and the stems in the woods, tree heights, baskets and tees nobody surveyed, level ground under the tees.
 
-12. The owner's photos. **Built on 2026-12-30 on branch `photos`, waiting for a verdict.** Ten private photos with today's hole numbers. They were only looked at: never commit, copy or trace them.
+12. The owner's photos. **Built on 2026-12-30, waiting for a verdict.** Ten private photos with today's hole numbers. They were only looked at: never commit, copy or trace them.
    - `seen.js` lists the trees they show, per tee or basket, and where the ground is open. One within 4 m of a registered trunk takes that trunk's place. Eye measure: good to a metre near the camera, a few metres far out. Kinds `old tree`, `ivy` and `birch` were grown for them.
    - Baskets 8 and 18 stand on black plinths (`PLINTH`, `RAISED` in course.js, `plinth()` in sim.js): 1.25 m high, basket 0.92 m up, by eye. 14 is 0.2 m low, a guess. Use `foot(hole)` for the height of a basket, not `ground`. Basket 8 has a blue band and cage; do not guess the others.
    - Photo 5 is from the yellow tee, photo 8 looks 93 degrees left of the line of play, photo 18 looks from behind the basket back up the fairway.
    - Without leaves the leaf cards show bare twigs (`twigTex`), half as many, and far trees drop as many of their thinnest branches: winter costs about what it did.
+
+13. Discs matter (Part 2 of the brief). **Built on 2026-12-30 on branch `discs-matter`, waiting for a verdict.**
+   - `caddie.js` works out disc, grip, shape, height and power by flying real throws, one flight per step, while the last disc is still in the air. `ponder` in main.js gives it a few milliseconds a picture. A full bag is cut to five candidates first, or a phone would need 700 flights.
+   - Help has three levels (`S.help`): full suggests everything, some picks a disc and shows the line without wind, none shows no line. Less help pays more (`MORE` in progress.js). The daily is always played with full help.
+   - `plastics.js`: three classes of plastic and the wear of each disc change the pitching moment and the grip in rain, nothing else. Every value is an estimate. `inHand(x)` gives a disc from the bag as it flies today: use it, not `byId`, for anything that flies.
+   - Wind shows: crowns, grass and undergrowth bend with it, and loose leaves fly at the wind of the player's spot. Things the wind carries follow `uBlow`, the way added up so far. Wind now times `T` threw rain and snow about with every gust.
+   - Simulated players (skill 2, release within 50 ms, wind 1 to 9 m/s, 39 rounds a bag, give or take half a stroke): Buzzz alone 1.5 over par, Hex and Mako3 0.1 over, five discs 2.6 under, fifteen 2.8 under. Five good discs bring nearly all of it, so more discs are for taste, not for score.
 
 ## Next steps
 
