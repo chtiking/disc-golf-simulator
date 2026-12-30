@@ -53,8 +53,8 @@ float shadowTap(vec3 P, int c, float bias){ vec4 q = uSh[c] * vec4(P, 1.); vec3 
 #endif
 float sunVis(vec3 P, vec3 N, vec2 fc){
   float d = distance(P, uCam.xyz); int c = d < uSplit.x ? 0 : d < uSplit.y ? 1 : 2; if (d > uSplit.z) return .55;
-  float tx = c == 0 ? uSplit.x : c == 1 ? uSplit.y : uSplit.z; tx = tx * 2. / 2048.; P += N * tx * (1.4 + float(c) * .4); vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
-  float a = ign(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / 2048.; mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, float(c), s.z - .0004)); v /= float(TAPS);
+  float tx = c == 0 ? uSplit.x : c == 1 ? uSplit.y : uSplit.z; tx = tx * 2. / float(textureSize(uShadow, 0).x); P += N * tx * (1.4 + float(c) * .4); vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
+  float a = ign(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / float(textureSize(uShadow, 0).x); mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, float(c), s.z - .0004)); v /= float(TAPS);
   if (c < 2) { float e = c == 0 ? uSplit.x : uSplit.y, k = smoothstep(e * .85, e, d); if (k > 0.) v = mix(v, shadowTap(P + N * .1, c + 1, .0006), k); } return v; }
 struct SH { vec4 r, g, b; };
 SH skySH(){ return SH(texelFetch(uSkySH, ivec2(0,0), 0), texelFetch(uSkySH, ivec2(1,0), 0), texelFetch(uSkySH, ivec2(2,0), 0)); }

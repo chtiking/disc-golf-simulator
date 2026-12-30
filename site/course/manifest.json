@@ -1,0 +1,11 @@
+{
+  "name": "Valbyparken disc golf",
+  "short_name": "Valbyparken",
+  "description": "Eighteen holes in Copenhagen. Unofficial fan game.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#17301f",
+  "theme_color": "#101a14",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}

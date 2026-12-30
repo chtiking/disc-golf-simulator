@@ -2,16 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a14"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <title>Valbyparken disc golf</title>
-<meta name="claude:search" content="A first-person, photorealistic disc golf game of the 18-hole Valbyparken course in Copenhagen, on a custom WebGL engine with HDR and live global illumination. The player walks the park, aims by looking, stops two gauges to throw, and picks the hole, date, time and weather. One to six players share a screen and build bags of up to 15 real disc molds. Also: frisbee golf simulator, sports simulation, walking simulator.">
+<meta name="claude:search" content="A first-person, photorealistic disc golf game of the 18-hole Valbyparken course in Copenhagen, on a custom WebGL engine with HDR and live global illumination. The player walks the park, aims by looking, pulls the disc back and lets go in time, wins stars, trains skills and plays a daily challenge of three holes in any weather. One to six players share a screen and build bags of up to 15 real disc molds. Also: frisbee golf simulator, sports simulation, walking simulator.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Tee signs, mando orange, basket steel: the few words on screen borrow from what stands on the course. */
-:root{color-scheme:dark;--ink:#f6f7f2;--dim:#b9c2b8;--panel:rgba(15,24,19,.80);--solid:#101a14;--line:rgba(255,255,255,.15);--orange:#ff7a1a;--yellow:#f7d420;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+:root{color-scheme:dark;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--green:#8be04e;--ink:#f6f7f2;--dim:#b9c2b8;--panel:rgba(15,24,19,.80);--solid:#101a14;--line:rgba(255,255,255,.15);--orange:#ff7a1a;--yellow:#f7d420;--num:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#101a14;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#101a14;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.07);cursor:pointer;font-weight:600}
 button:hover{background:rgba(255,255,255,.15)}button:disabled{opacity:.4;cursor:default}
@@ -36,63 +38,105 @@ dialog::backdrop{background:rgba(5,10,7,.6)}
 <canvas id="hud" aria-hidden="true"></canvas>
 <style>
 .txt{position:fixed;z-index:2;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8),0 0 3px rgba(0,0,0,.6);transition:opacity .5s}
-#lie{left:20px;bottom:16px;font:600 20px/1.15 var(--num)}#lie b{font-size:30px;font-weight:700}
+#lie{left:calc(20px + var(--l));bottom:16px;font:600 20px/1.15 var(--num)}#lie b{font-size:32px;font-weight:700}#lie small{display:block;font-size:17px;color:var(--ink)}
 #set{left:50%;transform:translateX(-50%);bottom:18px;font:600 20px/1.2 var(--num);text-align:center;white-space:nowrap}
 #msg{left:50%;transform:translateX(-50%);top:16%;text-align:center;width:min(92vw,760px)}#msg h2{font-size:clamp(34px,6vw,60px)}#msg p{margin:6px 0 0;font-weight:600;font-size:18px}
+#pop{position:fixed;z-index:4;left:0;right:0;top:41%;text-align:center;pointer-events:none;font:italic 700 clamp(46px,9vmin,84px)/1 var(--num);color:var(--ink);text-shadow:0 2px 0 rgba(8,14,10,.55),0 4px 22px rgba(0,0,0,.55);opacity:0}
+#pop.go{animation:pop 1.15s cubic-bezier(.2,1.5,.4,1) both}#pop.Perfect{color:var(--green)}#pop.Great{color:var(--yellow)}#pop.star{color:var(--yellow)}#pop.end{font-size:clamp(64px,15vmin,130px);animation-duration:1.9s}
+@keyframes pop{0%{opacity:0;transform:scale(.5) rotate(-4deg)}14%{opacity:1;transform:scale(1) rotate(-3deg)}72%{opacity:1;transform:scale(1.02) rotate(-3deg)}100%{opacity:0;transform:scale(1.05) translateY(-18px) rotate(-3deg)}}
 #dot{position:fixed;z-index:1;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 3px rgba(0,0,0,.7);pointer-events:none;transition:opacity .3s}
-#tch button{position:fixed;z-index:3;touch-action:none}#tch button:not(.go){background:rgba(15,24,19,.6)}#tThrow{right:18px;bottom:26px;width:104px;height:104px;border-radius:50%;line-height:1.15;padding:0}#tMenu{right:14px;top:14px}#tGo{right:14px;top:118px}#tDisc{right:14px;top:66px}#tTilt{position:fixed;z-index:3;right:20px;bottom:142px;width:150px}
 #hud{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #map{position:fixed;z-index:2;right:16px;top:16px;width:190px;height:250px;border-radius:8px;overflow:hidden;pointer-events:none;box-shadow:0 0 0 1px var(--line),0 2px 14px rgba(0,0,0,.35)}#map canvas{width:100%;height:100%;display:block}#map small{position:absolute;left:0;right:0;bottom:0;padding:1px 6px;background:rgba(8,14,10,.55);font-size:10px;line-height:1.4;text-align:center}
+#air{position:fixed;z-index:2;right:222px;top:16px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 8px;border-radius:22px;background:rgba(15,24,19,.6);font:600 19px/1 var(--num);pointer-events:none}#air svg{width:26px;height:26px;display:block}
 #gauge{position:fixed;z-index:3;left:50%;bottom:20px;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:12px 18px 10px;border-radius:10px;background:var(--panel);pointer-events:none}
-#gSteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center}#gSteps div{color:var(--dim);font-size:13px;line-height:1.2}#gSteps b{display:block;height:24px;font:700 21px/24px var(--num);color:var(--dim)}#gSteps .on{color:var(--ink)}#gSteps .on b{color:var(--ink)}#gSteps .hit b{color:#8be04e}
+#gSteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;text-align:center}#gSteps div{color:var(--dim);font-size:13px;line-height:1.2}#gSteps b{display:block;height:24px;font:700 21px/24px var(--num);color:var(--dim)}#gSteps .on{color:var(--ink)}#gSteps .on b{color:var(--ink)}#gSteps .hit b{color:var(--green)}
 #gBar{position:relative;height:22px;margin:14px 0 12px;border-radius:4px;background:rgba(255,255,255,.16)}#gBar i{position:absolute;display:block}#gGood{top:-5px;bottom:-5px;border-radius:4px;background:#5fae2e;border:2px solid #c9f5a0}#gOver{top:0;bottom:0;right:0;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,#c93a1e 0 5px,#7d2110 5px 10px)}#gMark{top:-9px;bottom:-9px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px rgba(8,14,10,.8)}
 #gEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}#gEnds span:nth-child(odd){color:var(--ink);font-weight:600}
-.touch #map{right:auto;left:20px;top:106px;width:116px;height:154px}.touch button{-webkit-tap-highlight-color:transparent}.touch #gBack{display:none}.touch #gauge{bottom:148px}@media(orientation:landscape){.touch #map{width:98px;height:130px}.touch #gauge{left:16px;bottom:14px;transform:none;width:calc(100vw - 154px)}}
+/* Thumbs: the disc sits in the middle, its choices in the two lower corners, nothing where the pull goes. */
+#tch button{position:fixed;z-index:3;touch-action:none}#tch button:not(.go){background:rgba(15,24,19,.66)}
+#tMenu{right:calc(14px + var(--r));top:calc(14px + var(--t))}#tDisc,#tGrip{bottom:calc(16px + var(--b));height:56px;padding:4px 12px;line-height:1.1;font-size:14px}#tDisc{left:calc(14px + var(--l));display:flex;align-items:center;gap:9px;text-align:left}#tDisc .dd{width:30px;height:30px}#tDisc b,#tGrip b{display:block;font:italic 700 19px/1.1 var(--num)}#tDisc small,#tGrip small{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}#tGrip{right:calc(14px + var(--r))}
+#tGo{left:50%;transform:translateX(-50%);bottom:calc(92px + var(--b));min-height:56px;padding:0 28px;font-size:18px}
+#tThrow{left:50%;margin-left:-52px;top:calc(74% - 52px);width:104px;height:104px;border-radius:50%;line-height:1.15;padding:0}#tTilt{position:fixed;z-index:3;left:50%;margin-left:-75px;bottom:calc(92px + var(--b));width:150px}
+#hint{position:fixed;z-index:3;left:50%;top:74%;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.35);pointer-events:none;animation:hint 2.2s ease-in-out infinite}@keyframes hint{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,74%{transform:translateY(17vh);opacity:1}84%,100%{transform:translateY(17vh) scale(1.5);opacity:0}}
+.touch #lie{bottom:auto;top:calc(12px + var(--t))}.touch #set{display:none}.touch #map{right:auto;left:calc(16px + var(--l));top:calc(98px + var(--t));width:104px;height:138px}.touch #air{right:calc(14px + var(--r));top:calc(68px + var(--t))}.touch #msg{top:31%}.touch #pop{top:23%}.touch #pop.end{top:15%}.touch #gBack{display:none}.touch #gauge{bottom:calc(88px + var(--b))}
+@media(orientation:landscape){.touch #map{width:92px;height:120px;top:calc(92px + var(--t))}.touch #air{right:calc(108px + var(--r));top:calc(12px + var(--t))}.touch #msg{top:12%}.touch #pop{top:24%}.touch #tThrow{left:auto;margin:0;right:76px;top:calc(var(--py) - 52px)}.touch #tTilt{left:auto;margin:0;right:54px;bottom:calc(84px + var(--b))}.touch #gauge{left:calc(130px + var(--l));bottom:14px;transform:none;width:calc(100vw - 420px)}#hint{left:auto;right:128px;top:var(--py);animation-name:hintl}@keyframes hintl{0%,12%{transform:none;opacity:0}22%{transform:none;opacity:1}62%,74%{transform:translateY(34vh);opacity:1}84%,100%{transform:translateY(34vh) scale(1.5);opacity:0}}}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#17301f;z-index:9;padding:20px}#load h1{font-size:clamp(40px,9vw,76px)}#load p{margin:0;color:var(--dim)}#load div{height:6px;width:min(420px,80vw);background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;margin:auto}#load i{display:block;height:100%;width:0;background:var(--orange)}
 </style>
-<div class="txt" id="lie"></div><div class="txt" id="set"></div><div class="txt" id="msg" role="status" style="opacity:0"><h2></h2><p></p></div><div id="dot"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3 1.8 9.3l7.1-.9z"/></symbol></svg>
+<div class="txt" id="lie"></div><div class="txt" id="set"></div><div class="txt" id="msg" role="status" style="opacity:0"><h2></h2><p></p></div><div id="pop" aria-hidden="true"></div><div id="dot"></div>
+<div id="air" hidden><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L7 3H2.5V10h-5V3H-7z" fill="#f6f7f2"/></svg><span></span></div><div id="hint" hidden></div>
 <div id="map" hidden><canvas></canvas><small>© OpenStreetMap</small></div>
 <div id="gauge" hidden><div id="gSteps"><div><span></span><b></b></div><div><span></span><b></b></div></div><div id="gBar"><i id="gGood"></i><i id="gOver"></i><i id="gMark"></i></div><div id="gEnds"><span id="gLo"></span><span id="gBack">Right click goes back one</span><span id="gHi"></span></div></div>
-<div id="tch" hidden><button id="tMenu">Menu</button><button id="tDisc">Disc</button><button id="tGo">To the disc</button><input type="range" id="tTilt" min="-45" max="45" value="0" aria-label="Release angle"><button id="tThrow" class="go">Pull, flick</button></div>
+<div id="tch" hidden><button id="tMenu">Menu</button><button id="tDisc" aria-label="Choose a disc"><span class="dd"></span><span><b></b><small></small></span></button><button id="tGrip" aria-label="Change grip"><small>Grip</small><b></b></button><button id="tGo" class="go">To the disc</button><input type="range" id="tTilt" min="-45" max="45" value="0" aria-label="Release angle"><button id="tThrow" class="go">Throw</button></div>
 <div id="load"><h1>Valbyparken</h1><div><i id="bar"></i></div><p id="step">Loading the course</p></div>
 
 <style>
-#menu{position:fixed;inset:0 auto 0 0;z-index:5;width:min(500px,100%);background:linear-gradient(90deg,rgba(13,22,16,.95),rgba(13,22,16,.80));padding:24px 26px 36px}
-#menu h1{font-size:clamp(40px,6vw,58px)}#menu .sub{margin:6px 0 16px;color:var(--dim)}#menu h2{font-size:23px;margin:22px 0 8px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}#holes{display:grid;grid-template-columns:repeat(9,1fr)}#holes button{padding:0}#holes .old:not([aria-pressed=true]){color:#8be04e}.seg button{flex:1 1 auto;padding:0 12px}
-.pl{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
-.pl .sw{padding:0;border:0;width:44px;border-radius:50%;min-height:44px;box-shadow:inset 0 0 0 7px rgba(13,22,16,.9)}
-.pl .more{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;color:var(--dim);font-size:14px}
-.pl .more button{min-height:36px;padding:0 10px;font-size:14px}.pl .more label{display:block}
+#menu{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:linear-gradient(rgba(13,22,16,.62),rgba(13,22,16,0) 34%,rgba(13,22,16,0) 46%,rgba(13,22,16,.93) 74%);padding:calc(22px + var(--t)) calc(18px + var(--r)) calc(10px + var(--b)) calc(18px + var(--l))}
+#menu:not([data-tab=play]){background:rgba(13,22,16,.93)}
+#menu h1{font-size:clamp(44px,13vw,64px)}#menu .sub{margin:4px 0 0;color:var(--dim)}#menu h2{font-size:23px;margin:22px 0 8px}#menu .tab>h2:first-child{margin-top:4px}
+#menu .tab{display:none;flex:1;min-height:0;margin:14px -18px 0;padding:0 18px 12px}#menu[data-tab=play] .tab[data-tab=play],#menu[data-tab=holes] .tab[data-tab=holes],#menu[data-tab=player] .tab[data-tab=player],#menu[data-tab=set] .tab[data-tab=set]{display:block}#menu[data-tab=play] .tab[data-tab=play]{display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+#go{width:100%;min-height:60px;font-size:21px}#menu:not([data-tab=play]):not([data-tab=holes]) #go{display:none}
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}#nav button{padding:0;min-height:48px;border-color:transparent;background:none;color:var(--dim)}#nav button[aria-pressed=true]{background:rgba(255,255,255,.14);color:var(--ink)}#nav i{display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:var(--orange)}
+#daily{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 16px;text-align:left;background:rgba(15,24,19,.84);border-color:rgba(247,212,32,.5)}#daily b{font:700 25px/1.1 var(--num);color:var(--yellow)}#daily span{grid-column:1;font-size:15px;line-height:1.3;color:var(--ink);font-weight:500}#daily i{grid-area:1/2/3/3;font:600 17px/1 var(--num);color:var(--ink);text-align:right}
+.st{display:inline-block;width:1em;height:1em;fill:rgba(255,255,255,.22);vertical-align:-.12em}.st.on{fill:var(--yellow)}
+#rank{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font:600 19px/1.2 var(--num)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;padding:0 12px}
+#holes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}#holes button{padding:7px 0;line-height:1.15;font-size:14px;font-weight:500}#holes b{display:block;font:700 26px/1 var(--num)}#holes .st{width:15px;height:15px;margin:3px 1px 0}#holes [aria-pressed=true] .st:not(.on){fill:rgba(18,32,24,.25)}#holes [aria-pressed=true] .st.on{fill:#b88a00}
+.goals{list-style:none;margin:6px 0 0;padding:0}.goals li{display:flex;align-items:center;gap:10px;padding:4px 0;font-weight:600}.goals .st{width:24px;height:24px;flex:none}
+.pl{padding:0 0 14px}.pl+.pl{border-top:1px solid var(--line);padding-top:14px}.pl .top{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}.pl .sw{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 7px rgba(13,22,16,.9)}.pl .row{display:flex;gap:8px;margin-top:8px}.pl .row button{flex:1;padding:0 8px}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--green);border-radius:5px;transition:width .9s ease-out}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.skill b{font:700 20px/1.1 var(--num)}.skill small{grid-column:1;color:var(--dim);font-size:13px;line-height:1.2}.skill .v{grid-area:1/2/3/3;text-align:right;font:600 17px/1.1 var(--num)}.skill .pips{display:flex;gap:3px;margin-top:5px}.skill .pips i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}.skill .pips i.on{background:var(--green)}.skill button{grid-area:1/3/3/4;width:48px;min-height:44px;padding:0;font-size:24px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row2 label{font-size:14px;color:var(--dim)}
-#start .foot{margin-top:22px;font-size:13px;color:var(--dim)}#start .foot a{color:var(--ink)}
-.pl{grid-template-columns:44px minmax(0,1fr) auto auto}
-#menu label.r{display:block;font-size:14px;color:var(--dim);margin-top:8px}#menu label.r output{float:right;color:var(--ink);font-weight:600}
-#menu .row2 input{display:block}.touch #set{bottom:auto;top:64px;left:20px;transform:none;font-size:17px;max-width:62vw;white-space:normal;text-align:left}.touch #lie{bottom:auto;top:18px}.touch #msg{top:34%}@media(orientation:landscape){.touch #msg{top:14%}}#bag [aria-pressed=true] small{color:#3c4a41}
-#menu details{margin-top:18px;font-size:14px;color:var(--dim)}#menu summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}#menu li{margin:4px 0}#menu ul{padding-left:18px;margin:0}
-#go{width:100%;min-height:54px;font-size:20px}
+#menu label.r{display:block;font-size:14px;color:var(--dim);margin-top:8px}#menu label.r output{float:right;color:var(--ink);font-weight:600}#menu .row2 input{display:block}#bag [aria-pressed=true] small{color:#3c4a41}
+#menu details{margin-top:18px;font-size:14px;color:var(--dim)}#menu summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}#menu li{margin:4px 0}#menu ul:not(.goals){padding-left:18px;margin:0}#menu a{color:var(--ink)}#menu:not([data-tab=play]) #credit{display:none}#credit{margin:0 0 10px;font-size:12px;line-height:1.35;color:var(--dim)}
+@media(min-width:760px) and (min-height:560px){#menu,#menu:not([data-tab=play]){right:auto;width:470px;background:linear-gradient(90deg,rgba(13,22,16,.95),rgba(13,22,16,.80))}#holes{grid-template-columns:repeat(6,1fr)}#holes button{font-size:12px;white-space:nowrap}}
+@media(orientation:landscape) and (max-height:559px){#menu,#menu:not([data-tab=play]){right:auto;width:min(560px,100%);background:rgba(13,22,16,.86);padding-top:calc(10px + var(--t))}#menu h1{font-size:34px}#menu .tab{margin-top:6px}#holes{grid-template-columns:repeat(6,1fr)}#holes button{font-size:12px;white-space:nowrap}#go{min-height:48px}#credit{display:none}}
 </style>
-<main id="menu" class="scroll" hidden>
-  <h1>Valbyparken</h1><p class="sub">Eighteen holes in Copenhagen. Mapped positions, real sun, any weather.</p>
+<main id="menu" data-tab="play" hidden>
+  <header><h1>Valbyparken</h1><p id="rank"></p></header>
+  <div class="tab scroll" data-tab="play">
+    <button id="daily"><b>Today’s three</b><span id="dWhat"></span><i id="dState"></i></button>
+  </div>
+  <div class="tab scroll" data-tab="holes">
+    <h2 id="par"></h2><ul class="goals" id="goals"></ul>
+    <div id="holes"></div>
+    <h2>Tee</h2><div class="seg" id="tee"></div>
+  </div>
+  <div class="tab scroll" data-tab="player"><div id="players"></div><button id="addp">Add player</button></div>
+  <div class="tab scroll" data-tab="set">
+    <h2>Throwing</h2><div class="seg" id="how"></div>
+    <p class="sub" style="margin:8px 0 0" data-how="pull">Look where the throw should go. Hold the disc and pull it back: farther is harder, sideways tips the disc and curves the throw. Let go when the marker is in the green. The line is where the throw would go with a clean release, and the notch marks the best power for it. Past full power the disc comes out late, nose up and fluttering.</p>
+    <p class="sub" style="margin:8px 0 0" data-how="click">Look where the throw should go: the line shows its direction and height. Click to fix both. Then two gauges run, disc angle and power, and a click stops each. The green stretch is where the throw ends closest to the basket. Past full power the disc comes out late, nose up and fluttering.</p>
+    <p class="sub" style="margin:8px 0 0" data-how="flick">Look where the throw should start. Hold the left button, pull the mouse back, then flick it forward. A straight flick flies straight; a faster one flies farther. The wheel tilts the disc; Shift and the wheel tips its nose.</p>
+    <label class="r" data-how="pull click">Marker speed <output id="po"></output><input type="range" id="pace" min="0.4" max="1.6" step="0.05"></label>
+    <label class="r" data-how="flick">Flick sensitivity <output id="so"></output><input type="range" id="sens" min="0.5" max="2" step="0.05"></label>
+    <h2>In flight</h2><div class="seg" id="cam"></div><h2>After a throw</h2><div class="seg" id="walk"></div>
+    <h2>Moment</h2><div class="seg" id="moment"></div>
+    <div class="row2" style="margin-top:8px"><label>Date<input type="date" id="date"></label><label>Time runs<select id="speed"><option value="1">As it happens</option><option value="60">A minute each second</option><option value="600">Ten minutes each second</option></select></label></div>
+    <label class="r">Time of day <output id="todo"></output><input type="range" id="tod" min="0" max="1439" step="1"></label>
+    <h2>Weather</h2><div class="seg" id="wx"></div><div class="seg" style="margin-top:6px"><button id="live" aria-pressed="false">Let it change while I play</button></div>
+    <label class="r">Wind <output id="wo"></output><input type="range" id="wind" min="0" max="16" step="0.5"></label>
+    <h2>Graphics</h2><div class="seg" id="quality"></div><p class="sub" id="fps" style="margin:6px 0 8px;font-size:14px"></p><div class="seg"><button id="mute" aria-pressed="false">Mute</button><button id="fulls">Full screen</button></div>
+    <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee, skips a flight, and goes on to the next hole</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With two gauges, Space also stops one. The right button or Backspace goes back one, and calls off a pull</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C changes between following the disc and your own eyes, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
+    <details><summary>Positions to check</summary><ul><li>Surveyed in OpenStreetMap, so exact: baskets 1, 4, 5, 14, 16 and 17, and eleven of the 54 tees</li><li>All other baskets and tees: the club map laid over mapped paths, good to about 6 m, in the worst case 14 m. Tees are moved along their line to the official length</li><li>Holes 3, 5, 7, 10, 15, 16 and 18: the surveyed points give up to 16 m more or less than the official length</li><li>Hole 13: basket good to about 5 m, tees at the official 37, 52 and 68 m</li><li>Mandos and drop zones: from the club map. Two mandos, on holes 6 and 8, stood on or close to the line and were moved aside by 1 and 7 m</li><li>Out of bounds: the club map's dotted lines, laid on the mapped paths</li><li>The lake on hole 17: drawn on the club map, missing in OpenStreetMap</li><li>Single trees on the lawns: from the club map, moved aside where they would stand in a fairway. Trees inside the woods are generated, and so are the widths of the lanes</li><li>Ground heights: guessed, no elevation data yet</li><li>The fallen trunk on hole 13, and the look of mats, signs and plates</li></ul></details>
+    <details><summary>Sources</summary><p>Unofficial fan game. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Course map and lengths from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Sky after Hillaire 2020. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, bark from ambientCG. Brand and disc names belong to their owners.</p></details>
+  </div>
+  <p id="credit">Unofficial fan game. Map © OpenStreetMap contributors. Disc data by Try Discs.</p>
   <button id="go" class="go">Play</button>
-  <h2>Hole</h2><div class="seg" id="holes"></div><p class="sub" id="par" style="margin:8px 0 0"></p>
-  <h2>Tee</h2><div class="seg" id="tee"></div>
-  <h2>Moment</h2><div class="seg" id="moment"></div>
-  <div class="row2" style="margin-top:8px"><label>Date<input type="date" id="date"></label><label>Time runs<select id="speed"><option value="1">As it happens</option><option value="60">A minute each second</option><option value="600">Ten minutes each second</option></select></label></div>
-  <label class="r">Time of day <output id="todo"></output><input type="range" id="tod" min="0" max="1439" step="1"></label>
-  <h2>Weather</h2><div class="seg" id="wx"></div><div class="seg" style="margin-top:6px"><button id="live" aria-pressed="false">Let it change while I play</button></div>
-  <label class="r">Wind <output id="wo"></output><input type="range" id="wind" min="0" max="16" step="0.5"></label>
-  <h2>Players</h2><div id="players"></div><button id="addp">Add player</button>
-  <h2>Throwing</h2><div class="seg" id="how"></div>
-  <p class="sub" style="margin:8px 0 0" data-how="click">Look where the throw should go: the line shows its direction and height. Click to fix both. Then two gauges run, disc angle and power, and a click stops each. The line shows where the throw would go, and the green stretch is where it ends closest to the basket. Past full power the disc comes out late, nose up and fluttering.</p>
-  <label class="r" data-how="click">Gauge speed <output id="po"></output><input type="range" id="pace" min="0.4" max="1.6" step="0.05"></label>
-  <p class="sub" style="margin:8px 0 0" data-how="flick">Look where the throw should start. Hold the left button, pull the mouse back, then flick it forward. A straight flick flies straight; a faster one flies farther. The wheel tilts the disc; Shift and the wheel tips its nose.</p>
-  <label class="r" data-how="flick">Flick sensitivity <output id="so"></output><input type="range" id="sens" min="0.5" max="2" step="0.05"></label>
-  <h2>Graphics</h2><div class="seg" id="quality"></div><div class="seg" style="margin-top:6px"><button id="mute" aria-pressed="false">Mute</button><button id="fulls">Full screen</button></div>
-  <details><summary>Keys</summary><ul><li>W A S D walks, Shift jogs, the mouse looks</li><li>F goes straight to your disc or the tee, and on to the next hole</li><li>Tab or 1 to 9 picks a disc, R changes grip</li><li>Q and E tilt the disc, Z and X tip the nose</li><li>With clicks, Space also stops a gauge, and the right button or Backspace goes back one</li><li>With flicks, hold Space for a throw without the mouse</li><li>M hides the map and the markers</li><li>C follows the disc in flight, T shows the scorecard</li><li>L lights the disc and the basket</li></ul></details>
-  <details><summary>Positions to check</summary><ul><li>Surveyed in OpenStreetMap, so exact: baskets 1, 4, 5, 14, 16 and 17, and eleven of the 54 tees</li><li>All other baskets and tees: the club map laid over mapped paths, good to about 6 m, in the worst case 14 m. Tees are moved along their line to the official length</li><li>Holes 3, 5, 7, 10, 15, 16 and 18: the surveyed points give up to 16 m more or less than the official length</li><li>Hole 13: basket good to about 5 m, tees at the official 37, 52 and 68 m</li><li>Mandos and drop zones: from the club map. Two mandos, on holes 6 and 8, stood on or close to the line and were moved aside by 1 and 7 m</li><li>Out of bounds: the club map's dotted lines, laid on the mapped paths</li><li>The lake on hole 17: drawn on the club map, missing in OpenStreetMap</li><li>Single trees on the lawns: from the club map, moved aside where they would stand in a fairway. Trees inside the woods are generated, and so are the widths of the lanes</li><li>Ground heights: guessed, no elevation data yet</li><li>The fallen trunk on hole 13, and the look of mats, signs and plates</li></ul></details>
-  <details><summary>Sources</summary><p>Unofficial fan game. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Course map and lengths from the <a href="https://mhaegeman.github.io/kbh-disc-golf/">Valbyparken Disc Golf site</a>. <a href="https://trydiscs.com">Disc data by Try Discs</a>, dimensions from the PDGA list where known. Flight model after <a href="https://doi.org/10.1007/s12283-022-00390-5">Giljarhus et al. 2022</a>. Sky after Hillaire 2020. Trees grown with <a href="https://github.com/dgreenheck/ez-tree">EZ-Tree</a>, bark from ambientCG. Brand and disc names belong to their owners.</p></details>
+  <nav id="nav"><button data-tab="play">Play</button><button data-tab="holes">Holes</button><button data-tab="player">Player</button><button data-tab="set">Settings</button></nav>
 </main>
+<style>
+.sheet{margin:auto auto 0;width:min(560px,100vw);max-height:min(74dvh,640px);border-radius:16px 16px 0 0;padding:16px 18px calc(16px + var(--b));background:rgba(16,26,20,.93)}.sheet[open]{display:flex;flex-direction:column;gap:10px;animation:rise .32s ease-out}.sheet::backdrop{background:none}@keyframes rise{from{transform:translateY(60%);opacity:0}}
+.sheet .foot{display:flex;gap:8px}.sheet .foot button{flex:1;min-height:52px;padding:0 8px}.sheet .foot .go{flex:2;font-size:19px}
+#rHead{display:flex;align-items:baseline;gap:12px}#rHead h2{font-size:40px;font-style:italic}#rHead span{font:600 20px/1 var(--num);color:var(--dim)}
+#res .goals{margin:0}#res .goals li{font-size:17px;color:var(--dim)}#res .goals .got{color:var(--ink)}#res .new .st{animation:win .5s cubic-bezier(.2,1.8,.4,1) both}@keyframes win{from{transform:scale(0) rotate(-90deg)}}
+#res .xp{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--dim)}#res .xp b{color:var(--ink)}#res .up{font:italic 700 26px/1 var(--num);color:var(--green)}
+#rDay{white-space:pre-line;font:600 19px/1.45 var(--num);margin:0}
+#tray .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#tray .grid button{padding:8px 4px;line-height:1.15;min-height:62px}#tray b{display:block;font:italic 700 18px/1.1 var(--num)}#tray small{color:var(--dim);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}#tray [aria-pressed=true] small{color:#3c4a41}
+@media(orientation:landscape) and (max-height:559px){.sheet{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(420px,60vw);border-radius:16px 0 0 16px}}
+</style>
+<dialog id="res" class="sheet" aria-label="Hole finished"><div id="rHead"><h2></h2><span></span></div><div class="scroll" id="rBody"></div><div class="foot"><button id="rAgain">Again</button><button id="rCard">Scorecard</button><button id="rNext" class="go" autofocus></button></div></dialog>
+<dialog id="tray" class="sheet" aria-label="Your bag"><div class="scroll grid"></div><div class="foot"><button id="tEdit">Change the bag</button><button id="tX" class="go">Done</button></div></dialog>
 <style>
 #card table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#card td,#card th{padding:9px 6px;text-align:center;border-bottom:1px solid var(--line)}#card th{color:var(--dim);font-weight:500}#card td:first-child,#card th:first-child{text-align:left;padding-left:18px;font-weight:600}
 </style>

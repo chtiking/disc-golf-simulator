@@ -1,6 +1,7 @@
-// Throwing by clicks. You aim by looking: the first click takes direction and height from there. Then two gauges run, each stopped
-// by a click. No page and no drawing in here, so the tests can play it.
+// Throwing. You aim by looking: the first click or touch takes direction and height from there. Then either two gauges run, each
+// stopped by a click (Shot), or you pull the disc back and let go in time (Pull). No page and no drawing in here, so the tests can play it.
 import { Throw, ruling, remaining, THROW } from './sim.js';
+import { bands } from './progress.js';
 
 export const STEPS = ['hyzer', 'power'], STOPS = 33;
 const deg = (v, a, b, zero) => (Math.round(v) ? `${Math.abs(Math.round(v))}° ${v > 0 ? a : b}` : zero);
@@ -66,4 +67,36 @@ export class Shot {
   click() { this.good[this.key] = this.onZone; if (this.i === STEPS.length - 1) return true; this.i++; this.start(); return false; }
   /** One gauge back. False when there is none, which means the throw is called off. */
   back() { if (!this.i) return false; this.i--; delete this.good[this.key]; this.start(); return true; }
+}
+
+/**
+ * One thumb: pull the disc back for power, sideways for its angle, and let go while the marker swings through the middle.
+ * Where the marker is when you let go is where the disc leaves: left of the middle starts it left, right starts it right.
+ */
+export class Pull {
+  /** make, type, left, tee, reach and lift as for Shot. power: the best one, shown as advice. skill: steps in the skill this throw needs. slip: 0 a dry disc, 1 a soaked one. */
+  constructor({ make, type, left, tee, reach, lift, power, skill = 0, slip = 0, pace = 1 }) {
+    this.make = make; this.tee = tee; this.reach = reach; this.pace = pace; this.side = THROW[type].spin * (left ? -1 : 1); this.max = type === 'putt' ? 25 : 40; this.best = power;
+    this.v = { lift, hyzer: 0, power: Pull.LO }; this.bands = bands(skill, slip); this.on = false; this.turn = 0; this.e = -1; this.line = null; this.fresh = true;
+  }
+  static LO = 0.15; static HI = 1.1; static SURE = 0.04; // a little room at full power, so a thumb can stop there
+  /** How far down a pull is for a power, as a share of the full pull. */
+  static depth = (power) => (power + (power > 1 ? Pull.SURE : 0) - Pull.LO) / (Pull.HI + Pull.SURE - Pull.LO);
+  /** x to the right and y down, as shares of the full pull. Under a tenth it is no throw yet, so sliding back calls it off. */
+  drag(x, y) {
+    y = Math.min(1, Math.max(0, y)); const a = Math.max(0, Math.min(1, Math.abs(x)) - 0.14) / 0.86; this.on = y > 0.1; // the first bit sideways is only a thumb that does not pull straight
+    const w = Pull.LO + y * (Pull.HI + Pull.SURE - Pull.LO); this.v.power = w > 1 ? Math.max(1, w - Pull.SURE) : w; this.v.hyzer = -Math.sign(x) * a * this.max * this.side || 0; this.fresh = true;
+  }
+  move(dt) {
+    if (!this.on) { this.turn = 0; this.e = -1; this.line = null; return; }
+    this.turn += dt * this.pace * 2 * Math.PI / (3 - 0.9 * this.v.power); this.e = -Math.cos(this.turn); // the harder the throw, the faster it swings
+    if (this.fresh) { this.line = preview(this.make(this.v, strain(this.v.power, this.side)), this.tee); this.fresh = false; }
+  }
+  get onZone() { return !!this.line && (this.line.holed || this.line.left < Math.max(3, this.reach * 0.08)); }
+  /** Lets go. null when it was no throw, else the grade, the values and what a poor release adds to them. */
+  release() {
+    if (!this.on) return null; const { good, great } = this.bands, a = Math.abs(this.e), s = Math.sign(this.e), hard = this.v.power > 1, slip = strain(this.v.power, this.side), x = Math.max(0, a - great) / (1 - great);
+    slip.late += a <= good ? 0 : s * (a <= great ? 1.5 * (a - good) / (great - good) : 1.5 + 8 * x); slip.wobble += 0.25 * x; slip.nose += 2 * x; // sizes are estimates
+    return { v: this.v, slip, grade: hard ? 'Too hard' : a <= good ? 'Perfect' : a <= great ? 'Great' : s * this.side > 0 ? 'Late' : 'Early' };
+  }
 }

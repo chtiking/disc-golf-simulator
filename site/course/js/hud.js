@@ -1,10 +1,10 @@
 // What lies over the picture: markers for the basket and your disc, the line of the coming throw, the map and the click gauge.
 import * as M from './mathx.js';
 import * as C from './course.js';
-import { STEPS } from './clicks.js';
+import { STEPS, Pull } from './clicks.js';
 import { LENS } from './shaders.js';
 
-const $ = (s) => document.querySelector(s), INK = '#f6f7f2', ORANGE = '#ff7a1a', GREEN = '#8be04e', SHADE = 'rgba(8,14,10,.75)';
+const $ = (s) => document.querySelector(s), INK = '#f6f7f2', ORANGE = '#ff7a1a', GREEN = '#8be04e', YELLOW = '#f7d420', SHADE = 'rgba(8,14,10,.75)';
 const FONT = (px) => `700 ${px}px "Barlow Condensed","Arial Narrow",sans-serif`;
 /** Sizes a canvas to its box and clears it. Returns its context and its size in page pixels. */
 function sheet(cv, o) { const d = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d', o); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
@@ -66,11 +66,38 @@ function drawMap(s) {
   path(route.map(([x, z]) => [x, 0, z]), 'rgba(246,247,242,.5)', 1.5, [5, 5]);
   const [tx, ty] = at(...hole.tee[s.tee]); g.fillStyle = INK; g.fillRect(tx - 5, ty - 2, 10, 4);
   for (const m of C.mandos) if (m.hole === hole.n) { const [x, y] = at(...m.p); arrow(g, x, y, Math.atan2(-(m.dir[0] * F[0] + m.dir[1] * F[1]), m.dir[0] * R[0] + m.dir[1] * R[1]), ORANGE, 6); } if (hole.dz) words(g, 'DZ', ...at(...hole.dz), 13, ORANGE);
-  if (s.shot || s.aim) { const L = (s.shot || s.aim).line; path(L.path.slice(0, L.touch + 1), INK, 2); path(L.path.slice(L.touch), INK, 2, [2, 3]); } if (s.fly) path(s.fly.trail, s.fly.color, 2.5);
+  if (s.pull?.line || s.shot || s.aim) { const L = (s.pull?.line ? s.pull : s.shot || s.aim).line; path(L.path.slice(0, L.touch + 1), INK, 2); path(L.path.slice(L.touch), INK, 2, [2, 3]); } if (s.fly) path(s.fly.trail, s.fly.color, 2.5);
   const [bx, by] = at(...B); basketSign(g, bx, by, 13, SHADE); basketSign(g, bx, by, 11, ORANGE);
   const dot = (p, c, r) => { const [x, y] = at(p[0], p[2]); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = c; g.fill(); g.lineWidth = r > 4 ? 2 : 1; g.strokeStyle = INK; g.stroke(); }; for (const d of s.discs) dot(d.p, d.color, 3); if (s.disc.show) dot(s.disc.p, s.disc.color, 5);
   const [mx, my] = at(s.me.x, s.me.z), c = Math.cos(s.me.yaw), n = Math.sin(s.me.yaw), t = Math.atan2(-(c * F[0] + n * F[1]), c * R[0] + n * R[1]); g.beginPath(); g.moveTo(mx, my); g.arc(mx, my, 36, t - 0.5, t + 0.5); g.closePath(); g.fillStyle = 'rgba(246,247,242,.24)'; g.fill(); arrow(g, mx, my, t, INK, 8); if (s.fly) dot(s.fly.p, s.fly.color, 5);
 }
+
+// --- The pull ------------------------------------------------------------------------------------------
+/** Where the disc is held and how far a full pull goes, in page pixels. Below it has to be room for the thumb. */
+export const puck = (w, h) => (h > w ? { x: w / 2, y: h * 0.74, r: Math.min(170, h * 0.2) } : { x: w - 128, y: Math.max(h * 0.44, Math.min(h - 200, 420)), r: Math.min(170, h * 0.42) });
+function drawPull(g, w, h, p, t) {
+  const c = puck(w, h), ring = (r, s, lw) => { g.beginPath(); g.arc(c.x, c.y, r, 0, 6.2832); g.lineWidth = lw; g.strokeStyle = s; g.stroke(); };
+  if (!p?.on) { const k = 0.5 + 0.5 * Math.sin(t * 3.2); g.globalAlpha = 0.55 + 0.35 * k; ring(50 + 4 * k, SHADE, 7); ring(50 + 4 * k, INK, 3); arrow(g, c.x, c.y + 72 + 6 * k, Math.PI / 2, INK, 9); g.globalAlpha = 1; return; }
+  const R = 118, top = -Math.PI / 2, span = 0.95, arc = (a, b, s, lw) => { g.beginPath(); g.arc(c.x, c.y, R, top + a * span, top + b * span); g.lineWidth = lw; g.strokeStyle = s; g.stroke(); }, { good, great } = p.bands, hard = p.v.power > 1;
+  g.lineCap = 'butt'; arc(-1.03, 1.03, SHADE, 28); arc(-1, 1, 'rgba(246,247,242,.25)', 18); arc(-great, great, YELLOW, 18); arc(-good, good, GREEN, 18);
+  const a = top + p.e * span, u = [Math.cos(a), Math.sin(a)]; for (const [s, lw] of [[SHADE, 11], ['#fff', 6]]) { g.beginPath(); g.moveTo(c.x + u[0] * (R - 20), c.y + u[1] * (R - 20)); g.lineTo(c.x + u[0] * (R + 20), c.y + u[1] * (R + 20)); g.lineWidth = lw; g.lineCap = 'round'; g.strokeStyle = s; g.stroke(); }
+  // The pull itself: a track down from the disc, a notch at the best power, red past full power.
+  const y = (power) => c.y + Pull.depth(power) * c.r, line = (y0, y1, s, lw) => { g.beginPath(); g.moveTo(c.x, y0); g.lineTo(c.x, y1); g.lineWidth = lw; g.strokeStyle = s; g.stroke(); }; line(c.y + 14, y(Pull.HI), SHADE, 12); line(c.y + 14, y(1), 'rgba(246,247,242,.3)', 6); line(y(1), y(Pull.HI), '#e2492b', 6); line(c.y + 14, y(p.v.power), hard ? '#e2492b' : INK, 6);
+  g.beginPath(); g.moveTo(c.x - 62, y(p.best)); g.lineTo(c.x + 62, y(p.best)); g.lineWidth = 7; g.strokeStyle = SHADE; g.stroke(); g.lineWidth = 3.5; g.strokeStyle = GREEN; g.stroke();
+  words(g, `${Math.round(p.v.power * 100)}%`, c.x, c.y - 72, 38, hard ? '#ff8a6b' : INK); const deg = Math.round(p.v.hyzer); words(g, deg ? `${Math.abs(deg)}° ${deg > 0 ? 'hyzer' : 'anhyzer'}` : 'flat', c.x, c.y - 44, 19);
+}
+/** A ribbon behind the disc, wide and bright at the disc, gone about thirty metres back. */
+function drawTrail(g, e, w, h, f) {
+  const k = h / (2 * Math.tan(e.fov / 2)), P = f.trail.slice(-54).map((p) => project(e, p, w, h)); while (P.length && P[0][2] < 0.6) P.shift(); const n = P.length; if (n < 4) return; const [q, z] = [P[0], P[n - 1]];
+  // One shape with a soft edge, not a row of strokes: those show as beads.
+  for (const [wide, col] of [[0.075, f.color], [0.022, f.clean ? '#ffffff' : f.color]]) {
+    const side = (s) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, r = Math.min(wide * 70, wide * k / p[2]) * (i / n) * s; return [p[0] - y / l * r, p[1] + x / l * r]; }), edge = [...side(1), ...side(-1).reverse()], paint = g.createLinearGradient(q[0], q[1], z[0], z[1] + 0.1);
+    paint.addColorStop(0, `${col}00`); paint.addColorStop(1, `${col}${wide > 0.05 ? '70' : 'd0'}`); g.fillStyle = paint; g.beginPath(); edge.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+  }
+}
+const CALM = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let bits = [];
+export function confetti(n) { if (CALM) return; const w = innerWidth, h = innerHeight; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.5, v = h * (0.5 + Math.random() * 0.75), l = i % 2; bits.push({ x: l ? w * 0.9 : w * 0.1, y: h * 0.72, vx: Math.cos(a) * v * 0.6 + (l ? -1 : 1) * w * 0.35, vy: Math.sin(a) * v, r: Math.random() * 6, s: 5 + Math.random() * 7, c: [ORANGE, YELLOW, GREEN, INK, '#35b5ff'][i % 5], t: 0 }); } }
+function drawBits(g, dt, h) { for (const b of bits) { b.t += dt; b.vy += h * 0.9 * dt; b.vx *= 1 - dt; b.vy *= 1 - 0.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += dt * 7; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.scale(1, Math.cos(b.r * 1.7)); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66); g.restore(); } bits = bits.filter((b) => b.y < h + 20 && b.t < 5); }
 
 // --- Gauge ----------------------------------------------------------------------------------------------
 function drawGauge(s) {
@@ -81,13 +108,14 @@ function drawGauge(s) {
 
 /** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
 export function drawHud(e, s) {
-  const [g, w, h] = sheet($('#hud')); $('#map').hidden = !s?.map; drawGauge(s?.shot); if (!s) return;
-  if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (!s.map) return; drawMap(s); const B = C.hole.basket;
-  const far = (p) => Math.hypot(p[0] - s.me.x, p[2] - s.me.z), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
+  const [g, w, h] = sheet($('#hud')); $('#map').hidden = !s?.map; drawGauge(s?.shot); if (!s) return; if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+  if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t); if (!s.map) return; drawMap(s); const B = C.hole.basket;
+  const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.ground(...B) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, ORANGE, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, ORANGE); });
   for (const m of C.mandos) if (m.hole === C.hole.n) { // the tree to pass, and on which side
     const p = [m.p[0], C.ground(...m.p) + 2.7, m.p[1]], [x, y, z] = project(e, p, w, h), d = far(p); if (z < 0.5 || d > 90 || x < 0 || x > w || y < 0) continue; const r = Math.sign(m.dir[0] * e.right[0] + m.dir[1] * e.right[2]) || 1; g.globalAlpha = C.smooth(90, 60, d) * C.smooth(2, 5, d); arrow(g, x + r * 12, y, r > 0 ? 0 : Math.PI, ORANGE, 8); words(g, `Pass ${r > 0 ? 'right' : 'left'}`, x, y - 20, 17, ORANGE); g.globalAlpha = 1;
   }
+  if (s.cine) return; // the camera is with the disc
   if (s.fly) { const [x, y, z] = project(e, s.fly.p, w, h), t = `${s.fly.far.toFixed(0)} m`; if (z > 0.1 && x > 0 && x < w && y > 0 && y < h) { g.beginPath(); g.arc(x, y, 15, 0, 6.2832); g.lineWidth = 2.5; g.strokeStyle = s.fly.color; g.stroke(); words(g, t, x, y + 30); } else pin(g, e, w, h, s.fly.p, 1, t, s.fly.color, (a, b) => discSign(g, a, b, 13, s.fly.color)); }
   else if (s.disc.show) pinned(s.disc.p, 1, 1, `${s.disc.name} ${far(s.disc.p).toFixed(0)} m`, s.disc.color, (x, y) => discSign(g, x, y, 13, s.disc.color));
 }

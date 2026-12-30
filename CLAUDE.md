@@ -14,11 +14,20 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 4. One open hole, then a review. **Skipped: the owner asked for all 18 at once.**
 5. All 18 holes and three layouts (red, yellow, white). **Built on 2026-12-29, waiting for a verdict.** The park is one piece; only the fine ground and the light change with the hole. The rose garden and the beach are not modelled.
 
+6. Mobile first and more fun. **Built on 2026-12-30 on branch `mobile-first`, waiting for a verdict from a real phone.** The owner's verdict on the 18 holes: "a decent game, a bit boring so far". Decided by the owner on 2026-12-30, after a look at Disc Golf Valley, Disc Golf Masters, Golf Clash and PGA Tour 2K25:
+   - Phone throw: drag to aim, then pull the disc back for power, sideways for disc angle, let go on a moving marker. One thumb. The two gauges stay as an option.
+   - Camera: throw from your own eyes, then follow the disc with a trail, slow motion near the basket. The eye view stays as a setting.
+   - Three stars a hole, 54 in all. A daily challenge: three holes, same weather and wind for everybody, one try, a streak, a result to share as text. No server.
+   - Player skills that grow with experience: power, accuracy and so on.
+   - Published on GitHub Pages when done. Not chosen: computer rivals, beat-my-throw links.
+   - Estimates to tune to the owner's feel: arm speed, timing windows and experience in `progress.js`; how far a thumb pulls, marker speed and what a bad release does in `Pull` (clicks.js); camera distance and slow motion in `follow.js`. Simulated players with human timing score 1 to 10 under par a round, so it may be too easy.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
 - Get someone who plays there to check the positions in the menu's list, first the lanes through the woods on holes 1, 6, 10 and 12: their widths (`WIDE` in course.js) are guesses.
-- Tune the click throw to the owner's feel. The first click takes direction and height from the look, by the owner's wish; keep it that way. Sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
+- Measure frames per second on the owner's phone (Settings shows it), light graphics draw 1 to 2 million triangles a frame.
+- Tune the pull and the click throw to the owner's feel. The first click takes direction and height from the look, by the owner's wish; keep it that way. Sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
 - Replace the estimates in `TARGETS` (site/range/js/tune.js) when real throws are measured.
 - Step 3 means replacing the skip part of `site/course/js/sim.js` with `simulate()` from `site/range/js/skip.js`, feeding it the course's height, wetness, frost and surface at each point, and keeping trees, chains and rules in sim.js. The course has 908 molds, the range has 5: the missing cross-section values (parting line, edge radius, flat, bead) must be estimated from the certified dimensions and marked as estimates.
 - Both pages now draw on the owner's graphics card, but the frame rate has not been measured. Do that.
