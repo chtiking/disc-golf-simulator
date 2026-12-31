@@ -1,4 +1,4 @@
-// The frame: shadows, sky, relit probes, HDR scene with MSAA, volumetric light, exposure, lens.
+// The frame: shadows, sky, relit probes, HDR scene, volumetric light, frames added up, exposure, lens.
 import { BENCHES, HEDGES, HOUSES } from './near.js';
 import { gl, initGL, Program, texture, target, free, bind, full, FULL_VS, buffer, vao, drop, image, unpack } from './gl.js';
 import { get } from './files.js';
@@ -11,6 +11,8 @@ import * as C from './course.js';
 import * as G from './geo.js';
 import { byId } from './discs.js'; import { lookOf, rgb } from './looks.js'; import { inkFor } from './prints.js'; import { KINDS as PACKS } from './packs.js'; import { stampImage, stampOf } from './stamps.js';
 
+/** The finished picture has every pixel of the screen up to this many, some 1340 across on a phone. Four million take about 250 MB with everything kept for the next frame (worked out, not measured). */
+const PIXELS = 4e6, FINE = 0.75;
 const NONE = [0, 0, 0, 0], BLACK = [0, 0, 0], SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash', ivy: 'ash', birch: 'smooth' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple', ivy: 'maple', birch: 'maple' };
 
@@ -20,7 +22,9 @@ const lights = new Map();
 export function light(n) { if (!lights.has(n)) lights.set(n, unpack(`data/light/${n}.json`).catch((e) => { lights.delete(n); throw e; })); return lights.get(n); }
 
 export async function makeRenderer(canvas, quality, progress) {
-  initGL(canvas); const Q = { low: { res: 0.56, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
+  initGL(canvas); const Q = { low: { res: 0.75, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110 }, high: { res: 1, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
+  // res and dpr are what a mode draws at first, in pixels per point: share of a picture of at most dpr. The picture on the screen is finer than that, so both become a share of it.
+  const own = window.devicePixelRatio || 1, fine = () => Math.min(own, Math.max(Q.dpr, Math.sqrt(PIXELS / Math.max(1, canvas.clientWidth * canvas.clientHeight)))), unit = Math.min(own, Q.dpr) / fine();
   const discs = new Map(), meshes = new Map(), metal = (h) => rgb(h).map((v) => (v / 255) ** 2.2); let pack;
   let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
   const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], herb: ['herb', S.herbVS, S.herbFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], veil: ['veil', FULL_VS, S.veilFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], air: ['air', FULL_VS, S.airFS], taa: ['frames', FULL_VS, S.taaFS], out: ['lens', FULL_VS, S.outFS] };
@@ -53,10 +57,11 @@ export async function makeRenderer(canvas, quality, progress) {
   
 
   function size() {
-    const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr), W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    const w = Math.max(2, Math.round(W * api.scale)), h = Math.max(2, Math.round(H * api.scale)); if (R && R.w === w && R.h === h && R.sum[0].w === W && R.sum[0].h === H) return; const keep = R?.sum[0].w === W && R.sum[0].h === H; if (R) { R.all.forEach(free); if (!keep) R.sum.forEach(free); }
+    const dpr = fine(), W = Math.max(2, Math.round(canvas.clientWidth * dpr)), H = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    const w = Math.max(2, Math.round(W * api.scale)), h = Math.max(2, Math.round(H * api.scale)), f = Math.max(FINE, api.scale), sw = Math.round(W * f), sh = Math.round(H * f); if (R && R.w === w && R.h === h && R.sum[0].w === sw && R.sum[0].h === sh) return; const keep = R?.sum[0].w === sw && R.sum[0].h === sh; R?.all.forEach(free);
     const mk = (a, b, f = 'rgba16f', o) => target([texture(a, b, f, o)]), dep = () => texture(w, h, 'depth', { nearest: true });
-    if (!keep) forget = true; R = { w, h, sum: keep ? R.sum : [0, 1].map(() => mk(W, H)), hdr: [0, 1].map(() => target([texture(w, h, 'rgba16f')], dep())), fog: [0, 1].map(() => mk(Math.ceil(w / Q.fog), Math.ceil(h / Q.fog))), ao: [0, 1].map(() => mk(w >> 1, h >> 1, 'rgba8')), bloom: [] }; for (let a = w >> 1, b = h >> 1, i = 0; i < 7 && a > 4 && b > 4; i++, a >>= 1, b >>= 1) R.bloom.push([mk(a, b), mk(a, b)]); R.all = [...R.hdr, ...R.fog, ...R.ao, ...R.bloom.flat()];
+    const sum = keep ? R.sum : [0, 1].map(() => mk(sw, sh)); if (!keep) { if (R && !forget) { const a = R.sum[1 - (frame & 1)], b = sum[1 - (frame & 1)]; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f); gl.blitFramebuffer(0, 0, a.w, a.h, 0, 0, b.w, b.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); } else forget = true; R?.sum.forEach(free); }
+    R = { w, h, sum, hdr: [0, 1].map(() => target([texture(w, h, 'rgba16f')], dep())), fog: [0, 1].map(() => mk(Math.ceil(w / Q.fog), Math.ceil(h / Q.fog))), ao: [0, 1].map(() => mk(w >> 1, h >> 1, 'rgba8')), bloom: [] }; for (let a = w >> 1, b = h >> 1, i = 0; i < 7 && a > 4 && b > 4; i++, a >>= 1, b >>= 1) R.bloom.push([mk(a, b), mk(a, b)]); R.all = [...R.hdr, ...R.fog, ...R.ao, ...R.bloom.flat()];
   }
   const inSight = (o, cam) => !o.far || Math.hypot(o.m[12] - cam[0], o.m[14] - cam[2]) < o.far;
   function lodFill(cam, VP) {
@@ -99,7 +104,7 @@ export async function makeRenderer(canvas, quality, progress) {
   }
 
   const api = {
-    quality, scale: Q.res, least: 0.4, most: Math.max(0.9, Q.res), kinds, sky, stat, white, G, tx, hand, shoe,
+    quality, scale: Q.res * unit, least: 0.5 * unit, most: 1, get share() { return R ? R.w * R.h / (canvas.clientWidth * canvas.clientHeight * own * own) : 0; }, kinds, sky, stat, white, G, tx, hand, shoe,
     /** Mesh, skin and surface of a disc of somebody's own. Skins that have not been asked for in a while make room. */
     disc(x) {
       const st = stampOf(x), here = st && stampImage(st), l = lookOf(x), k = [x.id, x.color, l.r, x.seed, x.n, here ? st.id : ''].join(); let m = discs.get(k); if (!meshes.has(x.id)) meshes.set(x.id, G.discMesh(byId.get(x.id)));
@@ -112,7 +117,7 @@ export async function makeRenderer(canvas, quality, progress) {
     hole(baked) { settle(baked); },
     render(s) {
       const pf = api.prof ? (n) => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4)); const t = performance.now(); api.prof[n] = (api.prof[n] || 0) + t - api.pt; api.pt = t; } : () => {}; if (api.prof) { bind(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); api.pt = performance.now(); }
-      size(); if (first || s.instant) forget = true; const asp = R.w / R.h, V = M.view(s.right, s.up, [-s.fwd[0], -s.fwd[1], -s.fwd[2]], s.cam), lens = M.persp(s.fov, asp, 0.06, 1400), still = M.mul(lens, V), jx = (halton(frame % 32 + 1, 2) - 0.5) / R.w, jy = (halton(frame % 32 + 1, 3) - 0.5) / R.h; lens[8] -= 2 * jx; lens[9] -= 2 * jy; const VP = M.mul(lens, V); if (first) prevVP = still;
+      size(); if (first || s.instant) forget = true; const asp = R.w / R.h, V = M.view(s.right, s.up, [-s.fwd[0], -s.fwd[1], -s.fwd[2]], s.cam), lens = M.persp(s.fov, asp, 0.06, 1400), rim = S.LENS[0] + S.LENS[1] * (asp * asp + 1) / 4; lens[0] /= rim; lens[5] /= rim; /* the lens never shows what lies past the corners: do not draw it */ const still = M.mul(lens, V), jx = (halton(frame % 32 + 1, 2) - 0.5) / R.w, jy = (halton(frame % 32 + 1, 3) - 0.5) / R.h; lens[8] -= 2 * jx; lens[9] -= 2 * jy; const VP = M.mul(lens, V); if (first) prevVP = still;
       gl.disable(gl.SCISSOR_TEST); frameBlock(s, VP); sky.update({ sun: s.sun, E: 10 * s.pre, haze: s.haze, cloud: s.cloud, instant: s.instant || first, speedUp: s.fast }); pf('sky'); shadows(s); if (api.prof) { bind(expo[0]); pf('shadow'); } frameBlock(s, VP);
       const lit = { uShadow: shTex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise, uHgt: hgt }, ex = { uTrueSun: s.sun, uLeafC: s.leafGIset, uBare: s.grass.map((v, i) => v * [0.10, 0.135, 0.04][i]), uGrid: grid }; for (let i = primed && !s.instant ? 1 : 5; i--;) gi.update(lit, ex, !primed || s.instant); primed = true; pf('gi');
       const cur = R.hdr[frame & 1]; bind(cur); scene(s, VP);
@@ -124,7 +129,7 @@ export async function makeRenderer(canvas, quality, progress) {
       let src = sum.tex[0]; R.bloom.forEach((b, i) => { bind(b[0]); P.down.use({ uT: src, uS: [0.5 / b[0].w, 0.5 / b[0].h], uFirst: i ? 0 : 1 }); full(); src = b[0].tex[0]; });
       pf('down'); const l = R.bloom.length - 1, ch = lastPre ? lastPre / s.pre : 1; bind(expo[1 - eCur]); P.exp.use({ uT: R.bloom[l][0].tex[0], uOld: expo[eCur].tex[0], uK: s.hold ? 0 : first || s.instant ? 1 : 1 - Math.exp(-s.dt * 1.5), uScale: ch, uMin: 0.03, uMax: 60, uKey: s.key0 }); full(); eCur = 1 - eCur; lastPre = s.pre;
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = l; i > 0; i--) { bind(R.bloom[i - 1][0]); P.up.use({ uT: R.bloom[i][0].tex[0], uS: [1 / R.bloom[i][0].w, 1 / R.bloom[i][0].h] }); full(); } gl.disable(gl.BLEND);
-      pf('up'); bind(null); P.out.use({ uT: sum.tex[0], uBloom: R.bloom[0][0].tex[0], uExp: expo[eCur].tex[0], uFade: s.fade ?? 1, uSat: s.sat, uGrain: 0.02 + 0.026 * s.night }); full(); prevVP = still; frame++; first = false; if (api.prof) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now(); api.prof.out = (api.prof.out || 0) + t - api.pt; }
+      pf('up'); bind(null); P.out.use({ uLens: S.LENS.map((v) => v / rim), uT: sum.tex[0], uBloom: R.bloom[0][0].tex[0], uExp: expo[eCur].tex[0], uFade: s.fade ?? 1, uSat: s.sat, uGrain: 0.02 + 0.026 * s.night }); full(); prevVP = still; frame++; first = false; if (api.prof) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const t = performance.now(); api.prof.out = (api.prof.out || 0) + t - api.pt; }
     },
   };
   return api;
