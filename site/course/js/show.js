@@ -1,8 +1,8 @@
 // What is held up before your eyes in the park: the three starters, a pack that opens, and the page for brands. Draws nothing itself: view() says what hangs where, main.js draws it with everything else.
 import * as M from './mathx.js'; import * as C from './course.js'; import { byId, chart, typeOf } from './discs.js'; import { inHand, madeOf } from './plastics.js'; import { colorOf, LEGENDS, lookOf, RARITY, rgb } from './looks.js'; import { CHOICE, choosePack, copy, EPIC_BY, finished, KINDS, LEGEND_BY, PLASTIC, STARTERS, tear } from './packs.js'; import { adds } from './adds.js'; import { numbers, saysOf, specs } from './says.js'; import { Opening } from './opening.js'; import { stampOf } from './stamps.js'; import { LENS } from './shaders.js';
 const $ = (s) => document.querySelector(s), lin = (h) => rgb(h).map((v) => (v / 255) ** 2.2), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), HAND = 0.107;
-/** Our words about the starters. The numbers behind them: 39 simulated rounds each with only this disc, give or take half a throw a round. */
-const SAYS = { 'Discraft|Buzzz': 'The hardest start: a throw or two more a round.', 'Axiom|Hex': 'A little longer than the Buzzz, and an easy start.', 'Innova|Mako3': 'The straightest, and as easy a start as the Hex.' };
+/** Our words about the starters. The numbers behind them: 72 simulated rounds each with only this disc end within a throw of each other, and at a new player's arm the Buzzz lands 2 to 3 m shorter. */
+const SAYS = { 'Discraft|Buzzz': 'A step shorter than the other two, and just as easy.', 'Axiom|Hex': 'A little longer than the Buzzz, and just as easy.', 'Innova|Mako3': 'The straightest by its numbers, and just as easy.' };
 
 /** Where to stand for a pack: chains in the distance, no trunk in the way, the sun over a shoulder so that it falls on what you hold. */
 export function vantage(h, sun) {
