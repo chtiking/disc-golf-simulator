@@ -16,6 +16,13 @@ for (const path of ['course/', 'preview/course/']) if (own || made(path)) test(`
   await until(p, () => document.querySelector('#res').open, wrong); const n = await p.evaluate(() => game.G.P[0].score[0]); assert.ok(n >= 2 && n < 12, `${n} throws`); await glad(p, wrong); await tap(p, '#rNext'); await until(p, () => game.hole.n === 2 && !document.querySelector('#res').open, wrong);
   await glad(p, wrong); await p.reload(); await ready(p); await wind(p); assert.deepEqual(await p.evaluate(() => [game.hole.n, game.G.P[0].score[0], game.S.players[0].xp > 0]), [2, n, true]); await glad(p, wrong); await cx.close();
 });
+// Every triangle Light does not draw is sharpness on a phone. Before point 17 of CLAUDE.md it drew 2.07 and 2.36 million a frame here, and 3.2 million every 16th time.
+if (own) test('Light keeps to its triangles', { timeout: 480000 }, async () => {
+  const { p, cx, wrong } = await phone('course/'); await ready(p); await wind(p); const r = await p.evaluate(async () => {
+    const G = WebGL2RenderingContext.prototype, by = (f, n) => { const draw = G[f]; G[f] = function (...a) { sum += n(a); return draw.apply(this, a); }; }, out = {}; let sum = 0; by('drawElements', (a) => a[1] / 3); by('drawElementsInstanced', (a) => a[1] / 3 * a[4]); by('drawArraysInstanced', (a) => (a[2] - 2) * a[3]); Object.defineProperty(game.R, 'scale', { get: () => 0.03, set() {} });
+    for (const h of [1, 13]) { await game.goTo(h); game.enter(); run(3); const l = []; for (let i = 0; i < 16; i++) { sum = 0; game.R.render(Object.assign(game.env, { instant: false })); l.push(sum / 1000); } out[h] = [l.reduce((a, x) => a + x) / 16, Math.max(...l)].map(Math.round); } return out;
+  }); assert.ok(r[1][0] < 550 && r[13][0] < 1050, `thousands a frame on hole 1 and 13: ${r[1][0]}, ${r[13][0]}`); assert.ok(r[13][1] < 1300, `at worst ${r[13][1]}`); assert.ok(r[1][0] > 150, 'the wood is gone'); await glad(p, wrong); await cx.close();
+});
 if (own) test('the skip range opens', { timeout: 120000 }, async () => { const { p, cx, wrong } = await phone('range/'); await p.waitForFunction(() => document.querySelector('#pshot').textContent.length > 20); await p.waitForTimeout(3000); assert.deepEqual(wrong, []); await cx.close(); });
 if (own) test('a file that does not arrive ends in a button, not in an endless wait', { timeout: 240000 }, async () => {
   const { p, cx } = await phone('course/'); await cx.route('**/oak_leaf.png', (r) => r.abort()); await p.reload(); await p.waitForFunction(() => document.querySelector('#load').className === 'bad'); assert.match(await p.textContent('#step'), /did not arrive/); await cx.unroute('**/oak_leaf.png'); await tap(p, '#load button'); await ready(p);
