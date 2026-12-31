@@ -1,5 +1,5 @@
 // The frame: shadows, sky, relit probes, HDR scene with MSAA, volumetric light, exposure, lens.
-import { BENCHES, HEDGES, HOUSES } from './near.js';
+import { HEDGES, HOUSES } from './near.js';
 import { gl, initGL, Program, texture, target, free, bind, full, FULL_VS, buffer, vao, drop, image, unpack } from './gl.js';
 import { get } from './files.js';
 import * as M from './mathx.js';
@@ -85,7 +85,7 @@ export async function makeRenderer(canvas, quality, progress) {
     const lit = { uShadow: shTex, ...gi.tex, uSkySH: sky.sh, uEnv: sky.env, uCov: sky.cov, uNoise: sky.noise }, gr = { uHgt: hgt, uCtl: ctl, uCtlN: ctlN, uGrid: grid, uNear: near, uShelBox: shelBox, uShel: shel };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); lodFill(s.cam, VP);
     const prop = (o) => { if (o.ghost || !inSight(o, s.cam)) return; if (o.sign) { o.tex = o.sign(); o.sign = null; } P.prop.use({ uM: o.m, uTex: o.tex || white, uColor: o.color || [1, 1, 1], uLook: o.look || NONE, uFoil: o.foil || BLACK, uInk: o.ink || BLACK, uTear: o.tear || NONE, uEmis: (o.emis || [0, 0, 0]).map((v) => v * s.pre), uGy: o.gy ?? 0, uSnowy: o.snowy ? 1 : 0, uHeld: o.held || 0, uHand: o.shadow === false ? 1 : 0, uHit: s.hit }); gl.bindVertexArray(o.mesh.v); gl.drawElements(gl.TRIANGLES, o.mesh.n, o.mesh.it, 0); }; P.prop.use(lit); for (const o of [...s.items, ...stat]) if (!o.front) prop(o);
-    if (api.sub) api.sub('props'); P.bark.use(lit); for (const k of kinds) { const b = BARK[k.sp]; P.bark.use({ ...treeUni(k, s), uTex: tx[b + '_bark'], uNrm: tx[b + '_bark_n'], uTint: k.sp === 'maple' ? [0.68, 0.62, 0.56, 1] : k.sp === 'hazel' ? [0.54, 0.43, 0.34, 1] : k.sp === 'birch' ? [1.2, 1.16, 1, 1] : [0.74, 0.67, 0.58, 1] }); for (const l of k.lods) if (l.n) { gl.bindVertexArray(l.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, wood(k, l, s), l.branches.it, 0, l.n); } }
+    if (api.sub) api.sub('props'); P.bark.use(lit); for (const k of kinds) { const b = BARK[k.sp]; P.bark.use({ ...treeUni(k, s), uTex: tx[b + '_bark'], uNrm: tx[b + '_bark_n'], uTint: k.sp === 'maple' ? [0.68, 0.62, 0.56, 1] : k.sp === 'hazel' ? [0.54, 0.43, 0.34, 1] : k.sp === 'birch' ? [0.9, 0.85, 0.76, 1] : [0.74, 0.67, 0.58, 1] }); for (const l of k.lods) if (l.n) { gl.bindVertexArray(l.branches.v); gl.drawElementsInstanced(gl.TRIANGLES, wood(k, l, s), l.branches.it, 0, l.n); } }
     if (api.sub) api.sub('bark'); P.leaf.use({ ...lit, uTwig: twig }); for (const k of kinds) { P.leaf.use({ ...treeUni(k, s), uTex: tx[LEAFT[k.sp] + '_leaf'], uTintL: s.tint[k.sp], uAut: s.aut[k.sp], uBlos: [k.sp === 'ivy' ? 0.8 : 0, 0, 0, k.sp === 'hawthorn' ? s.blossom : 0] }); for (const l of k.lods) if (l.n && l.leaves) { gl.bindVertexArray(l.leaves.v); gl.drawElementsInstanced(gl.TRIANGLES, cards(k, l, s), l.leaves.it, 0, l.n); } }
     if (api.sub) api.sub('leaf'); P.ter.use({ ...lit, ...gr, uMat: tx.soil, uGrassT: s.grass, uPrev: R.hdr[1 - (frame & 1)].tex[0], uPrevD: R.hdr[1 - (frame & 1)].depth }); gl.bindVertexArray(ground.v); gl.drawElements(gl.TRIANGLES, ground.n, ground.it, 0);
     if (api.sub) api.sub('terrain'); P.water.use(lit); gl.bindVertexArray(pond.v); gl.drawElements(gl.TRIANGLES, pond.n, pond.it, 0);
@@ -145,13 +145,18 @@ export async function makeRenderer(canvas, quality, progress) {
       // one blur a layer: a blur on every stroke takes seconds
       for (let i = 0; i < d.length; i += 4) out[i + ch] = d[i]; }, out = new Uint8Array(W * H * 4).fill(255);
     const path = (l) => { g.beginPath(); l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); }, line = (l, wd, s) => { path(l); g.lineWidth = wd; g.strokeStyle = s; g.stroke(); }, dot = (x, z, r, s) => { g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = s; g.fill(); };
-    run(1, () => { g.fillStyle = '#fff'; for (const p of [...C.WOODSX]) { path(p); g.closePath(); g.fill(); } }, 1.4);
+    run(1, () => { g.fillStyle = '#fff'; for (const p of [...C.WOODSX]) { path(p); g.closePath(); g.fill(); } g.lineCap = 'butt'; for (const { l, r } of C.lawns) { line(l, 2 * r, '#000'); dot(...l[0], r, '#000'); } g.lineCap = 'round'; }, 1.4);
     run(0, () => { // dirt
       g.globalCompositeOperation = 'lighter'; const here = (p) => p[0] > x0 - 9 && p[0] < x0 + w + 9 && p[1] > z0 - 9 && p[1] < z0 + h + 9; for (const t of C.trails) { const main = C.worn.includes(t); line(t, main ? 2.2 : 0.9, '#565656'); line(t, main ? 0.9 : 0.45, '#8a8a8a'); }
-      for (const q of C.holes) { const spots = [q.basket, ...Object.values(q.tee), ...(q.dz ? [q.dz] : [])]; spots.forEach((p, i) => { if (!here(p)) return; dot(...p, i ? 2.6 : 3.4, i ? '#666' : '#555'); dot(...p, i ? 1.4 : 1.7, i ? '#888' : '#999'); }); }
+      const bare = { 2: 5, 4: 4, 7: 5, 8: 6, 10: 6, 16: 3.6, 18: 8 }; for (const q of C.holes) { const spots = [...q.at.map((a) => a.basket), ...Object.values(q.tee), ...(q.dz ? [q.dz] : [])]; spots.forEach((p, k) => { if (!here(p)) return; const i = k >= q.at.length, r = !k && bare[q.n]; if (r) { dot(...p, r, '#555'); dot(...p, r * 0.7, '#555'); } dot(...p, i ? 2.6 : 3.4, i ? '#666' : '#555'); dot(...p, i ? 1.4 : 1.7, i ? '#888' : '#999'); }); }
       const r = C.rng(8); for (const t of C.worn) { const L = C.along(t, t.at(-1)).L; for (let i = 0; i < L * 3.8; i++) { const p = C.pointAt(t, r() * L); dot(p[0] + (r() - 0.5) * 4, p[1] + (r() - 0.5) * 4, 0.2 + r() * 0.5, '#444'); } }
+      for (const q of C.hills) if (here([q.x, q.z])) for (let i = 0; i < 40; i++) { const a = r() * 6.28, d = q.r * (0.25 + 0.55 * r()); dot(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, 0.15 + 0.4 * r(), '#ccc'); } // the sides of the two hills are trodden and torn
     }, 0.24);
-    run(2, () => { for (const l of C.gravel) line(l, 2.1, '#fff'); for (const l of [...C.asphalt, ...C.roads]) line(l, 2.6, '#fff'); }, 0.12); run(3, () => { for (const h of C.holes) for (const r of Object.values(h.route)) line(r, 11, '#fff'); }, 1.5); return texture(W, H, 'rgba8', { data: out, mips: false });
+    run(2, () => { for (const l of C.gravel) line(l, 2.1, '#fff'); for (const l of [...C.asphalt, ...C.roads]) line(l, 2.6, '#fff'); for (const [l, r] of C.pads) for (const [k, s] of [[0.7, '#444'], [0, '#999'], [-0.7, '#fff']]) line(l, 2 * r + k, s); }, 0.12); run(3, () => { // black: a meadow nobody mows, grey: mown now and then, white: kept short
+      const grey = '#4d4d4d', wide = { 4: 5, 5: 8, 6: 5, 7: 8, 8: 3, 9: 8, 12: 3.2, 13: 3, 14: 5, 15: 8 }; g.fillStyle = grey; g.fillRect(x0 - 9, z0 - 9, w + 18, h + 18); path(C.MEADOW); g.closePath(); g.fillStyle = '#000'; g.fill(); for (const l of C.gravel) line(l, 7, grey); line(C.holes[3].route.red, 24, grey); for (const q of C.holes) for (const t of Object.values(q.tee)) dot(...t, 7, grey);
+      for (const q of C.holes) for (const { route, basket } of q.at) { for (const r of Object.values(route)) line(r, wide[q.n] || 11, '#fff'); dot(...basket, 5, '#fff'); }
+      for (const q of C.hills) { dot(q.x, q.z, q.r * 0.86, '#1c1c1c'); if (q.flat > 1) dot(q.x, q.z, q.flat + 0.9, '#fff'); } // tussocks up the sides, short on top
+    }, 0.8); return texture(W, H, 'rgba8', { data: out, mips: false });
   }
   function settle(baked) {
     const l = Object.values(C.hole.route).flat(), x = l.map((p) => p[0]), z = l.map((p) => p[1]), lo = (v, m) => Math.max(m + 2, Math.floor((v - 16) / 2) * 2), hi = (v, m) => Math.min(m - 2, Math.ceil((v + 16) / 2) * 2), x0 = lo(Math.min(...x), C.GRID.x0), z0 = lo(Math.min(...z), C.GRID.z0), w = hi(Math.max(...x), C.GRID.x0 + C.GRID.w - 1) - x0, h = hi(Math.max(...z), C.GRID.z0 + C.GRID.h - 1) - z0, q = Math.min(9.4, 2048 / Math.max(w, h));
@@ -173,8 +178,8 @@ export async function makeRenderer(canvas, quality, progress) {
     const B = hole.basket, gyB = C.foot(hole), next = C.next(hole), nextTee = next.tee.white, plates = {}, face = C.front(hole), wall = hole.up > 0;
     const at = (x, y, z, a = 0) => M.model([Math.cos(a), 0, -Math.sin(a)], [0, 1, 0], [Math.sin(a), 0, Math.cos(a)], [x, y, z]), put = (mesh, m, o = {}) => stat.push({ mesh, m, snowy: true, ...o });
     put(wall ? G.basketMesh(hole.n) : bm, at(B[0], gyB, B[1]), { gy: gyB, far: 260 }); put(cm, at(B[0], gyB, B[1]), { gy: gyB, tex: chTex, far: 120 });
-    if (wall) { // the plinth: four black boards that lean in, and a lid
-      const { h, low, top } = C.PLINTH, m = new G.Mesh(), c = [38, 35, 33], y0 = -0.2, w0 = low + (low - top) * 0.2 / h; for (let i = 0; i < 4; i++) { const p = (r, y, s) => [[r, y, s], [-s, y, r], [-r, y, -s], [s, y, -r]][i]; m.quad([p(w0, y0, w0), p(w0, y0, -w0), p(top, h, -top), p(top, h, top)], [[0, 0], [0.75, 0], [0.6, h], [0.1, h]], c, 2); }
+    if (wall) { // the plinth: boards that lean in, and a lid. Bare wood on hole 18, black on hole 8
+      const { h, low, top } = C.PLINTH, m = new G.Mesh(), c = hole.n === 18 ? [142, 122, 98] : [38, 35, 33], y0 = -0.2, w0 = low + (low - top) * 0.2 / h; for (let i = 0; i < 4; i++) { const p = (r, y, s) => [[r, y, s], [-s, y, r], [-r, y, -s], [s, y, -r]][i]; m.quad([p(w0, y0, w0), p(w0, y0, -w0), p(top, h, -top), p(top, h, top)], [[0, 0], [0.75, 0], [0.6, h], [0.1, h]], c, 2); }
       m.box([0, h - 0.012, 0], [top + 0.004, 0.014, top + 0.004], c, 2); put(m.build(), at(B[0], gyB - hole.up, B[1], -face), { gy: gyB - hole.up, far: 260 });
     }
     // Round number plate above the chains, with the arrow that points to the next tee.
@@ -190,24 +195,26 @@ export async function makeRenderer(canvas, quality, progress) {
       x.lineJoin = x.lineCap = 'round'; x.strokeStyle = '#f6f4e6'; x.lineWidth = 11; x.beginPath(); flat.forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](128 + (u - mid) * k, 40 - v * k)); x.stroke(); x.fillStyle = '#ff7a1a'; x.beginPath(); x.arc(128 - mid * k, 40, 13, 0, 7); x.fill();
       x.textAlign = 'center'; x.font = 'condensed 800 150px "Bricolage Grotesque",sans-serif'; x.lineWidth = 20; x.strokeStyle = '#173324'; x.strokeText(hole.n, 128, 182); x.fillStyle = '#fff'; x.fillText(hole.n, 128, 182);
     });
-    for (const t in hole.tee) { // turf mat in a plank frame, and left of its front the post with the sign
-      const p = hole.tee[t], q = C.pointAt(hole.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]), y = C.ground(...p), m = new G.Mesh(); m.box([-1.25, 0.0, 0], [1.5, 0.03, 0.75], [62, 92, 58], t === 'red' ? 0 : 3); if (t === 'red') { m.p.length = m.n.length = m.c.length = m.t.length = m.i.length = 0; }
-      for (const s of [-1, 1]) m.box([-1.25, 0.012, s * 0.785], [1.57, 0.045, 0.035], [112, 88, 62], 2); m.box([0.285, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2); m.box([-2.785, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2);
+    for (const t in hole.tee) { // turf mat, and left of its front the post with the sign
+      const p = hole.tee[t], q = C.pointAt(hole.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]), y = C.ground(...p), m = new G.Mesh(); if (t !== 'red') m.box([-1.25, 0.0, 0], [1.5, 0.03, 0.75], [30, 112, 56], 3); // a loose mat, bright green on the photos; red tees are bare ground
+      if (hole.n === 11 && t === 'yellow') { for (const s of [-1, 1]) m.box([-1.25, 0.012, s * 0.785], [1.57, 0.045, 0.035], [112, 88, 62], 2); m.box([0.285, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2); m.box([-2.785, 0.012, 0], [0.035, 0.045, 0.75], [112, 88, 62], 2); } // the one with a plank edge
       const same = Object.keys(hole.tee).filter((q) => hole.tee[q].join() === p.join()), z = -1.35; if (same[0] === t) { m.tube([0.1, -0.1, z], [0.1, 0.4, z], 0.07, 0.07, 14, [92, 74, 56], 2); same.forEach((q, i) => m.tube([0.1, 0.31 - i * 0.09, z], [0.1, 0.39 - i * 0.09, z], 0.072, 0.072, 14, rgbOf(q), 0)); }
       put(m.build(), at(p[0], y, p[1], -a), { gy: y, far: 160 }); if (same[0] !== t) continue;
       const c = Math.cos(a), g = Math.sin(a), k = Math.SQRT1_2, M0 = M.model([-g, 0, c], [c * k, k, g * k], [-c * k, k, -g * k], [p[0] + c * 0.09 - g * z, y + 0.46, p[1] + g * 0.09 + c * z]); put(plates.face ||= card(0.125, 0.125), M0, { gy: y, sign: map, snowy: false, far: 90 }); put(back, M0, { gy: y, far: 120 });
     }
     if (hole.dz) { const y = C.ground(...hole.dz); put(new G.Mesh().box([0, 0.32, 0], [0.045, 0.32, 0.045], [225, 110, 30], 0).build(), at(hole.dz[0], y, hole.dz[1]), { gy: y, far: 120 }); }
-    for (const { hole: n, p, dir } of C.mandos) if (n === hole.n) { // an arrow on the trunk, facing the tee
+    if (hole.n === C.gate.n) { const y = C.ground(...C.gate.p); put(G.gateMesh(C.gate.bars), at(C.gate.p[0], y, C.gate.p[1], -C.gate.a - Math.PI / 2), { gy: y, far: 260 }); }
+    for (const { hole: n, p, dir, gate } of C.mandos) if (n === hole.n && !gate) { // a red arrow on the trunk, facing the tee
       const w = hole.tee.white, sd = Math.sign((w[0] - p[0]) * -dir[1] + (w[1] - p[1]) * dir[0]) || 1, nx = -dir[1] * sd, nz = dir[0] * sd, y = C.ground(...p), rt = Math.sign(dir[0] * nz - dir[1] * nx); // +x of a card facing (nx, nz) is (nz, -nx)
-      const img = () => G.canvasTex(256, 160, (x) => { x.fillStyle = '#f1f3ec'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#ff6a10'; x.translate(128, 80); x.scale(rt, 1); x.beginPath(); x.moveTo(-104, -24); x.lineTo(20, -24); x.lineTo(20, -66); x.lineTo(108, 0); x.lineTo(20, 66); x.lineTo(20, 24); x.lineTo(-104, 24); x.fill(); }), T = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25];
-      put(card(0.36, 0.225), at(T[0] + nx * 0.27, y + 2.1, T[1] + nz * 0.27, Math.atan2(nx, nz)), { gy: y, sign: img, far: 160 }); put(new G.Mesh().box([0, 0, -0.012], [0.365, 0.23, 0.008], [92, 72, 50], 2).build(), at(T[0] + nx * 0.27, y + 2.1, T[1] + nz * 0.27, Math.atan2(nx, nz)), { gy: y, far: 160 });
+      const img = () => G.canvasTex(256, 160, (x) => { x.clearRect(0, 0, 256, 160); x.fillStyle = '#d0281c'; x.translate(128, 80); x.scale(rt, 1); x.beginPath(); x.moveTo(-104, -24); x.lineTo(20, -24); x.lineTo(20, -66); x.lineTo(108, 0); x.lineTo(20, 66); x.lineTo(20, 24); x.lineTo(-104, 24); x.fill(); }), T = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25];
+      put(card(0.36, 0.225), at(T[0] + nx * 0.27, y + 2.1, T[1] + nz * 0.27, Math.atan2(nx, nz)), { gy: y, sign: img, far: 160 }); 
     }
   }
   /** What stands in the park besides the course: hedges and houses, lamps, a bench, a cabinet and trunks on the ground. */
   function landmarks() {
     const put = (mesh, x, z, a, o) => { const y = C.ground(x, z), c = Math.cos(a), s = Math.sin(a); stat.push({ mesh, m: M.model([c, 0, s], [0, 1, 0], [-s, 0, c], [x, y, z]), gy: y, snowy: true, ...o }); }, lamp = G.lampMesh();
-    stat.push({ mesh: G.farMesh(HEDGES, HOUSES, C.ground), m: IDENT, gy: 0, snowy: true, shadow: false }); for (const p of C.lamps) put(lamp, ...p, 0, { far: 220 }); const seat = G.benchMesh(); put(seat, ...C.bench.p, C.bench.a, { far: 160 }); for (const p of BENCHES) put(seat, ...p, 0, { far: 160 });
+    stat.push({ mesh: G.farMesh(HEDGES, HOUSES, C.ground), m: IDENT, gy: 0, snowy: true, shadow: false }); for (const p of C.lamps) put(lamp, ...p, 0, { far: 220 }); const seat = G.benchMesh(); for (const b of C.benches) put(seat, ...b.p, b.a, { far: 160 }); stat.push({ mesh: G.stoneMesh(C.stones, C.ground), m: IDENT, gy: 0, snowy: true, shadow: false });
+    for (const q of C.stumps) put(G.stumpMesh(q), ...q.p, 0, { far: 160 });
     put(new G.Mesh().box([0, 0.9, 0], [0.24, 0.9, 0.55], [116, 124, 128], 0).build(), ...C.cabinet, C.bench.a, { far: 200 });
     for (const { a, b, r, up } of C.bars.slice(0, 2)) { const y = (q) => C.ground(...q); stat.push({ mesh: new G.Mesh().tube([a[0], y(a) + up, a[1]], [b[0], y(b) + up * 0.9, b[1]], r, r * 0.85, 20, [96, 78, 60], 2, true).build(), m: IDENT, gy: y(a), snowy: true }); }
   }

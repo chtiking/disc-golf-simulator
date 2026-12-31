@@ -1,5 +1,5 @@
 // The rules of a round where they meet the page: menus, reloads, a second player, the daily challenge, a second tab. Drawing is off and time is wound by hand.
-import test, { describe } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { phone, ready, tap } from './phone.mjs';
+import test, { describe } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { phone, ready, tap } from './phone.mjs'; import { holes } from '../site/course/js/course.js';
 const bag = [{ id: 'Discraft|Buzzz', g: 177, color: '#ff5a36' }], who = (name, o) => ({ name, left: false, bag, xp: 0, kept: true, ...o }), KEY = 'valby18';
 /** The game with time standing still. hand(p) gives it back after a reload. */
 async function open(o = {}) { const g = await phone('course/', { still: true, ...o }); await hand(g.p); return g; }
@@ -121,8 +121,8 @@ describe('a round and the page', { concurrency: 4 }, () => {
     const one = who('Ada', { packs: [], shelf: [{ id: 'Axiom|Hex', g: 175, color: '#35b5ff', p: 'tough', w: 0, r: 0, seed: 5 }] }); one.bag = []; const { p, cx } = await open({ save: { S: { players: [one], home: true } } }); await eq(p, () => [game.S.players[0].bag.map((x) => x.id), game.S.players[0].shelf.length], [['Axiom|Hex'], 0]); await cx.close();
     const { kept, ...old } = who('Bo', { pick: true }); const g = await open({ save: { S: { players: [old] } } }); await eq(g.p, () => document.querySelector('#note').open, false); await g.cx.close();
   });
-  // Eighteen holes with a short film each: the disc moves a metre to the east in every picture.
-  const reel = [20000, 200, -3000, 0, 0, ...Array(20).fill([100, 0, 0, 0, 0]).flat()], whole = (from, n = 3) => Object.fromEntries(Array.from({ length: 19 - from }, (_, i) => [from + i, { n, tee: 'yellow', t: [reel, reel] }]));
+  // Eighteen holes with a short film each: the disc moves a metre to the east in every picture and ends at the basket.
+  const whole = (from, n = 3) => Object.fromEntries(holes.slice(from - 1).map(({ n: k, basket: [x, z] }) => { const reel = [Math.round(x * 100) - 2000, 200, Math.round(z * 100), 0, 0, ...Array(20).fill([100, 0, 0, 0, 0]).flat()]; return [k, { n, tee: 'yellow', t: [reel, reel] }]; }));
   test('your best round flies beside you, but only when you play alone in a round of your own', async () => {
     const { p, cx, wrong } = await open({ save: { S: { players: [who('Ada', { packs: [], top: { yellow: { n: 54, day: '2026-12-29', holes: whole(1) } } })] } } }); await tap(p, '#go'); await eq(p, () => !!game.rival, false); await see(p, () => { toss(0.7); run(0.3); }); const t = await see(p, () => [game.rival.t, game.fl.th.t]); assert.ok(t[0] > 0.2 && Math.abs(t[0] - t[1]) < 0.1, t.join());
     await p.reload(); await hand(p); await eq(p, () => Object.keys(saved().S.players[0].top.yellow.holes).length, 18); await tap(p, '#go'); await see(p, () => { near(60); toss(0.6); }); assert.ok(await see(p, () => !!game.rival)); await see(p, () => { game.settle(); out(); }); await until(p, () => shown('#res')); assert.match(await p.textContent('#rSub'), /best round/); await p.keyboard.press('Escape'); await until(p, () => game.hole.n === 2 && !shown('#res'));

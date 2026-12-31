@@ -1,7 +1,7 @@
 // One throw from release to rest: air, trees, chains, ground, water. Shared by the game, the
 // aiming preview, the caddie and the tests.
 import { step, body, release, DT, G } from './physics.js';
-import { mandos, foot, front, PLINTH, ground, groundNormal, shelter, treesNear, surface, outOfBounds, along, pointAt, bars, water, rng } from './course.js';
+import { mandos, gate, smooth, toGate, foot, front, PLINTH, ground, groundNormal, shelter, treesNear, surface, outOfBounds, along, pointAt, bars, water, rng } from './course.js';
 
 export const BASKET = { tray: 0.6, rim: 0.82, chainTop: 1.32, top: 1.44, r: 0.33, chainR: 0.29, pole: 0.035, ends: 0.7, gather: 0.085 };
 /** How far from the pole a chain hangs at a height. It is slack: it drops first and turns in late. The slack, and how much a loose chain catches, are estimates. */
@@ -64,7 +64,7 @@ export class Throw {
     this.t += DT; this.spinAngle += s[9] * DT;
     if (this.m.length && (s[0] !== px || s[2] !== pz)) for (const m of this.m) {
       const c = cross([px, pz], [s[0], s[2]], m.p, m.end);
-      if (c) this.missedMando = this.missedMando === m ? null : m;
+      if (c && !(s[1] - ground(...m.p) < m.over)) this.missedMando = this.missedMando === m ? null : m;
     }
     if (this.o.hole && ++this.obTick % 6 === 0 && this.mode !== 'rest' && !outOfBounds(this.o.hole.n, s[0], s[2])) this.lastIn = [s[0], s[2]];
     if (this.t > 25) this.rest();
@@ -108,10 +108,10 @@ export class Throw {
     if (s[1] < w + 0.02 && g < w) { this.say('splash', this.speed); s[1] = w - 0.05; return this.rest(); }
     if (s[1] - tip * 0.85 <= g + 0.012) this.land(g, tip);
   }
-  /** Against a trunk on the ground or the bench, in the air, sliding and rolling alike. True when the disc was turned back. */
+  /** Against a trunk on the ground, a stump, the bench or the gate, in the air, sliding and rolling alike. True when the disc was turned back. */
   bar() {
     const s = this.s; let met = false; if (!this.o.open) for (const bar of bars) {
-      const A = bar.a, B = bar.b; if (Math.abs(s[0] - A[0]) > 9 || Math.abs(s[2] - A[1]) > 9) continue; const ux = B[0] - A[0], uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[2] - A[1]) * uz) / (ux * ux + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - ground(A[0] + ux * u, A[1] + uz * u) - bar.up, d = Math.hypot(lx, ly, lz) || 1e-6;
+      const A = bar.a, B = bar.b; if (Math.abs(s[0] - A[0]) > 9 || Math.abs(s[2] - A[1]) > 9) continue; const y0 = ground(...A) + bar.up, ux = B[0] - A[0], uy = ground(...B) + (bar.to ?? bar.up) - y0, uz = B[1] - A[1], u = Math.max(0, Math.min(1, ((s[0] - A[0]) * ux + (s[1] - y0) * uy + (s[2] - A[1]) * uz) / (ux * ux + uy * uy + uz * uz))), lx = s[0] - A[0] - ux * u, lz = s[2] - A[1] - uz * u, ly = s[1] - y0 - uy * u, d = Math.hypot(lx, ly, lz) || 1e-6;
       if (d < bar.r + 0.09) { const nx = lx / d, ny = ly / d, nz = lz / d, v = s[3] * nx + s[4] * ny + s[5] * nz; if (v < 0) { met = true; this.say(bar.is, -v); s[3] -= 1.3 * v * nx; s[4] -= 1.3 * v * ny; s[5] -= 1.3 * v * nz; s[3] *= 0.7; s[5] *= 0.7; s[9] *= 0.6; s[0] += nx * (bar.r + 0.09 - d); s[2] += nz * (bar.r + 0.09 - d); } }
     }
     return met;
@@ -215,6 +215,7 @@ export function ruling(th, hole, tee) {
 }
 /** Metres of hole left from a spot, following the fairway around its bends. */
 export function remaining(hole, tee, x, z) {
+  const g = toGate(hole, [x, z]); if (g) return g.d + Math.hypot(hole.basket[0] - gate.p[0], hole.basket[1] - gate.p[1]) + 30 * smooth(0.5, 0.9, (g.side - 0.8) / g.d); // too far to the side to throw through the gate and on: about half a throw lost, an estimate
   const line = hole.route[tee], a = along(line, [x, z]), direct = Math.hypot(hole.basket[0] - x, hole.basket[1] - z);
   return line.length < 3 || direct < 35 ? direct : Math.max(direct, a.L - a.s + a.d * 0.7);
 }

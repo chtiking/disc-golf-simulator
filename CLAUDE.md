@@ -94,6 +94,16 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc in the air, sliding and rolling (`bars` in course.js, `bar()` in sim.js); lamps, hedges and houses do not.
    - All of it is under 10,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
 
+19. The course from 28 new photos, the club map as a drawing and a video of April 2026. **Built on 2026-12-31 on branch `real-course`, waiting for a verdict.** Photos, map file and video are the owner's or others' and were only looked at: never commit, copy or trace them. Where the video disagrees with an older photo, the video wins.
+   - Winter baskets: 4, 14 and 15 stand elsewhere from November to March (`at`, `season`, `wintry` in course.js). `C.season(month)` swaps them; the date is the player's. The daily takes its own month.
+   - `MARKED` in seen.js overrules survey and drawing in `npm run place`: tees, baskets, the points a line passes (`V`) and the tree of a mando (`A`). Use it for the next confirmed spot.
+   - Hole 8 has a gate, the owner's words: planks over a tree left and right, a plank on top 3 to 4 m up. `gate` in course.js, three arrows of the club map meet there. A disc bounces off it, passing outside or over the top is a miss. `toGate` tells the caddie, `remaining` and `ahead` about it: without that a player beside the gate needed 8 throws, now 4 to 5.
+   - `bars` now also stand upright or lean (`to`: the height at the other end): gate, stumps, logs, benches.
+   - Hole 15 has its hill: the owner says some 2 m, a height profile gives 1.4 m, 1.6 m is built. A second one stands by the path on hole 4. Both are lumpy in `ground`, so play feels it.
+   - `none` in `SEEN` lists registered trunks that photos show as empty lawn. Left out as probably felled: the leaning birch on hole 1 and the giant by the white tee of 2. The ivy on holes 1 to 3 is gone in the video. One oak behind basket 8 is left out because it would block red tee 4: one of the two holes lies some metres off.
+   - Estimates: every size of the gate, plinth colours, stumps, bare soil and sand round the baskets (`bare` in render.js, `pads`), the outline of the meadow, when the hawthorn leafs.
+   - Seen in the video and not built: picnic tables, the boulder on 7, the brush piles on 12, blue flowers in spring, planks round the mats of 15 and 18, a sign board by tee 11.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
@@ -121,5 +131,5 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 - 6 baskets and 11 tees are surveyed in OpenStreetMap; the rest is the club drawing over mapped paths, good to about 6 m, 14 m at worst. On holes 3, 5, 7, 10, 15, 16 and 18 surveyed points give lengths up to 14 m off the official ones.
 - Photos of the course on DGCourseReview still follow the old order of the tees: their hole 1 is today's hole 11, says the owner. Match a photo by what it shows, never by its number.
 - Stems that are neither registered nor in `seen.js` are generated. Three registered trunks stand inside mapped houses.
-- Registered trunks near the white tees of holes 1 and 2 do not show in the photos taken there. Both tees may really lie some metres further along: ask for a GPS point.
+- Registered trunks near the white tees of holes 1 and 2 do not show in the photos taken there, old or new. No spot nearby fits both, so ask for a GPS point. Basket 10 and the red and yellow tees of 11 are doubtful as well.
 - Spike hyzers stick too readily in dry lawn. Surfaces other than short grass have no targets.

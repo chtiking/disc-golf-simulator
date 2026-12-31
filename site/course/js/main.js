@@ -80,7 +80,7 @@ cv.addEventListener('webglcontextlost', () => { if (dead) return; dead = true; i
 })();
 
 // --- Round ---------------------------------------------------------------------------------------------
-const play = (n) => { C.setHole(n); hole = C.hole; B = hole.basket; }, start = () => ({ lie: hole.tee[G?.tee || S.tee], n: 0, done: false, at: 'tee', shots: [], combo: 0, won: null, fly: null, help: 0, film: [], news: [] }), blank = () => ({ score: Array(18).fill(null), paid: Array(18).fill(0), tries: {} }); // paid: experience each hole has brought in this round
+const month = () => local((W || S).ms).month, play = (n) => { C.season(month()); C.setHole(n); hole = C.hole; B = hole.basket; }, start = () => ({ lie: hole.tee[G?.tee || S.tee], n: 0, done: false, at: 'tee', shots: [], combo: 0, won: null, fly: null, help: 0, film: [], news: [] }), blank = () => ({ score: Array(18).fill(null), paid: Array(18).fill(0), tries: {} }); // paid: experience each hole has brought in this round
 function fresh() { G = { tee: S.tee, cur: 0, P: [] }; G.P = S.players.map((p) => ({ p, ...start(), ...blank() })); spots = []; toLie(true); }
 function resume(r) { S.tee = r.tee; G = { tee: r.tee, cur: Math.min(r.cur, S.players.length - 1), P: [] }; G.P = S.players.map((p, i) => ({ p, ...start(), ...blank(), ...(r.P[i] || {}) })); G.P.forEach(onTee); owed(); toLie(true); }
 /** Tees move when they are surveyed better: whoever has not thrown yet stands on the one of today. */
@@ -92,7 +92,7 @@ const nav = (f) => async (e) => { if (nav.on) return; nav.on = true; $('#menu').
 /** Everyone to the tee of hole n. Whoever did best on the hole before throws first. at: where a hole begun earlier stood. */
 async function goTo(n, at) {
   const my = goTo.last = (goTo.last || 0) + 1; let baked; try { baked = await light(n); } catch { say(`Hole ${n} did not load`, 'Check the connection and try again', 6); return false; } if (my !== goTo.last) return false; settle(); due = false; if (pick === n) pick = 0;
-  const was = hole.n; if (n !== was) { play(n); R.hole(baked); fade = 0; } for (const q of G.P) { if (!held) leftOpen(q, was, G.tee); } G.tee = G.daily?.tee || S.tee; for (const q of G.P) { Object.assign(q, start(), at); onTee(q); } const o = G.P.map((q, i) => [q.score[was - 1] ?? 99, i]).sort((a, b) => a[0] - b[0]); G.cur = o[0][1]; owed();
+  const was = hole.n; if (n !== was || C.wintry(month()) !== C.winter) { play(n); R.hole(baked); fade = 0; } for (const q of G.P) { if (!held) leftOpen(q, was, G.tee); } G.tee = G.daily?.tee || S.tee; for (const q of G.P) { Object.assign(q, start(), at); onTee(q); } const o = G.P.map((q, i) => [q.score[was - 1] ?? 99, i]).sort((a, b) => a[0] - b[0]); G.cur = o[0][1]; owed();
   spots = []; look = null; toLie(true); if (mode === 'play') announce(); sync(); save(); light(C.next(hole).n).catch(() => {}); return true;
 }
 const played = (n) => G.P.some((q) => q.score[n - 1]);
@@ -174,7 +174,7 @@ function landed() {
   const nice = `${r.far.toFixed(0)} m, ${(fl.v0 * 3.6).toFixed(0)} km/h` + (fl.tilt === null ? '' : `, ${Math.abs(fl.tilt / RAD) < 1 ? 'on line' : `${Math.abs(fl.tilt / RAD).toFixed(0)}° ${fl.tilt > 0 ? 'right' : 'left'}`}`);
   if (!holed) spots = spots.filter((s) => s.who !== my); spots.push({ who: my, s: Float64Array.from(th.s), ang: th.spinAngle, d: fl.d, x: fl.x, glow: fl.glow, holed });
   if (r.end) { through(q, won); if (r.end === 'limit') say('Picked up', 'Twelve throws is the limit', 3); else cheer(q); if (r.end === 'tapped') { A.sound('tap', 3, hole.n); say('Tapped in', `From ${r.left.toFixed(1)} m`, 2); } }
-  else if (won?.news.length) { (q.news ||= []).push(...won.news); const l = won.news.at(-1); say(l[0], [...won.news.slice(0, -1).map((x) => x[0]), l[1]].join('. '), 3.5); } else say(close ? 'So close' : r.kind === 'ok' ? `${m} m left` : r.kind === 'water' ? 'In the water' : r.kind === 'mando' ? 'Wrong side of the mando' : 'Out of bounds', r.kind === 'ok' ? (close ? `${m} m left` : nice) : `One penalty throw. ${r.dz ? 'Play from the drop zone.' : r.redTee ? 'Play from the red tee.' : 'Play from where it left the course.'}`, 3);
+  else if (won?.news.length) { (q.news ||= []).push(...won.news); const l = won.news.at(-1); say(l[0], [...won.news.slice(0, -1).map((x) => x[0]), l[1]].join('. '), 3.5); } else say(close ? 'So close' : r.kind === 'ok' ? `${m} m left` : r.kind === 'water' ? 'In the water' : r.kind === 'mando' ? (C.hole.n === C.gate.n ? 'Not through the gate' : 'Wrong side of the mando') : 'Out of bounds', r.kind === 'ok' ? (close ? `${m} m left` : nice) : `One penalty throw. ${r.dz ? 'Play from the drop zone.' : r.redTee ? 'Play from the red tee.' : 'Play from where it left the course.'}`, 3);
   stay = fl.chase && { chase: fl.chase, th }; fl = null; look = null; const i = nextUp(G.P, left);
   if (i !== my) { if (i >= 0) G.cur = i; due = true; const n = landed.n = (landed.n || 0) + 1; setTimeout(() => { if (due && n === landed.n && mode === 'play') goOn(); }, i >= 0 ? 1600 : r.end === 'limit' ? 1200 : 1700); } else if (S.walk) { stay = null; pickDisc(); ask(); } else { fade = 0; toLie(true); }
   if (won?.legends.length) pop(LEGENDS[won.legends[0]].name, 'end');
@@ -212,7 +212,8 @@ function settle() { if (!fl) return; while (fl.th.step()); events(); landed(); }
 function goOn() { due = false; const i = nextUp(G.P, left); if (i < 0) return result(); G.cur = i; fade = 0; toLie(true); if (G.P.length > 1) say(`${cur().p.name}'s throw`, `${dist(cur().lie).toFixed(0)} m to the basket`, 2.6); }
 const throwsOf = (q) => q.shots.filter((s) => s.grade !== 'Tap').length, today = () => P.dayOf();
 /** Throw k of your best round on this hole, to fly beside the one of today. Only when you play alone, and never where others would be without it. */
-function beside(q, k) { const l = S.beside && G.P.length === 1 && !held && !G.trial && q.p.top?.[G.tee]?.holes[hole.n].t; return l && l[k] ? { P: unroll(l[k]), t: Infinity } : null; }
+/** Not when that round ended at another spot: the basket stood elsewhere, as three do in winter. */
+function beside(q, k) { const l = S.beside && G.P.length === 1 && !held && !G.trial && q.p.top?.[G.tee]?.holes[hole.n].t, e = l?.[k] && unroll(l.at(-1)).at(-1); return e && Math.hypot(e[0] - B[0], e[2] - B[1]) < 5 ? { P: unroll(l[k]), t: Infinity } : null; }
 /** Whether that throw was one for the books: a legend, a record, a piece of the weekly set. Only in a round of your own: the daily lends its arm and its discs. */
 function feat(q, r, f) {
   if (q.p !== S.players[0] || held || G.trial) return null; const p = q.p, own = q.shots.filter((x) => x.grade !== 'Tap'), last = own.at(-1); if (f.film) q.film.push(f.film); Object.assign(last, { id: f.id, wet: f.wet, night: f.night }); const more = { id: f.id, n: hole.n, day: today() }, news = [];
@@ -245,7 +246,7 @@ async function share(t, b) { try { if (touch && navigator.share) return await na
 // --- Input ------------------------------------------------------------------------------------------------
 const locked = () => document.pointerLockElement === cv; let drag = null;
 const HOW = { pull: ['Hold the left button, pull back, let go in the gold', 'Drag to look around. Hold the disc, pull down, let go in the gold'], click: ['Look where it should go and click. Then stop two gauges', 'Look where it should go and tap Throw. Then stop two gauges'], flick: ['Hold the left button, pull back, flick forward', 'Pull the orange button down, then flick it up'] };
-function announce() { if (G.trial) return say(G.trial.what, S.pulls < 3 ? HOW[S.how][touch ? 1 : 0] : 'It counts for nothing. Let it fly', 4); say(`Hole ${hole.n}`, G.P.length > 1 ? `${cur().p.name} throws first` : S.pulls < 3 && !starsNow().some(Boolean) ? HOW[S.how][touch ? 1 : 0] : `Third star: ${P.goalsOf(hole.n)[2].toLowerCase()}`, 5); }
+function announce() { if (G.trial) return say(G.trial.what, S.pulls < 3 ? HOW[S.how][touch ? 1 : 0] : 'It counts for nothing. Let it fly', 4); say(`Hole ${hole.n}${hole.at[1] && C.winter ? ', winter basket' : ''}`, G.P.length > 1 ? `${cur().p.name} throws first` : S.pulls < 3 && !starsNow().some(Boolean) ? HOW[S.how][touch ? 1 : 0] : `Third star: ${P.goalsOf(hole.n)[2].toLowerCase()}`, 5); }
 const starsNow = () => (G?.daily ? G.P[0].p : S.players[0]).stars[hole.n] || [false, false, false];
 function enter() { mode = 'play'; $('#menu').hidden = true; A.initAudio(); A.mute(S.mute); $('#tch').hidden = false; if (!touch) try { const p = cv.requestPointerLock?.({ unadjustedMovement: true }); p?.catch?.(() => { const no = () => say('Drag with the right button to look', 'The browser would not hand over the mouse', 5); try { cv.requestPointerLock?.()?.catch?.(no); } catch { no(); } }); } catch { /* dragging still turns the head */ } tell(); pick = 0; if (atLie()) { const was = tip?.key; if (think(hole, cur().lie) && tip.key !== was) ask(); } if (!fl && (due || cur().done)) goOn(); else if (cur().n === 0) announce(); sync(); }
 function pause() { if (mode !== 'play') return; if (G.trial) return backToStage(); mode = 'menu'; msgT = 0; $('#msg').style.opacity = 0; keys.clear(); arm.on = false; shot = pull = grip = null; $('#menu').hidden = false; $('#tch').hidden = true; tab('pause'); document.exitPointerLock?.(); save(); sync(); }
@@ -410,7 +411,7 @@ function strum(row, f) {
 }
 /** Looks at another hole. Nothing is lost by it: a hole that has been begun is only left when you press the button. */
 function choose(n) { const now = pick || hole.n; if (n === now && !(G.daily && !pick)) return; goTo.last = (goTo.last || 0) + 1; /* a hole still on its way is no longer wanted */ pick = n === hole.n && !G.daily ? 0 : n; buzz(5); sync(); swing($('#holes').children[n - 1]); A.ring(n); clearTimeout(choose.t); choose.t = setTimeout(() => { if (pick && mode === 'menu' && !choose.down && !busy() && !G.daily && !nav.on) goTo(pick); }, 380); }
-function when(y, mo, d, h, mi) { W.ms = localToUTC(y, mo, d, h, mi); W.jump = true; S.ms = W.ms; }
+function when(y, mo, d, h, mi) { W.ms = localToUTC(y, mo, d, h, mi); W.jump = true; S.ms = W.ms; if (C.wintry(month()) !== C.winter && !busy() && !held) nav(() => goTo(hole.n))(); }
 function menu() {
   for (const b of document.querySelectorAll('#menu button[data-tab]')) b.onclick = () => { tab(b.dataset.tab); sync(); }; tab('play'); $('#nDiscs').onclick = tray; $('#pCard').onclick = card; $('#tBack').onclick = () => $('#tray').close();
   strum($('#strum'), choose); strum($('#oRow'), (n) => { A.hush(); swing($('#oRow .chains').children[n - 1]); A.ring(n); }); $('#round').onclose = A.hush; $('#hole').oninput = (e) => choose(+e.target.value);
