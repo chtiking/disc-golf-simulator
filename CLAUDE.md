@@ -53,7 +53,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 12. The owner's photos. **Built on 2026-12-30, waiting for a verdict.** Ten private photos with today's hole numbers. They were only looked at: never commit, copy or trace them.
    - `seen.js` lists the trees they show, per tee or basket, and where the ground is open. One within 4 m of a registered trunk takes that trunk's place. Eye measure: good to a metre near the camera, a few metres far out. Kinds `old tree`, `ivy` and `birch` were grown for them.
-   - Baskets 8 and 18 stand on black plinths (`PLINTH`, `RAISED` in course.js, `plinth()` in sim.js): 1.25 m high, basket 0.92 m up, by eye. 14 is 0.2 m low, a guess. Use `foot(hole)` for the height of a basket, not `ground`. Basket 8 has a blue band and cage; do not guess the others.
+   - Baskets 8 and 18 stand on black plinths (`PLINTH`, `RAISED` in course.js, `plinth()` in sim.js): 1.25 m high, basket 0.92 m up, by eye. 14 is 0.2 m low, a guess. Use `foot(hole)` for the height of a basket, not `ground`. The colours of all bands and cages are read from the video (`basketMesh` in geo.js).
    - Photo 5 is from the yellow tee, photo 8 looks 93 degrees left of the line of play, photo 18 looks from behind the basket back up the fairway.
    - Without leaves the leaf cards show bare twigs (`twigTex`), half as many, and far trees drop as many of their thinnest branches: winter costs about what it did.
 
@@ -123,7 +123,19 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Hole 15 has its hill: the owner says some 2 m, a height profile gives 1.4 m, 1.6 m is built. A second one stands by the path on hole 4. Both are lumpy in `ground`, so play feels it.
    - `none` in `SEEN` lists registered trunks that photos show as empty lawn. Left out as probably felled: the leaning birch on hole 1 and the giant by the white tee of 2. The ivy on holes 1 to 3 is gone in the video. One oak behind basket 8 is left out because it would block red tee 4: one of the two holes lies some metres off.
    - Estimates: every size of the gate, plinth colours, stumps, bare soil and sand round the baskets (`bare` in render.js, `pads`), the outline of the meadow, when the hawthorn leafs.
-   - Seen in the video and not built: picnic tables, the boulder on 7, the brush piles on 12, blue flowers in spring, planks round the mats of 15 and 18, a sign board by tee 11.
+   - Seen in the video and not built: blue flowers in spring, planks round the mats of 15 and 18.
+
+20. The course as filmed. **Built on 2026-12-31 on branch `as-filmed`, waiting for a verdict.** The owner supplied the file of the April 2026 video: two people play all 18 holes from yellow. It was measured (camera paths from the picture, distances from the club's lengths and the size of the tee signs), only looked at, never copied. It wins over older photos and the drawing.
+   - `filmed.js` holds what it shows. `FILMED`: the drone's flight along each hole, with the trees beside it. `VIEWS`: what the players' own camera shows from behind the yellow tee; inside that wedge it alone decides which trees stand, registered trunks included, and it wins over `FILMED`. The tools that wrote it are not in the repository, so edit it by hand from now on, then run `npm run bake:light`.
+   - The owner judged a picture from every yellow tee on 2026-12-31. Right: 3, 7, 8, 10, 11, 12, 16, 17, 18. Changed after the notes: trees round tees 1 and 2, the big trees by basket 8 reach into the gap of 4, taller hawthorns with bare stems (5), the path left of tee 6, tee 9 some 13 m nearer to the path, a gap of about 3 m from tee 13 to the log, tee 14 at the edge of the wood. Not judged again yet.
+   - Hole 15 is thrown over a closed hedge 5 m high, 32 m from yellow, which hides the basket on its hill. The summer line goes straight over it; the winter line and red use the footpath through it. Never take trees out of that line.
+   - Moved: tees 1 red, 4 red, 6 yellow, 7 red, 9 yellow, two mandos and the mound of hole 4 (`MARKED` in seen.js). The line of 13 runs through the filmed gap, its ends stay.
+   - Estimates: tee 1 is placed by the video only, the register cannot confirm it; 9 yellow is 143 m where the club says 159; holes 3 and 6 are mostly by eye; on 13 the stems behind the first row, and on 2 the trees beside the tee, continue what the picture shows at its edge.
+   - The long road past holes 2, 3 and 9 is 3 m wide (`ROAD`), and no trunk stands within 0.7 m of its edge.
+   - No tree stands on a path or hangs over a tee; a test holds that, and the hedge of 15, in place. A tree judged by eye that lands on a path is moved beside it (`aside` in course.js).
+   - The camera behind the disc is pushed aside by trunks with at most 240 m/s² (follow.js): in the denser wood it jerked.
+   - Simulated players (five discs, skill 2, 8 rounds from yellow) score about 1 under par, as before the change. They cannot putt yet, see point 18.
+   - Plants on the wood floor come from March on, low and in patches first (`herb` in weather.js), before the trees leaf. Paths are sand, not grey gravel; twigs are olive.
 
 ## Next steps
 
