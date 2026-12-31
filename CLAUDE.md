@@ -94,11 +94,21 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc in the air, sliding and rolling (`bars` in course.js, `bar()` in sim.js); lamps, hedges and houses do not.
    - All of it is under 10,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
 
+17. Sharp picture. **Built on 2026-12-31 on branch `sharp-picture`, waiting for a verdict from the owner's phone.** The owner after a whole round: "The overall resolution on phone still feels a bit blurry, no matter what graphic mode chosen." The picture never had more than 2 pixels a point, on a screen of 3, and Light drew about 1.1.
+   - The finished picture now has every pixel of the screen (`PIXELS` in render.js bounds it at four million). `R.scale` is the share of that which is drawn. Frames add up at three quarters of it or more, and the lens enlarges with a cubic curve that may not leave the range of its neighbours: no halo around a branch.
+   - Sharpness comes before speed (`sharp.js`): it draws coarser only below about 40 pictures a second, 30 in Full. The mode says how rich the park is, sharpness gets what is left. Tested with simulated phones only.
+   - Paid for with triangles: Light draws 0.44 million a frame on hole 1 and 0.89 on hole 13, from 2.07 and 2.36. A test in `browser.test.mjs` keeps it there. Grass, ground, shoes and baskets out of view are not sent. The far shadow map is drawn into a spare layer over some 14 frames, and only when you moved or the light changed.
+   - Trees beyond `card` metres (80, 130, 190 by mode) are pictures of themselves from eight sides, taken in the browser from the tree files (`pose` in render.js), again when leaves come or go. Change a tree or its leaf shader, then compare near and far trees in summer, autumn and winter.
+   - The lens never shows what lies past the corners, so it is not drawn. Anything that needs the place of a thing on the screen must go through `LENS`, as before.
+   - Air beyond 85 m is worked out for every pixel, so far treetops have no dark ghosts any more. Air, contact shade and glow stay as coarse as a mode begins: they do not cost more when the picture gets sharper.
+   - Small detail kept in a still view of hole 3, against one drawn at every pixel: Light began at 34% and now begins at 62% (72% when the far trees are left as they were, because the other view has the old ones).
+   - Never delete a framebuffer that is still bound: here one driver then skipped every other picture without an error.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
 - Get someone who plays there to check the positions in the menu's list, first the lanes through the woods on holes 1, 6, 10 and 12: their widths (`WIDE` in course.js) are guesses.
-- The owner's phone, an Android under three years old, runs Light at about 30 to 50 pictures a second. Light draws 1.3 to 2.5 million triangles a frame: new effects have to be paid for there.
+- The owner's phone, an Android under three years old, runs Light at about 30 to 50 pictures a second. That was before point 17. Light now draws 0.2 to 0.9 million triangles a frame: new effects still have to be paid for there.
 - Tune the pull and the click throw to the owner's feel. The first click takes direction and height from the look, by the owner's wish; keep it that way. Sweep times and ranges are in `gauges()`, zone width in `zone()`, the price of overthrowing in `strain()`, all in `site/course/js/clicks.js`. All of them are estimates.
 - Replace the estimates in `TARGETS` (site/range/js/tune.js) when real throws are measured.
 - Step 3 means replacing the skip part of `site/course/js/sim.js` with `simulate()` from `site/range/js/skip.js`, feeding it the course's height, wetness, frost and surface at each point, and keeping trees, chains and rules in sim.js. The course has 908 molds, the range has 5: the missing cross-section values (parting line, edge radius, flat, bead) must be estimated from the certified dimensions and marked as estimates.

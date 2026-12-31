@@ -11,7 +11,7 @@ import * as C from './course.js';
 import * as G from './geo.js';
 import { byId } from './discs.js'; import { lookOf, rgb } from './looks.js'; import { inkFor } from './prints.js'; import { KINDS as PACKS } from './packs.js'; import { stampImage, stampOf } from './stamps.js';
 
-/** The finished picture has every pixel of the screen up to this many, some 1340 across on a phone. Four million take about 250 MB with everything kept for the next frame (worked out, not measured). */
+/** The finished picture has every pixel of the screen, up to four million: 1340 across on a phone. That many take some 250 MB of graphics memory with all that is kept for the next frame (worked out, not measured). Frames add up at three quarters of it at least: against all of it that kept the same detail in a still view, for half the work. */
 const PIXELS = 4e6, FINE = 0.75;
 const NONE = [0, 0, 0, 0], BLACK = [0, 0, 0], SPLIT = [13, 42, 150], IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BARK = { ash: 'ash', oak: 'oak', maple: 'ash', hazel: 'smooth', hawthorn: 'ash', poplar: 'ash', ivy: 'ash', birch: 'smooth' }, LEAFT = { ash: 'ash', oak: 'oak', maple: 'maple', hazel: 'maple', hawthorn: 'ash', poplar: 'maple', ivy: 'maple', birch: 'maple' };
@@ -22,9 +22,9 @@ const lights = new Map();
 export function light(n) { if (!lights.has(n)) lights.set(n, unpack(`data/light/${n}.json`).catch((e) => { lights.delete(n); throw e; })); return lights.get(n); }
 
 export async function makeRenderer(canvas, quality, progress) {
-  initGL(canvas); const Q = { low: { res: 0.75, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 3, sh: 1024, thin: 60, card: 80 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110, card: 130 }, high: { res: 1, pace: 32, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170, card: 190 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
-  // res and dpr are what a mode draws at first, in pixels per point: share of a picture of at most dpr. The picture on the screen is finer than that, so both become a share of it.
-  const own = window.devicePixelRatio || 1, fine = () => Math.min(own, Math.max(Q.dpr, Math.sqrt(PIXELS / Math.max(1, canvas.clientWidth * canvas.clientHeight)))), unit = Math.min(own, Q.dpr) / fine(), start = Q.res * unit;
+  initGL(canvas); const Q = { low: { res: 0.75, dpr: 2, tuft: [5000, 8, 8000, 30], herb: [1600, 17], lit: 2000, near: 0.45, fog: 4, sh: 1024, thin: 60, card: 80 }, medium: { res: 0.85, dpr: 1.25, tuft: [12000, 9, 18000, 38], herb: [4000, 24], lit: 5000, near: 0.85, fog: 2, sh: 2048, thin: 110, card: 130 }, high: { res: 1, pace: 32, dpr: 1.75, tuft: [22000, 10, 34000, 46], herb: [9000, 32], lit: 9000, near: 1.1, fog: 2, sh: 2048, thin: 170, card: 190 } }[quality], SHN = Q.sh; if (matchMedia('(pointer: coarse)').matches) Q.dpr = Math.max(2, Q.dpr); // a phone's screen is finer than a desk's: Medium must not be blurrier than Light
+  // A mode begins with res x dpr pixels a point, which is never fewer than it drew when dpr was also the finest picture it could show. unit turns that into a share of the finished picture. card: from how many metres on a tree is a picture of itself.
+  const own = () => window.devicePixelRatio || 1, fine = () => Math.min(own(), Math.max(Q.dpr, Math.sqrt(PIXELS / Math.max(1, canvas.clientWidth * canvas.clientHeight)))), unit = Math.min(own(), Q.dpr) / fine(), start = Q.res * unit;
   const discs = new Map(), meshes = new Map(), metal = (h) => rgb(h).map((v) => (v / 255) ** 2.2); let pack;
   let done = 0; const step = (n, t) => { done += n; progress(done, t); }, tick = () => new Promise((r) => setTimeout(r));
   const P = { bark: ['bark', S.barkVS, S.barkFS], leaf: ['leaf', S.leafVS, S.leafFS], pose: ['pose', S.poseVS, S.poseFS], shrink: ['shrink', FULL_VS, S.shrinkFS], card: ['card', S.cardVS, S.cardFS], tsh: ['tsh', S.treeShVS, S.treeShFS], ter: ['terrain', S.terVS, S.terFS], water: ['water', S.waterVS, S.waterFS], tuft: ['tuft', S.tuftVS, S.tuftFS], lit: ['litter', S.litVS, S.litFS], herb: ['herb', S.herbVS, S.herbFS], prop: ['prop', S.propVS, S.propFS], psh: ['psh', S.propShVS, 'void main(){}'], sky: ['sky', S.skyVS, S.skyFS], pre: ['precip', S.preVS, S.preFS], veil: ['veil', FULL_VS, S.veilFS], spl: ['splash', S.splVS, S.splFS], fog: ['fog', FULL_VS, S.fogFS], ao: ['ao', FULL_VS, S.aoFS], blur: ['blur', FULL_VS, S.blurFS], down: ['down', FULL_VS, S.downFS], up: ['up', FULL_VS, S.upFS], exp: ['exposure', FULL_VS, S.expFS], air: ['air', FULL_VS, S.airFS], taa: ['frames', FULL_VS, S.taaFS], out: ['lens', FULL_VS, S.outFS] };
@@ -141,7 +141,7 @@ export async function makeRenderer(canvas, quality, progress) {
   }
 
   const api = {
-    quality, pace: Q.pace || 24, scale: start, least: 0.5 * unit, most: 1, get share() { return R ? R.w * R.h / (canvas.clientWidth * canvas.clientHeight * own * own) : 0; }, kinds, sky, stat, white, G, tx, hand, shoe,
+    quality, pace: Q.pace || 24, scale: start, least: 0.5 * unit, most: 1, get share() { return R ? R.w * R.h / (canvas.clientWidth * canvas.clientHeight * own() ** 2) : 0; }, kinds, sky, stat, white, G, tx, hand, shoe,
     /** Mesh, skin and surface of a disc of somebody's own. Skins that have not been asked for in a while make room. */
     disc(x) {
       const st = stampOf(x), here = st && stampImage(st), l = lookOf(x), k = [x.id, x.color, l.r, x.seed, x.n, here ? st.id : ''].join(); let m = discs.get(k); if (!meshes.has(x.id)) meshes.set(x.id, G.discMesh(byId.get(x.id)));
