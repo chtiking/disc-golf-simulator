@@ -89,7 +89,7 @@ export async function makeRenderer(canvas, quality, progress) {
   }
   function lodFill(cam, pl) {
     const [cx, , cz] = cam, n = Q.near;
-    for (const k of kinds) { k.card.n = 0; k.lods.forEach((l) => { l.n = 0; }); for (const t of k.list) { const d = Math.sqrt((t.x - cx) ** 2 + (t.z - cz) ** 2), r = t.h * 0.62 + 1; if (d > 420 && k.i !== 7) continue; if (!M.seen(pl, t.x, t.y + t.h * 0.5, t.z, r)) continue; const l = d > Q.card * (0.9 + 0.2 * t.ph) ? k.card : k.lods[d < (k.i > 2 ? 17 : 13) * n ? 0 : d < 38 * n ? 1 : d < Q.thin ? 2 : 3]; l.data.set(t.inst, l.n++ * 8); } for (const l of [k.card, ...k.lods]) if (l.n) { gl.bindBuffer(gl.ARRAY_BUFFER, l.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.data, 0, l.n * 8); } }
+    for (const k of kinds) { k.card.n = 0; k.lods.forEach((l) => { l.n = 0; }); for (const t of k.list) { const d = Math.sqrt((t.x - cx) ** 2 + (t.z - cz) ** 2), r = t.h * 0.62 + 1; if (!M.seen(pl, t.x, t.y + t.h * 0.5, t.z, r)) continue; const l = d > Q.card * (0.9 + 0.2 * t.ph) ? k.card : k.lods[d < (k.i > 2 ? 17 : 13) * n ? 0 : d < 38 * n ? 1 : d < Q.thin ? 2 : 3]; l.data.set(t.inst, l.n++ * 8); } for (const l of [k.card, ...k.lods]) if (l.n) { gl.bindBuffer(gl.ARRAY_BUFFER, l.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.data, 0, l.n * 8); } }
   }
   const season = (k, s) => ({ uTintL: s.tint[k.sp], uAut: s.aut[k.sp], uBlos: [k.sp === 'ivy' ? 0.8 : 0, 0, 0, k.sp === 'hawthorn' ? s.blossom : 0] });
   const treeUni = (k, w) => ({ uKind: [k.M, k.H, k.tr, k.i === 5 || k.i === 6 || k.i === 8 ? 1 : 0], uShelBox: shelBox, uShel: shel, uOn: w.on[k.sp] });
