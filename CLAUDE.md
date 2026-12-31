@@ -62,7 +62,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Help has three levels (`S.help`): full suggests everything, some picks a disc and shows the line without wind, none shows no line. Less help pays more (`MORE` in progress.js). The daily is always played with full help.
    - `plastics.js`: three classes of plastic and the wear of each disc change the pitching moment and the grip in rain, nothing else. Every value is an estimate. `inHand(x)` gives a disc from the bag as it flies today: use it, not `byId`, for anything that flies.
    - Wind shows: crowns, grass and undergrowth bend with it, and loose leaves fly at the wind of the player's spot. Things the wind carries follow `uBlow`, the way added up so far. Wind now times `T` threw rain and snow about with every gust.
-   - Simulated players (skill 2, release within 50 ms, wind 1 to 9 m/s, 39 rounds a bag, give or take half a stroke): Buzzz alone 1.5 over par, Hex and Mako3 0.1 over, five discs 2.6 under, fifteen 2.8 under. Five good discs bring nearly all of it, so more discs are for taste, not for score.
+   - Scores of simulated players with one disc, ten mixed or ten of a kind: see point 21. Those measured before it came from players who could not putt.
 
 14. Packs (Part 3 of the brief). **Built on 2026-12-30 on branch `one-perfect-slice`, waiting for a verdict.** A new player picks one of three discs. The pack of five, one of each rarity, is now only on the page for brands.
    - A disc is mold, plastic, weight, print and rarity. `r` is the rarity (0 to 4), `seed` marks a disc that was found: its plastic and weight cannot be changed, and leaving the bag puts it on `p.shelf`. Never destroy one.
@@ -77,7 +77,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
 
 15. The collection (Part 4 of the brief). **Built on 2026-12-30 on branch `the-collection`, waiting for a verdict.**
    - `set.js` holds the 60 molds, 15 for each kind of pack. A test flies them all: any two land more than 2.9 m apart at one of three arm speeds at least. Swap a mold there and the test says whether it is distinct.
-   - Winning packs: experience fills a chain of 12 links, 85 points each (`LINK`, `LINKS` in packs.js). Not stars and records alone: those run dry after four rounds. A putter after hole 1, a driver after hole 3 and a full pack after 18 different holes come for certain. `node tools/course/pace.mjs` plays new players: about a pack a round, 24 discs after six. Simulated thumbs are an assumption.
+   - Winning packs: experience fills a chain of 12 links, 85 points each (`LINK`, `LINKS` in packs.js). Not stars and records alone: those run dry after four rounds. A putter after hole 1, a driver after hole 3 and a full pack after 18 different holes come for certain. `node tools/course/pace.mjs` plays new players: about a pack a round, 28 discs after six (it was 24 before point 21). Simulated thumbs are an assumption.
    - Guarantees: Epic within 10 packs, Legendary within 40, counted in `p.luck` and shown with the odds. A park legend you lack comes before one you have.
    - An exact copy (mold, weight, plastic, rarity) becomes plastic by itself. That is about 1 disc in 240, so discs can also be melted by hand, with two taps. Never a Legendary, never the last disc.
    - `bagOf()` says whose discs are thrown: loaned in the daily, any mold in practice, else the first player's, which friends borrow. Never read `p.bag` for a throw.
@@ -110,8 +110,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - The ride: from 0.55 s of flight before the chains the camera closes in behind the disc while time slows to a sixth. A near miss gets a shorter and less slow one, and then the camera follows on. Camera and look are smoothed, so only their targets may move: never set them by hand, or the picture jumps.
    - The chain shot: time nearly stands still, the camera turns around the side with more room, gold runs through the links from where the disc met them, and the basket rings its own note. It takes 1.9 s more than the ride.
    - `special` decides who gets it: always an ace and 20 m or more, else distance, leaves, a narrow gap, an eagle and how many holes have passed since the last one.
-   - Simulated players who follow the caddie hole out from 8 m or more almost never: twice in 60 rounds. Players who aim at the chains do it 1 to 2 times a round (28 rounds) and see about one chain shot a round, a tenth of the hole-outs that are not tap-ins.
-   - Open: putts thrown exactly as the caddie suggests go in 2 times out of 54 from 3 to 6 m. Probably it aims to land at the basket, not in the chains; not checked and not changed.
+   - Since point 21 simulated players who follow the caddie hole out from 8 m or more 2 to 2.5 times a round and see 1.2 chain shots a round, a tenth of the hole-outs that are not tap-ins (12 rounds).
    - A tap ends the slow time. With reduced motion there is neither ride nor slow time nor gold.
    - The picture between two steps of the physics is mixed from both (`fl.s`): one step is 12 cm, which jerks in slow time. Rules and landing use `fl.th.s`.
 
@@ -134,8 +133,19 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - The long road past holes 2, 3 and 9 is 3 m wide (`ROAD`), and no trunk stands within 0.7 m of its edge.
    - No tree stands on a path or hangs over a tee; a test holds that, and the hedge of 15, in place. A tree judged by eye that lands on a path is moved beside it (`aside` in course.js).
    - The camera behind the disc is pushed aside by trunks with at most 240 m/s² (follow.js): in the denser wood it jerked.
-   - Simulated players (five discs, skill 2, 8 rounds from yellow) score about 1 under par, as before the change. They cannot putt yet, see point 18.
+   - The filmed trees changed the scores of simulated players by less than chance does (8 rounds).
    - Plants on the wood floor come from March on, low and in patches first (`herb` in weather.js), before the trees leaf. Paths are sand, not grey gravel; twigs are olive.
+
+21. The caddie putts at the chains (part A of docs/launch-prompt.md). **Built on 2026-12-31 on branch `caddie-putts`, waiting for the owner's look at the numbers.**
+   - Up to 24 m from the basket (`TRY` in caddie.js) it aims at the middle of the chains, seen from the height of your feet, and throws steeper up a hill. Before, it aimed at the ground under the basket. The same trial flights give both, so it takes no longer.
+   - Putts as it suggests, with small human errors, from 3, 5, 7, 9, 12, 15 and 20 m: 99, 97, 96, 89, 70, 54 and 38% go in. Before: 0 to 6%. In the page, from 7 m, a pull 3 points too strong or too weak still goes in, 6 too strong 38 times of 48. A test in `bag.test.mjs` holds the first five.
+   - A try at the chains pays up to about 24 m: from 15 m it saves half a throw. From 30 m on it makes no difference.
+   - `toGo`, the throws it expects from a distance, is fitted anew to simulated players who can putt.
+   - Simulated rounds from yellow, 24 a bag, give or take 1 stroke, before and now: ten mixed discs -1.2 and -16.2, only drivers -0.7 and -16.0, only wind discs -1.5 and -16.2, only woods discs -0.3 and -14.8, only short game discs +0.9 and -12.9, one starter disc +1.2 and -12.9, a new player who wins packs -0.9 and -15.8. `node tools/course/pace.mjs 3 8 1 50 mixed` repeats it.
+   - So the kind of bag hardly matters any more: only drivers cost 0.2 strokes, only wind discs none, only woods discs 1.4, only short game discs 3.3. A driver putts as well as a putter here. Part D wants 2 to 4 strokes and needs a physical reason first.
+   - The thumb counts for more now: ten mixed discs with a release within 50, 100 and 150 ms score 16, 14 and 8 under par, before 1 under, 1 under and 2 over. Nobody knows yet how exact real thumbs are.
+   - The three starters are equally easy, so their texts in show.js no longer rank them.
+   - Birdies went from 3.6 to 14.6 a round and the stars of a first round from 27 to 41 of 54; the third stars stayed at 9 a round. Not made harder to make up for it, as the owner asked. Pars, stars, goals, weekly tasks and the daily are open.
 
 ## Next steps
 
