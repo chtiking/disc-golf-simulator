@@ -1,6 +1,6 @@
 // The park and its eighteen holes, in real metres (x east, z south). Deterministic, no rendering:
 // the game, the offline light bake and the tests all build exactly the same course.
-import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB, BENCHES, GATE, STONES, MOUNDS } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN, THINGS, STUMPS } from './seen.js'; import { HOUSES, BENCHES as SEATS } from './near.js';
+import { PONDS, GRAVEL, ASPHALT, ROADS, AVENUE } from './osm.js'; import { HOLES, MANDOS, LAKE, OB, BENCHES, GATE, STONES, MOUNDS } from './holes.js'; import { LAND, WOODS, TALL, TRUNKS, YOUNG, CROWNS } from './city.js'; import { SEEN, THINGS, STUMPS } from './seen.js'; import { FILMED, VIEWS, LOGS, CUT, FOUND } from './filmed.js'; import { HOUSES, BENCHES as SEATS } from './near.js';
 export const TEES = { white: 'White', yellow: 'Yellow', red: 'Red' };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
@@ -38,25 +38,28 @@ export const next = (h) => holes[h.n % 18];
 export function ahead(h, tee, p) { if (toGate(h, p)?.d > 4) return Math.atan2(gate.p[1] - p[1], gate.p[0] - p[0]); const l = h.route[tee], a = along(l, p), bends = l.some((q) => along(l, q).s > a.s && segDist(q, p, h.basket)[0] > 3), t = bends && a.d < 25 ? pointAt(l, Math.min(a.L, a.s + 45)) : h.basket; return Math.atan2(t[1] - p[1], t[0] - p[0]); }
 /** Crossing from p to end is a miss: the disc went past the tree on the wrong side. */
 export const mandos = MANDOS.map(([n, x, z, a]) => { const d = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]; return { hole: n, p: [x, z], dir: d, end: [x - d[0] * 45, z - d[1] * 45] }; });
-/** The gate on hole 8: planks nailed to a tree on the left and one on the right, and a plank across the top, 3 to 4 m up, as the owner describes it; the rest by eye from a video. bars: [across, height] of both ends of each plank. Passing outside a tree or over the top is a miss. */
-export const gate = (() => { const [x, z] = GATE, l = holes[7].route.white, a = along(l, GATE), p = pointAt(l, a.s - 1), q = pointAt(l, a.s + 1), w = Math.atan2(q[1] - p[1], q[0] - p[0]), to = (u) => [x - Math.sin(w) * u, z + Math.cos(w) * u], [L, R] = [-1.6, 1.6].map(to), out = (u) => [-Math.sin(w) * u, Math.cos(w) * u];
-  mandos.push({ hole: 8, gate: true, p: L, dir: out(1), end: to(-46) }, { hole: 8, gate: true, p: R, dir: out(-1), end: to(46) }, { hole: 8, gate: true, p: L, dir: out(1), end: R, over: 3.25 });
-  return { n: 8, p: GATE, a: w, to, bars: [[-1.6, 0, -1.6, 2.9], [1.6, 0, 1.6, 2.9], [-1.95, 2.6, -0.7, 3.48], [1.95, 2.6, 0.7, 3.48], [-0.8, 3.5, 0.8, 3.5]] }; })();
+/** The gate on hole 8: planks nailed to a tree on the left and one on the right, and a plank across the top, 3 to 4 m up, as the owner describes it; its shape from a video. bars: [across, height] of both ends of each plank. Passing outside a tree or over the top is a miss. */
+export const gate = (() => { const [x, z] = GATE, l = holes[7].route.white, a = along(l, GATE), p = pointAt(l, a.s - 1), q = pointAt(l, a.s + 1), w = Math.atan2(q[1] - p[1], q[0] - p[0]), to = (u) => [x - Math.sin(w) * u, z + Math.cos(w) * u], half = 2.15, [L, R] = [-half, half].map(to), out = (u) => [-Math.sin(w) * u, Math.cos(w) * u];
+  mandos.push({ hole: 8, gate: true, p: L, dir: out(1), end: to(-46) }, { hole: 8, gate: true, p: R, dir: out(-1), end: to(46) }, { hole: 8, gate: true, p: L, dir: out(1), end: R, over: 3.75 });
+  return { n: 8, p: GATE, a: w, to, half, bars: [[-half, 0, -half, 3.1], [half, 0, half, 3.1], [-2.6, 2.8, -1.3, 3.95], [2.5, 2.8, 0.95, 3.95], [-1.45, 4, 1.05, 4]] }; })();
 /** Metres to the gate and how far a spot is off to its side, as long as a throw from there still has to go through it. */
 export const toGate = (h, p) => { if (h.n !== gate.n) return null; const c = Math.cos(gate.a), s = Math.sin(gate.a), x = gate.p[0] - p[0], z = gate.p[1] - p[1]; return x * c + z * s > 0 ? { d: Math.hypot(x, z), side: Math.abs(z * c - x * s) } : null; };
 const h13 = holes[12], B = h13.basket, U = [0.4037, 0.9149], at = (d, s = 0) => [B[0] + U[0] * d - U[1] * s, B[1] + U[1] * d + U[0] * s];
-const log13 = { a: at(21.5, 3.6), b: at(20.2, -3.4), r: 0.17, up: 0.17, is: 'trunk' };                            // fallen trunk drawn on the club map
 /** From metres ahead of a tee and to the right of its line, or of the basket when from is no tee, to a spot in the park. */
-const photo = (n, from) => {
+export const photo = (n, from) => {
   const h = holes[n - 1], l = h.route[from] || h.route.white, L = along(l, l.at(-1)).L, way = (s) => { const p = pointAt(l, Math.max(0, s - 2)), q = pointAt(l, Math.min(L, s + 2)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
   return { h, way, L, to: ([d, e]) => { const s = d + (h.route[from] ? 0 : L), m = Math.max(0, Math.min(L, s)), o = pointAt(l, m), a = way(m), c = Math.cos(a), k = Math.sin(a); return [o[0] + c * (s - m) - k * e, o[1] + k * (s - m) + c * e]; } };
 }, thing = (k) => { const [n, from, ...l] = THINGS[k]; return l.map(photo(n, from).to); };
 /** The grey cabinet and the bench on hole 1, and those of OpenStreetMap and of the club map, where no other stands within 12 m: neither says which way they face, so towards the nearest line of play. */
-export const bench = (() => { const [p, q] = thing('bench'); return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })(), cabinet = thing('cabinet')[0], benches = [bench, ...[...SEATS, ...BENCHES.filter((p) => [bench.p, ...SEATS].every((q) => flat(p, q) > 12))].map((p) => { const q = holes.flatMap((h) => Object.values(h.route)).map((l) => { const a = along(l, p); return [a.d, pointAt(l, a.s)]; }).sort((a, b) => a[0] - b[0])[0][1]; return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })];
+export const bench = (() => { const [p, q] = thing('bench'); return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })(), cabinet = thing('cabinet')[0], benches = [bench, ...[...SEATS, ...FOUND.seats, ...BENCHES.filter((p) => [bench.p, ...SEATS, ...FOUND.seats].every((q) => flat(p, q) > 12))].map((p) => { const q = holes.flatMap((h) => Object.values(h.route)).map((l) => { const a = along(l, p); return [a.d, pointAt(l, a.s)]; }).sort((a, b) => a[0] - b[0])[0][1]; return { p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) }; })];
 /** Cut trunks. */
-export const stumps = STUMPS.map(([n, from, p, r, h]) => ({ p: photo(n, from).to(p), r, h }));
+export const stumps = [...STUMPS.map(([n, from, p, r, h]) => ({ p: photo(n, from).to(p), r, h })), ...CUT.map(([p, r, h]) => ({ p, r, h }))];
+/** Trunks on the ground. */
+export const logs = LOGS.map(([a, b, r]) => ({ a, b, r, up: r, is: 'trunk' }));
 /** What a disc bounces off besides trees: a round bar from a to b, its radius, how high its middle is (at b: to, if that differs), and what the game says it hit. The bench counts as one along its seat. */
-export const bars = [log13, (([a, b]) => ({ a, b, r: 0.16, up: 0.16, is: 'trunk' }))(thing('log')), ...benches.map(({ p, a }) => ({ a: [p[0] - Math.sin(a) * 0.75, p[1] + Math.cos(a) * 0.75], b: [p[0] + Math.sin(a) * 0.75, p[1] - Math.cos(a) * 0.75], r: 0.2, up: 0.45, is: 'bench' })), ...stumps.map(({ p, r, h }) => ({ a: p, b: p, r, up: 0, to: h - r, is: 'trunk' })), ...gate.bars.map(([u, up, v, to]) => ({ a: gate.to(u), b: gate.to(v), r: 0.08, up, to, is: 'planks' }))];
+/** Picnic tables and bins, and the pile of branches on hole 12, which a disc feels as a thick trunk. */
+export const tables = FOUND.tables, bins = FOUND.bins, pile = FOUND.pile;
+export const bars = [...logs, { a: pile[0], b: pile[1], r: 0.45, up: 0.4, is: 'trunk' }, ...tables.map(([x, z, a]) => ({ a: [x - Math.sin(a) * 0.8, z + Math.cos(a) * 0.8], b: [x + Math.sin(a) * 0.8, z - Math.cos(a) * 0.8], r: 0.3, up: 0.5, is: 'bench' })), ...bins.map((p) => ({ a: p, b: p, r: 0.25, up: 0, to: 0.7, is: 'bench' })), ...benches.map(({ p, a }) => ({ a: [p[0] - Math.sin(a) * 0.75, p[1] + Math.cos(a) * 0.75], b: [p[0] + Math.sin(a) * 0.75, p[1] - Math.cos(a) * 0.75], r: 0.2, up: 0.45, is: 'bench' })), ...stumps.map(({ p, r, h }) => ({ a: p, b: p, r, up: 0, to: h - r, is: 'trunk' })), ...gate.bars.map(([u, up, v, to]) => ({ a: gate.to(u), b: gate.to(v), r: 0.08, up, to, is: 'planks' }))];
 /** Rows of stones along two ponds. A picture only: a disc does not feel them. */
 export const stones = STONES;
 /** Lamps along the road past holes 2 and 3. Photos show three, all on its far side, and 26 m from one to the next fits all three. The rest of the row is assumed. */
@@ -66,17 +69,17 @@ const WIDE = { 6: 3.4, 8: 2.2, 10: 3.8, 12: 2.8, 14: 2.4 }, WOODED = [6, 8, 12, 
 export const WOODSX = WOODS, GRID = { x0: -230, z0: -440, w: 481, h: 521, n: 1 };
 /** 1 where crowns close up, 2 where they are tall. Every throw and every ray of light asks, so it is worked out once. */
 const stand = new Uint8Array(GRID.w * GRID.h);
-[...WOODS.map((p) => [p, 1]), ...TALL.map((p) => [p, 2])].forEach(([p, v]) => { for (let j = 0; j < GRID.h; j++) { const z = GRID.z0 + j, c = []; for (let i = 0, q = p.length - 1; i < p.length; q = i++) if ((p[i][1] > z) !== (p[q][1] > z)) c.push((p[q][0] - p[i][0]) * (z - p[i][1]) / (p[q][1] - p[i][1]) + p[i][0]); c.sort((a, b) => a - b); for (let i = 0; i < c.length; i += 2) for (let x = Math.max(0, Math.ceil(c[i] - GRID.x0)); x <= Math.min(GRID.w - 1, c[i + 1] - GRID.x0); x++) stand[j * GRID.w + x] = v; } });
+[...WOODSX.map((p) => [p, 1]), ...TALL.map((p) => [p, 2])].forEach(([p, v]) => { for (let j = 0; j < GRID.h; j++) { const z = GRID.z0 + j, c = []; for (let i = 0, q = p.length - 1; i < p.length; q = i++) if ((p[i][1] > z) !== (p[q][1] > z)) c.push((p[q][0] - p[i][0]) * (z - p[i][1]) / (p[q][1] - p[i][1]) + p[i][0]); c.sort((a, b) => a - b); for (let i = 0; i < c.length; i += 2) for (let x = Math.max(0, Math.ceil(c[i] - GRID.x0)); x <= Math.min(GRID.w - 1, c[i + 1] - GRID.x0); x++) stand[j * GRID.w + x] = v; } });
 const woodAt = (x, z) => { const i = Math.round(x - GRID.x0), j = Math.round(z - GRID.z0); return i >= 0 && j >= 0 && i < GRID.w && j < GRID.h ? stand[j * GRID.w + i] : 0; };
-export const ponds = [...PONDS, xz(LAKE)], gravel = GRAVEL, asphalt = ASPHALT, roads = ROADS;
+export const ponds = [...PONDS, xz(LAKE)], gravel = GRAVEL, asphalt = ASPHALT, roads = ROADS, ROAD = 1.5; // half the width of the long road past holes 2, 3 and 9, from the video
 /** Under the trees of these holes the photos show mown grass and single trees, not a wood floor: [metres to the basket where it begins, how far it reaches to both sides]. By eye. */
-const LAWN = { 1: [[99, 30]], 2: [[300, 24], [54, 5.5]], 3: [[120, 18]], 8: [[26, 13]], 9: [[300, 9]], 10: [[90, 5]], 11: [[300, 26]], 17: [[99, 26]], 18: [[60, 14]] };
+const LAWN = { 1: [[99, 30]], 2: [[300, 24], [54, 5.5]], 3: [[120, 18]], 8: [[44, 13]], 9: [[300, 9]], 10: [[90, 5]], 11: [[300, 26]], 17: [[99, 26]], 18: [[60, 14]] };
 export const lawns = holes.flatMap((h) => (LAWN[h.n] || []).flatMap(([from, r], i, all) => linesOf(h).map((q) => { const L = along(q, q.at(-1)).L, e = L - (all[i + 1]?.[0] || 0), l = []; for (let s = Math.max(0, L - from); s < e; s += 4) l.push(pointAt(q, s)); if (l.length) l.push(pointAt(q, e)); return { l, r, cut: e < L, b: l.length && box(l, r) }; }))).filter((q) => q.l.length);
 export const mown = (x, z) => lawns.some(({ l, r, b, cut }) => { if (!within(b, x, z)) return false; const a = along(l, [x, z]); return a.d < r && !(cut && a.s > a.L - 0.01); });
 /** The trodden part of a line: from the white tee to where it leaves the wood. */
 const lane = (n) => { const q = holes[n - 1].route.white, L = along(q, q.at(-1)).L, l = []; let e = 0; for (let s = 0; s <= L && s - e < 14; s += 2) { const p = pointAt(q, s); if (woodAt(...p) && !mown(...p)) e = s; } for (let s = 0; s <= e; s += 2) l.push(pointAt(q, s)); return l; };
 /** Tees on a bed of gravel, as the photos show them, and the baskets that stand in a round of sand. [line, half its width] */
-export const pads = [...holes.filter((h) => [2, 3, 5, 7, 9, 10, 12, 13, 14, 15].includes(h.n)).flatMap((h) => Object.keys(TEES).filter((t) => t !== 'red' || h.n === 15).map((t) => { const p = h.tee[t], q = pointAt(h.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]); return [[[p[0] + Math.cos(a) * 1.2, p[1] + Math.sin(a) * 1.2], [p[0] - Math.cos(a) * 3.2, p[1] - Math.sin(a) * 3.2]], 1.6]; })), ...[[5, 1.8], [9, 2.3], [14, 2.2], [15, 1.4], [17, 2.4]].map(([n, r]) => { const [x, z] = holes[n - 1].at[0].basket; return [[[x - 0.2, z], [x + 0.2, z]], r]; })];
+export const pads = [...holes.filter((h) => [3, 5, 9, 10, 14, 15].includes(h.n)).flatMap((h) => Object.keys(TEES).filter((t) => t === 'white' || h.n === 15).map((t) => { const p = h.tee[t], q = pointAt(h.route[t], 9), a = Math.atan2(q[1] - p[1], q[0] - p[0]); return [[[p[0] + Math.cos(a) * 1.2, p[1] + Math.sin(a) * 1.2], [p[0] - Math.cos(a) * 3.2, p[1] - Math.sin(a) * 3.2]], 1.6]; })), ...[[9, 2.3], [14, 2.2], [15, 1.4], [17, 2.4]].map(([n, r]) => { const [x, z] = holes[n - 1].at[0].basket; return [[[x - 0.2, z], [x + 0.2, z]], r]; })];
 /** Where the grass is left to grow between the mown lanes, from the photos of 5, 7, 9 and 15 and the air pictures of 15. Its outline is an estimate. */
 export const MEADOW = [[-72, -262], [-50, -300], [-12, -314], [34, -318], [60, -290], [118, -286], [124, -200], [118, -128], [60, -122], [20, -126], [-20, -140], [-52, -200]];
 export const trails = [h13.route.white, [at(68), at(74, -1), at(84, 3)], [B, [-93, -141.5], [-99, -139.5], [-106, -139]], [at(52), at(50, 5), at(46, 9), at(42, 15)], ...WOODED.map(lane)], worn = [trails[0], ...trails.slice(4)]; // worn: the trails throws and feet follow
@@ -122,6 +125,7 @@ const level = []; for (const h of holes) for (const t in h.tee) { // Tees are le
   for (let z = Math.round(p[1]) - 8; z <= p[1] + 8; z++) for (let x = Math.round(p[0]) - 8; x <= p[0] + 8; x++) { const k = (z - GRID.z0) * GRID.w + x - GRID.x0; heights[k] += (y - heights[k]) * smooth(4.5, 2, segDist([x, z], a, b)[0]); }
 }
 export function ground(x, z) { const u = Math.max(0, Math.min(GRID.w - 1.001, x - GRID.x0)), v = Math.max(0, Math.min(GRID.h - 1.001, z - GRID.z0)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * GRID.w + i; return (heights[k] * (1 - f) + heights[k + 1] * f) * (1 - g) + (heights[k + GRID.w] * (1 - f) + heights[k + GRID.w + 1] * f) * g; }
+for (const l of logs) l.up -= Math.max(0, (ground(...l.a) + ground(...l.b)) / 2 - ground((l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2)); // over a hollow a log lies as deep as its middle asks, or a disc slides in below
 /** The height a hole's basket stands at. */
 export const foot = (h) => ground(...h.basket) + h.up;
 /** The way from a basket back to where throws come from. The front of a plinth faces it. */
@@ -133,10 +137,13 @@ export function groundNormal(x, z) { const a = (ground(x - 0.6, z) - ground(x + 
 // The other stems in the woods are not mapped, so their positions are generated at the density seen in photos. Heights are
 // estimates: the crown map only says where crowns pass some 5 and some 12 m.
 export const KIND = [ // [name, crown radius / height, crown base / height, trunk radius / height, height range]
-  ['ash pole', 0.13, 0.5, 0.0062, 12, 17], ['oak pole', 0.15, 0.45, 0.0068, 11.5, 16], ['maple pole', 0.14, 0.44, 0.0064, 11.5, 16.5], ['oak', 0.36, 0.24, 0.0150, 12, 17], ['ash', 0.42, 0.2, 0.0175, 12.5, 18],
-  ['hazel', 0.5, 0.18, 0.012, 2.6, 4.6], ['hawthorn', 0.75, 0.0, 0.02, 3.4, 5.2], ['poplar', 0.085, 0.09, 0.009, 17, 21], ['sapling', 0.3, 0.3, 0.007, 1.8, 3.6], ['old tree', 0.33, 0.24, 0.0288, 14, 19], ['ivy', 0.26, 0.22, 0.007, 9, 13], ['birch', 0.29, 0.35, 0.02, 9, 14],
+  ['ash pole', 0.13, 0.5, 0.0087, 12, 17], ['oak pole', 0.15, 0.45, 0.0089, 11.5, 16], ['maple pole', 0.14, 0.44, 0.0088, 11.5, 16.5], ['oak', 0.40, 0.3, 0.0147, 12, 17], ['ash', 0.26, 0.34, 0.0133, 12.5, 18],
+  ['hazel', 0.5, 0.18, 0.012, 2.6, 4.6], ['hawthorn', 0.6, 0.18, 0.012, 5.4, 7], ['poplar', 0.085, 0.09, 0.009, 17, 21], ['sapling', 0.3, 0.3, 0.007, 1.8, 3.6], ['old tree', 0.37, 0.32, 0.0235, 14, 19], ['ivy', 0.26, 0.22, 0.007, 9, 13], ['birch', 0.29, 0.35, 0.02, 9, 14],
 ];
 export const trees = [];
+/** Whether the video shows this spot well enough to say which trees stand there. */
+const inView = ({ eye, dir, half, far }, x, z, more = 0) => { const a = x - eye[0], b = z - eye[1], c = Math.cos(dir), s = Math.sin(dir), d = a * c + b * s; return d > 0 && d < far + more && Math.abs(b * c - a * s) < d * half; };
+export const inFilm = (x, z) => VIEWS.some((v) => inView(v, x, z)) || FILMED.some((f) => { const a = along(f.way, [x, z]); return a.d < Math.min(f.wide, a.s * 0.9); }); // a camera that looks ahead does not see what stands beside its start
 /** The hole whose fairway a spot is nearest to, and how far off it is. Past 60 m nobody asks. */
 const spans = holes.map((h) => { const l = linesOf(h); return { h, l, b: box(l.flat(), 60) }; });
 export function nearest(x, z) { let r = { d: 99, s: 0, h: null, l: null }; for (const { h, l, b } of spans) if (within(b, x, z)) for (const q of l) { const a = along(q, [x, z]); if (a.d < r.d) r = { d: a.d, s: a.s, h, l: q }; } return r; }
@@ -147,7 +154,7 @@ function clear(x, z) {
 }
 {
   let R = rng(1313); const cell = new Map(), key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`, paths = [...GRAVEL, ...ASPHALT, ...ROADS];
-  const free = (x, z, d) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < d) return false; return true; }, onPath = (x, z) => shore(x, z) < 1.5 || paths.some((l) => along(l, [x, z]).d < 2);
+  const free = (x, z, d) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < d) return false; return true; }, onPath = (x, z) => shore(x, z) < 1.5 || paths.some((l) => along(l, [x, z]).d < 2) || roads.some((l) => along(l, [x, z]).d < ROAD + 0.7);
   const add = (k, x, z, h0) => { const [, cr, cb, tr, a, b] = KIND[k], h = h0 || a + (b - a) * R(), t = { k, x, z, y: ground(x, z), h, yaw: R() * 6.2832, ph: R(), lean: (R() - 0.5) * (k < 3 ? (R() < 0.12 ? 0.3 : 0.11) : 0.04), r: cr * h, base: cb * h, tr: tr * h, kind: [5, 6, 8, 10].includes(k) ? 'bush' : [1, 3, 9].includes(k) ? 'oak' : k === 11 ? 'birch' : 'ash' }; trees.push(t); const q = key(x, z); if (!cell.has(q)) cell.set(q, []); cell.get(q).push(t); return t; };
   // Trunks of the register stand where they stand, unless the drawn line is so far off that one would block the tee, the basket or the line itself.
   const blocks = (x, z) => spans.some(({ h, l, b }) => within(b, x, z) && (spotsOf(h).some((b) => Math.hypot(x - b[0], z - b[1]) < 2) || Object.values(h.tee).some((t) => Math.hypot(x - t[0], z - t[1]) < 1.8) || l.some((q) => along(q, [x, z]).d < 1.2)));
@@ -157,8 +164,8 @@ function clear(x, z) {
   for (const { p, dir, gate } of mandos) if (!gate) { const q = [p[0] - dir[0] * 0.25, p[1] - dir[1] * 0.25]; if (free(...q, 0.8)) add(4, ...q, 13); } // its trunk stands just on the closed side of its line, and is often one of the register
   const real = new Set(trees); for (let i = GRID.w * GRID.h / 2.4; i > 0; i--) { // the stems nobody listed: thick along the holes that run through a wood, thinner where you only see the edge of it
     const x = GRID.x0 + R() * (GRID.w - 1), z = GRID.z0 + R() * (GRID.h - 1), w = woodAt(x, z); if (!w || mown(x, z)) continue; const { d, h } = nearest(x, z), wooded = h === h13 || (h && WOODED.includes(h.n)), thick = d < (h === h13 ? 42 : wooded ? 20 : 12), low = w === 1 && 7 + 4 * R();
-    if (w === 1 && !(wooded && thick)) { const k = R() < 0.5 ? 6 : either(), t = k === 6 ? 3.6 + 1.6 * R() : 7 + 3 * R(); if (woodAt(x - 2, z) && woodAt(x + 2, z) && woodAt(x, z - 2) && woodAt(x, z + 2) && free(x, z, 3.2) && clear(x, z) > KIND[k][1] * t - 3.5 && !onPath(x, z)) add(k, x, z, t); continue; } // belts and edges: small trees with hawthorn below, clear of the line
-    if (!free(x, z, thick ? (wooded ? 1.7 : 2.4) + 1.5 * noise(x / 6, z / 6 + 9) : d < 60 ? 5.8 : 7.5)) continue; const c = clear(x, z); if (c < 0 || onPath(x, z)) continue;
+    if (w === 1 && !(wooded && thick)) { const k = R() < 0.5 ? 6 : either(), t = k === 6 ? 5.4 + 1.6 * R() : 7 + 3 * R(); if (woodAt(x - 2, z) && woodAt(x + 2, z) && woodAt(x, z - 2) && woodAt(x, z + 2) && free(x, z, 3.2) && clear(x, z) > KIND[k][1] * t - 3.5 && !onPath(x, z)) add(k, x, z, t); continue; } // belts and edges: small trees with hawthorn below, clear of the line
+    if (!free(x, z, thick ? (wooded ? 1.5 : 2.4) + 1.4 * noise(x / 6, z / 6 + 9) : d < 60 ? 5 : 5.8)) continue; const c = clear(x, z); if (c < 0 || onPath(x, z)) continue;
     const edge = !woodAt(x + 5, z) || !woodAt(x - 5, z) || !woodAt(x, z + 5) || !woodAt(x, z - 5), mix = noise(x / 17 + 3, z / 17);
     if (thick) add(edge && !low && R() < 0.25 && c > 2 ? either() : mix < 0.42 ? 0 : mix < 0.62 ? 2 : 1, x, z, low); else add(d < 60 && R() < 0.5 ? (R() * 3) | 0 : either(), x, z);
   }
@@ -166,14 +173,19 @@ function clear(x, z) {
     const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), q = noise(x / 9 + 20, z / 9); if (q < 0.52 || !inWood(x, z) || !free(x, z, 1.5) || clear(x, z) < 0.5 || onPath(x, z)) continue; add(R() < 0.4 && clear(x, z) > 2 ? 5 : 8, x, z); } }
   for (const [x, z] of AVENUE) real.add(add(7, x, z));
   // Last, what the photos show: no made-up stem where the ground is open, and the trees one sees. One within 4 m of a trunk in the register is that trunk, and keeps its place.
-  R = rng(77); const gone = new Set(), taken = new Set();
+  R = rng(77); const gone = new Set(), taken = new Set(), aside = (p) => { for (const l of paths) { const { d, s } = along(l, p), q = pointAt(l, s); if (d < 1.9) return p.map((v, i) => q[i] + (v - q[i]) * 1.9 / (d || 1)); } return p; }; // a tree judged by eye never stands on a path
+  const plant = ([x, z], k, h0, { stems = 1, lean, ivy } = {}, right) => { if (k === 4 || k === 9) stems = Math.min(stems, 3); const many = stems > 1; for (let j = 0; j < stems; j++) { const w = many ? j / stems * 6.28 + R() : right, r = many ? 0.35 + 0.2 * R() : 0, t = add(k, x + Math.cos(w) * r, z + Math.sin(w) * r, h0 * (many ? 0.8 + 0.25 * R() : 1)); real.add(t); if (many || lean) { t.lean = lean ?? 0.08 + 0.14 * R(); t.yaw = -w; } } if (ivy) real.add(add(10, x, z, ivy)); };
   for (const { hole: n, from, open, none = [], seen } of SEEN) {
     const { h, to, way, L } = photo(n, from), bare = open.map(to), away = none.map(to);
-    const spots = seen.map((q) => { const p = to(q), near = TRUNKS.filter((t) => flat(t, p) < 4 && !taken.has(t)).sort((u, v) => flat(u, p) - flat(v, p))[0]; if (near) taken.add(near); return near || p; });
+    const spots = seen.map((q) => { const p = to(q), near = TRUNKS.filter((t) => flat(t, p) < 4 && !taken.has(t)).sort((u, v) => flat(u, p) - flat(v, p))[0]; if (near) taken.add(near); return near || aside(p); });
     for (const t of trees) if ((!real.has(t) && inside(bare, t.x, t.z)) || away.some((p) => flat(p, [t.x, t.z]) < 1) || spots.some((p, i) => flat(p, [t.x, t.z]) < (real.has(t) ? 0.1 : KIND[seen[i][2]][3] > 0.012 ? 2 : 1))) gone.add(t);
-    seen.forEach(([d, , k, h0, { stems = 1, lean, ivy } = {}], i) => { const p = spots[i], many = stems > 1; for (let j = 0; j < stems; j++) { const w = many ? j / stems * 6.28 + R() : way(h.route[from] ? Math.max(0, d) : L) + Math.PI / 2, r = many ? 0.35 + 0.2 * R() : 0, t = add(k, p[0] + Math.cos(w) * r, p[1] + Math.sin(w) * r, h0 * (many ? 0.8 + 0.25 * R() : 1)); real.add(t); if (many || lean) { t.lean = lean ?? 0.08 + 0.14 * R(); t.yaw = -w; } } if (ivy) real.add(add(10, ...p, ivy)); });
+    seen.forEach(([d, , k, h0, o], i) => plant(spots[i], k, h0, o, way(h.route[from] ? Math.max(0, d) : L) + Math.PI / 2));
   }
-  for (const u of [-1.6, 1.6]) { const p = gate.to(u); for (const t of trees) if (flat(p, [t.x, t.z]) < 1.5) gone.add(t); real.add(Object.assign(add(0, ...p, 13), { lean: 0 })); } // the two trees that carry the gate
+  // Where the video looked it decides alone, registered trunks included. Only the trees of the mandos stay.
+  const post = (p) => mandos.some((m) => !m.gate && flat(m.p, p) < 3.5), shown = [...FILMED.flatMap(({ way, seen }) => seen.filter((q) => !post(q)).map((q) => { const { s } = along(way, q), a = pointAt(way, Math.max(0, s - 2)), b = pointAt(way, s + 2); return [q, Math.atan2(b[1] - a[1], b[0] - a[0])]; })), ...VIEWS.flatMap(({ dir, seen }) => seen.map((q) => [q, dir]))];
+  for (const t of trees) if (shown.some(([q]) => flat(q, [t.x, t.z]) < (post([t.x, t.z]) ? 0.9 : 2)) || (!post([t.x, t.z]) && inFilm(t.x, t.z)) || (!real.has(t) && t.kind === 'bush' && (VIEWS.some((v) => inView(v, t.x, t.z, 25)) || [...holes.flatMap((h) => Object.values(h.tee)), ...VIEWS.map((v) => v.eye)].some((p) => flat(p, [t.x, t.z]) < t.r + 1.5)))) gone.add(t); // no made-up bush over a tee either
+  for (const [[x, z, k, h0, o], dir] of shown) plant([x, z], k, h0, o, dir + Math.PI / 2);
+  for (const u of [-gate.half, gate.half]) { const p = gate.to(u); for (const t of trees) if (flat(p, [t.x, t.z]) < 1.5) gone.add(t); real.add(Object.assign(add(0, ...p, 13), { lean: 0 })); } // the two trees that carry the gate
   for (const t of trees) if (!real.has(t) && HOUSES.some(([x, z, a, b, w]) => { const u = t.x - x, v = t.z - z, c = Math.cos(w), s = Math.sin(w); return Math.abs(u * c + v * s) < a + 0.5 && Math.abs(v * c - u * s) < b + 0.5; })) gone.add(t); // no made-up stem through a house next door
   trees.splice(0, trees.length, ...trees.filter((t) => !gone.has(t)));
 }
@@ -187,6 +199,8 @@ for (const t of trees) if (t.k !== 8 && t.k !== 7) { const i = Math.round((t.x -
 for (let k = 0; k < 2; k++) { const b = cover.slice(); for (let j = 1; j < SH.h - 1; j++) for (let i = 1; i < SH.w - 1; i++) { let s = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) s += cover[(j + v) * SH.w + i + u]; b[j * SH.w + i] = s / 9; } cover = b; }
 export const shelterGrid = cover.map((v) => Math.min(1, v * 1.15));
 export function shelter(x, z) { const u = Math.max(0, Math.min(SH.w - 1.01, (x - GRID.x0) / 5)), v = Math.max(0, Math.min(SH.h - 1.01, (z - GRID.z0) / 5)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * SH.w + i, c = shelterGrid; return (c[k] * (1 - f) + c[k + 1] * f) * (1 - g) + (c[k + SH.w] * (1 - f) + c[k + SH.w + 1] * f) * g; }
+/** Where the video shows bare, trodden earth from one side of a lane to the other: [the way through it, half its width]. */
+export const soil = FILMED.flatMap(({ way, soil = [] }) => soil.map(([from, to, w]) => { const l = [pointAt(way, from)], L = along(way, way.at(-1)).L; for (let s = from + 4; s < Math.min(to, L); s += 4) l.push(pointAt(way, s)); l.push(pointAt(way, Math.min(to, L))); return [l, w / 2]; })), soilBox = soil.map(([l, w]) => box(l, w));
 /** gravel, asphalt, dirt (worn trail), litter (wood floor) or grass */
-const ways = [...[...asphalt, ...roads].map((l) => ['asphalt', 1.4, l]), ...gravel.map((l) => ['gravel', 1.1, l]), ...pads.map(([l, r]) => ['gravel', r, l])].map((w) => [...w, box(w[2], 2)]);
-export function surface(x, z) { for (const [k, r, l, b] of ways) if (within(b, x, z) && along(l, [x, z]).d < r) return k; if (holes.some((h) => h.at.some(({ basket: b }) => Math.hypot(x - b[0], z - b[1]) < 2.6)) || trailD(x, z) < 0.75) return 'dirt'; return inWood(x, z) && !mown(x, z) ? 'litter' : 'grass'; }
+const ways = [...asphalt.map((l) => ['asphalt', 1.4, l]), ...roads.map((l) => ['asphalt', ROAD, l]), ...gravel.map((l) => ['gravel', 1.1, l]), ...pads.map(([l, r]) => ['gravel', r, l])].map((w) => [...w, box(w[2], 2)]);
+export function surface(x, z) { for (const [k, r, l, b] of ways) if (within(b, x, z) && along(l, [x, z]).d < r) return k; if (holes.some((h) => h.at.some(({ basket: b }) => Math.hypot(x - b[0], z - b[1]) < 2.6)) || trailD(x, z) < 0.75 || soil.some(([l, w], i) => within(soilBox[i], x, z) && along(l, [x, z]).d < w)) return 'dirt'; return inWood(x, z) && !mown(x, z) ? 'litter' : 'grass'; }

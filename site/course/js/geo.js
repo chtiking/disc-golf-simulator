@@ -16,13 +16,13 @@ export class Mesh {
   build() { return upload(new Float32Array(this.p), new Int8Array(this.n), new Uint8Array(this.c), new Uint32Array(this.i), new Float32Array(this.t)); }
 }
 export function upload(p, n, c, i, t) { const nn = n.length === p.length ? (() => { const q = new Int8Array(p.length / 3 * 4); for (let k = 0; k < p.length / 3; k++) q.set(n.subarray(k * 3, k * 3 + 3), k * 4); return q; })() : n; const a = [[0, buffer(p), 3, gl.FLOAT], [1, buffer(nn), 4, gl.BYTE, true], [2, buffer(c), 4, gl.UNSIGNED_BYTE, true]]; if (t) a.push([3, buffer(t), 2, gl.FLOAT]); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = 0; k < p.length; k++) { lo[k % 3] = Math.min(lo[k % 3], p[k]); hi[k % 3] = Math.max(hi[k % 3], p[k]); } return { ...vao(a, i), c: lo.map((v, k) => (v + hi[k]) / 2), r: Math.hypot(...hi.map((v, k) => (v - lo[k]) / 2)) + 0.1 }; } // c, r: a ball around it, with room for swinging chains
-const STEEL = [118, 118, 112], BLUE = [38, 84, 134];
-/** A galvanised two-ring basket like the ones on the course: open top, round number plate, three-ring tray. From the owner's photos: 8 has a blue cage and a solid blue band around the top, 18 a ball on its pole, and neither has a plate. */
+const STEEL = [118, 118, 112], BLUE = [38, 84, 134], SKY = [52, 148, 192], DARK = [50, 52, 54];
+/** A two-ring basket like the ones on the course: open top, a solid blue band around it, three-ring tray. The colours are those of the video: most bands and cages are sky blue, some darker, some cages nearly black. 10 is not seen up close and looks like the others here. 18 has a ball on its pole. */
 export function basketMesh(n) {
-  const B = BASKET, m = new Mesh(), P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], own = n === 8 || n === 18, cage = n === 8 ? BLUE : STEEL, up = B.chainTop + 0.03; m.tube([0, -0.05, 0], [0, own ? B.top : 1.62, 0], 0.03, 0.03, 16, STEEL, 1, true);
-  for (const [r, y, t, c] of [[B.r, B.rim, 0.0065, cage], [B.r - 0.002, B.rim - 0.075, 0.0045, cage], [B.r - 0.006, B.rim - 0.15, 0.0045, cage], [B.r - 0.016, B.tray, 0.006, cage], [0.22, B.tray, 0.004, cage], [0.11, B.tray, 0.004, cage], [0.285, up, 0.0065, STEEL], [0.30, B.chainTop + 0.085, 0.0055, STEEL], [0.17, up, 0.005, STEEL]]) m.ring(r, y, t, c, n === 8 ? 0 : 1);
+  const B = BASKET, m = new Mesh(), P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], cage = n === 8 ? BLUE : [5, 15, 16, 18].includes(n) ? DARK : SKY, up = B.chainTop + 0.03; m.tube([0, -0.05, 0], [0, B.top, 0], 0.03, 0.03, 16, STEEL, 1, true);
+  for (const [r, y, t, c] of [[B.r, B.rim, 0.0065, cage], [B.r - 0.002, B.rim - 0.075, 0.0045, cage], [B.r - 0.006, B.rim - 0.15, 0.0045, cage], [B.r - 0.016, B.tray, 0.006, cage], [0.22, B.tray, 0.004, cage], [0.11, B.tray, 0.004, cage], [0.285, up, 0.0065, STEEL], [0.30, B.chainTop + 0.085, 0.0055, STEEL], [0.17, up, 0.005, STEEL]]) m.ring(r, y, t, c, c === STEEL ? 1 : 0);
   for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28319; m.tube(P(a, B.r - 0.016, B.tray), P(a, B.r, B.rim), 0.0028, 0.0028, 5, cage); m.tube(P(a, 0.03, B.tray), P(a, B.r - 0.016, B.tray), 0.0028, 0.0028, 5, cage); if (i % 2 === 0) m.tube(P(a, 0.285, up), P(a, 0.3, B.chainTop + 0.085), 0.003, 0.003, 5, STEEL); if (i % 3 === 0) m.tube(P(a, 0.03, B.chainTop + 0.075), P(a, 0.29, up), 0.0045, 0.0045, 6, STEEL); }
-  if (n === 8) for (const r of [0.302, 0.298]) m.tube([0, B.chainTop - 0.02, 0], [0, B.chainTop + 0.15, 0], r, r, 40, BLUE, 0);
+  for (const r of [0.302, 0.298]) m.tube([0, B.chainTop - 0.01, 0], [0, B.chainTop + 0.13, 0], r, r, 40, [8, 15, 16, 18].includes(n) ? BLUE : SKY, 0);
   if (n === 18) m.lathe(Array.from({ length: 9 }, (_, i) => [0.085 * Math.sin(i * Math.PI / 8), B.top + 0.05 - 0.085 * Math.cos(i * Math.PI / 8)]), 20, [122, 40, 32], 0, 1);
   m.tube([0, B.tray - 0.05, 0], [0, B.tray - 0.0, 0], 0.045, 0.045, 14, STEEL, 1, true); m.tube([0, up, 0], [0, B.chainTop + 0.1, 0], 0.042, 0.042, 14, STEEL, 1, true); return m.build();
 }
@@ -54,6 +54,20 @@ export function gateMesh(bars) {
 /** A cut trunk with pale wood on top. A wide low one was torn out, with roots around it. */
 export function stumpMesh({ r, h }) {
   const m = new Mesh().tube([0, -0.1, 0], [0.02, h, 0], r * 1.12, r, 14, [112, 96, 76], 2).lathe([[r, h], [0, h + 0.02]], 14, [196, 170, 128], 2); if (r > 0.5) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, c = Math.cos(a), s = Math.sin(a), l = 1.3 + 0.5 * Math.sin(i * 5); m.tube([c * r * 0.7, h * 0.55, s * r * 0.7], [c * l, -0.05, s * l], 0.17, 0.05, 7, [112, 96, 76], 2); } return m.build();
+}
+/** A picnic table, its benches along z. */
+export function tableMesh() {
+  const m = new Mesh(), W = [132, 116, 96]; for (let i = 0; i < 5; i++) m.box([-0.3 + i * 0.15, 0.74, 0], [0.068, 0.02, 0.9], W, 2); for (const x of [-0.72, 0.72]) for (const e of [-0.07, 0.07]) m.box([x + e, 0.44, 0], [0.062, 0.02, 0.9], W, 2);
+  for (const z of [-0.62, 0.62]) { m.box([0, 0.4, z], [0.78, 0.045, 0.02], W, 2); for (const s of [-1, 1]) m.tube([s * 0.55, 0, z], [s * 0.22, 0.73, z], 0.045, 0.045, 4, W, 2); } return m.build();
+}
+export const binMesh = () => new Mesh().tube([0, 0, 0], [0, 0.82, 0], 0.24, 0.26, 14, [92, 100, 96], 0).lathe([[0.27, 0.82], [0.2, 0.9], [0, 0.93]], 14, [70, 76, 74], 0).build();
+/** The board that leans by the yellow tee of 11: two frames like a roof, a pale map on the front one. It faces +x. */
+export const boardMesh = () => { const m = new Mesh(), c = Math.cos(0.2), s = Math.sin(0.2); for (const k of [1, -1]) m.box([k * 0.1, 0.52, 0], [0.012, 0.52, 0.34], [34, 36, 38], 0, [[c, k * s, 0], [-k * s, c, 0], [0, 0, 1]]); return m.box([0.118, 0.54, 0], [0.004, 0.42, 0.27], [150, 164, 182], 0, [[c, s, 0], [-s, c, 0], [0, 0, 1]]).build(); };
+/** One boulder with a round back, r metres across the middle. */
+export function rockMesh(r) { const q = rng(9), k = []; for (const [w, h] of [[0.9, -0.15], [1, 0.2], [0.82, 0.5], [0.45, 0.7], [0, 0.74]]) k.push([w * r * (0.94 + 0.12 * q()), h * r]); return new Mesh().lathe(k, 11, [148, 142, 132], 2).build(); }
+/** Cut branches thrown on a heap between two spots. */
+export function pileMesh([a, b], ground) {
+  const m = new Mesh(), q = rng(12), L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let i = 0; i < 70; i++) { const u = q(), t = q() * 6.28, w = (q() - 0.5) * 1.6, l = 0.6 + 0.9 * q(), x = a[0] + (b[0] - a[0]) * u - (b[1] - a[1]) / L * w, z = a[1] + (b[1] - a[1]) * u + (b[0] - a[0]) / L * w, y = ground(x, z) + 0.05 + (1 - Math.abs(w)) * (0.95 * q()) * (1 - Math.abs(u - 0.5)), d = (q() - 0.45) * 0.7, g = 120 + 50 * q(); m.tube([x - Math.cos(t) * l, Math.max(ground(x, z), y - d * l * 0.5), z - Math.sin(t) * l], [x + Math.cos(t) * l, y + d * l * 0.5, z + Math.sin(t) * l], 0.02 + 0.03 * q(), 0.015, 5, [g, g * 0.9, g * 0.76], 2); } return m.build();
 }
 /** The bench of the photo: dark slats on an iron frame. It faces +x. */
 export function benchMesh() {
