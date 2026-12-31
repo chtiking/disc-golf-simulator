@@ -72,6 +72,7 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - Official stamps: a file and a record in `data/stamps/stamps.json`. A stamp whose record is incomplete is not shown, and a test fails. `node tools/stamps.mjs` lists them, `remove "<brand>"` takes a brand's stamps away; players keep their discs. The only stamp there is comes from an invented brand. Never download, trace or imitate a real one.
    - Names live in `discs.csv` only. To rename a mold, change its name and put the old `brand|name` in a column `id`. Never delete a row: saved discs point at it.
    - The camera flies closer and higher behind the disc (2.15 m back, 1.9 m up), or the print cannot be seen in the air.
+   - A new disc shows one line, its four numbers and what it measures (`says.js`), and so does its page in the bag. The 60 lines are our own words from the numbers: change a number or the set, and a test checks what a line claims. Any other mold gets a sentence from its numbers. On an upright phone the disc makes room for the words.
    - Estimates: the speed of the opening, how hard the pack tears, how strong foil and glow are. Nobody has judged the sounds by ear.
 
 15. The collection (Part 4 of the brief). **Built on 2026-12-30 on branch `the-collection`, waiting for a verdict.**
