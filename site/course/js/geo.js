@@ -15,7 +15,7 @@ export class Mesh {
   lathe(P, s, c, m, uvR) { const v = [], n = [], uv = []; for (let i = 0; i <= s; i++) for (let j = 0; j < P.length; j++) { const a = i / s * 6.28319, C = Math.cos(a), S = Math.sin(a), A = P[Math.max(0, j - 1)], B = P[Math.min(P.length - 1, j + 1)]; let nr = A[1] - B[1], ny = B[0] - A[0]; const l = Math.hypot(nr, ny) || 1; nr /= -l; ny /= -l; n.push([C * -nr, -ny, S * -nr].map((x) => -x)); v.push([C * P[j][0], P[j][1], S * P[j][0]]); uv.push([0.5 + C * P[j][0] / uvR / 2, 0.5 + S * P[j][0] / uvR / 2]); } const o = this.tri(v, n, c, m, uv), k = P.length; for (let i = 0; i < s; i++) for (let j = 0; j < k - 1; j++) { const e = o + i * k + j; this.i.push(e, e + k, e + 1, e + 1, e + k, e + k + 1); } return this; }
   build() { return upload(new Float32Array(this.p), new Int8Array(this.n), new Uint8Array(this.c), new Uint32Array(this.i), new Float32Array(this.t)); }
 }
-export function upload(p, n, c, i, t) { const nn = n.length === p.length ? (() => { const q = new Int8Array(p.length / 3 * 4); for (let k = 0; k < p.length / 3; k++) q.set(n.subarray(k * 3, k * 3 + 3), k * 4); return q; })() : n; const a = [[0, buffer(p), 3, gl.FLOAT], [1, buffer(nn), 4, gl.BYTE, true], [2, buffer(c), 4, gl.UNSIGNED_BYTE, true]]; if (t) a.push([3, buffer(t), 2, gl.FLOAT]); return vao(a, i); }
+export function upload(p, n, c, i, t) { const nn = n.length === p.length ? (() => { const q = new Int8Array(p.length / 3 * 4); for (let k = 0; k < p.length / 3; k++) q.set(n.subarray(k * 3, k * 3 + 3), k * 4); return q; })() : n; const a = [[0, buffer(p), 3, gl.FLOAT], [1, buffer(nn), 4, gl.BYTE, true], [2, buffer(c), 4, gl.UNSIGNED_BYTE, true]]; if (t) a.push([3, buffer(t), 2, gl.FLOAT]); const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = 0; k < p.length; k++) { lo[k % 3] = Math.min(lo[k % 3], p[k]); hi[k % 3] = Math.max(hi[k % 3], p[k]); } return { ...vao(a, i), c: lo.map((v, k) => (v + hi[k]) / 2), r: Math.hypot(...hi.map((v, k) => (v - lo[k]) / 2)) + 0.1 }; } // c, r: a ball around it, with room for swinging chains
 const STEEL = [118, 118, 112], BLUE = [38, 84, 134];
 /** A galvanised two-ring basket like the ones on the course: open top, round number plate, three-ring tray. From the owner's photos: 8 has a blue cage and a solid blue band around the top, 18 a ball on its pole, and neither has a plate. */
 export function basketMesh(n) {
@@ -40,6 +40,21 @@ export function farMesh(hedges, houses, ground) {
   return m.build();
 }
 export const lampMesh = () => new Mesh().tube([0, -0.1, 0], [0, 3.08, 0], 0.05, 0.038, 10, [38, 42, 40], 0).lathe([[0.03, 3.06], [0.19, 3.3], [0.17, 3.34], [0, 3.38]], 16, [226, 228, 222], 0, 1).build();
+/** Field stones side by side along a line: tilted blocks, half sunk in. */
+export function stoneMesh(lines, ground) { // boulders with a round back, sunk into the edge of the pond
+  const m = new Mesh(), r = rng(5); for (const l of lines) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0.4 * r(); s < L; s += 0.7 + 0.8 * r()) {
+    const x = a[0] + (b[0] - a[0]) * s / L + (r() - 0.5) * 0.7, z = a[1] + (b[1] - a[1]) * s / L + (r() - 0.5) * 0.7, k = 0.24 + 0.34 * r() ** 2, g = 84 + 44 * r(), y = ground(x, z), turn = r() * 6.28, long = 1 + 0.5 * r(), p = [], n = [], N = 7;
+    for (const [q, h] of [[0.95, -0.25], [1, 0.25], [0.68, 0.62]]) for (let j = 0; j < N; j++) { const t = j / N * 6.2832, d = q * k * (0.8 + 0.4 * r()), u = Math.cos(t) * d * long, v = Math.sin(t) * d; p.push([x + u * Math.cos(turn) - v * Math.sin(turn), y + h * k * (0.85 + 0.3 * r()), z + u * Math.sin(turn) + v * Math.cos(turn)]); const e = h > 0.5 ? 0.85 : 0.25, c = Math.sqrt(1 - e * e); n.push([Math.cos(t + turn) * c, e, Math.sin(t + turn) * c]); }
+    p.push([x, y + 0.74 * k, z]); n.push([0, 1, 0]); const o = m.tri(p, n, [g, g * 0.95, g * 0.82], 0); for (let j = 0; j < N; j++) { const e = (j + 1) % N; for (const f of [0, N]) m.i.push(o + f + j, o + f + N + j, o + f + e, o + f + e, o + f + N + j, o + f + N + e); m.i.push(o + 2 * N + j, o + 3 * N, o + 2 * N + e); } } } return m.build();
+}
+/** The gate of hole 8, its planks standing across x. The trees behind them are among the others. */
+export function gateMesh(bars) {
+  const m = new Mesh(); for (const [i, [u, y, v, h]] of bars.entries()) { const L = Math.hypot(v - u, h - y), c = (v - u) / L, s = (h - y) / L; m.box([(u + v) / 2, (y + h) / 2, i < 2 ? 0.1 : 0.14], [L / 2, 0.095, 0.02], [126, 88, 62], 2, [[c, -s, 0], [s, c, 0], [0, 0, 1]]); } return m.build();
+}
+/** A cut trunk with pale wood on top. A wide low one was torn out, with roots around it. */
+export function stumpMesh({ r, h }) {
+  const m = new Mesh().tube([0, -0.1, 0], [0.02, h, 0], r * 1.12, r, 14, [112, 96, 76], 2).lathe([[r, h], [0, h + 0.02]], 14, [196, 170, 128], 2); if (r > 0.5) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, c = Math.cos(a), s = Math.sin(a), l = 1.3 + 0.5 * Math.sin(i * 5); m.tube([c * r * 0.7, h * 0.55, s * r * 0.7], [c * l, -0.05, s * l], 0.17, 0.05, 7, [112, 96, 76], 2); } return m.build();
+}
 /** The bench of the photo: dark slats on an iron frame. It faces +x. */
 export function benchMesh() {
   const m = new Mesh(), WOOD = [66, 50, 40], IRON = [32, 32, 34]; for (let i = 0; i < 5; i++) m.box([0.2 - i * 0.1, 0.44, 0], [0.04, 0.016, 0.85], WOOD, 2); for (let i = 0; i < 4; i++) m.box([-0.29 - i * 0.035, 0.54 + i * 0.1, 0], [0.014, 0.04, 0.85], WOOD, 2);

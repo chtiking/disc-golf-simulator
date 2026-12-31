@@ -82,7 +82,7 @@ site/index.html            home page
 site/course/js/            main (game), render + shaders + glsl + sky + gi (engine), physics (flight), sim (ground, trees,
                            chains, rules), clicks (the aim line, the pull, the two gauges), follow (the camera behind the disc),
                            progress (stars, experience, skills, the daily three), turns (what a throw counts for, whose turn it is),
-                           save (reading, checking and writing the save, files), sharp (how sharp the picture may be), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, plastics (what plastic and wear change), caddie (the suggested throw), audio,
+                           save (reading, checking and writing the save, files), sharp (how many pixels are drawn), files (loading), hud (markers, flight line, dial, map), course + holes + osm (the park, the 18 holes, the map data), weather, astro, discs, bag, plastics (what plastic and wear change), caddie (the suggested throw), audio,
                            looks + prints + stamps (how a disc looks), packs + set (what is inside, how they are won), opening + show (tearing one open),
                            feats (throws that earn a legend), adds (what a new disc brings), best (records, the best round that flies along),
                            weekly (the weekly set), near (hedges and houses around the course)
@@ -99,10 +99,10 @@ New here? [CLAUDE.md](CLAUDE.md) says what is done, what is next and which rules
 ## Known limits
 
 - The hedges of the Rose Garden and the theme gardens and the houses next door stand where OpenStreetMap has them. Their heights, colours and windows are estimates, and so is the row of lamps on holes 2 and 3 beyond the three that photos show.
-- On a recent Android phone, Light graphics run at about 30 to 50 pictures a second. The picture gets coarser by itself when that helps, and Settings shows both. The first visit downloads about 11 MB.
+- On a recent Android phone, Light graphics ran at about 30 to 50 pictures a second before the picture was made sharper; nobody has measured it since. It takes every pixel the phone can draw at about 40 pictures a second, 30 in Full, and Settings shows both. The first visit downloads about 11 MB.
 - iPhones do not let web pages vibrate.
-- Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The trees you see from the white tees of holes 1 to 4 and 11 to 13, on hole 5 and around baskets 8 and 18 are placed by eye from photos (`seen.js`). All other stems, tree heights, the lanes through the woods and most tees and baskets are estimates.
-- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. Baskets 8 and 18 stand on black plinths, measured by eye in photos, and basket 14 is a little low, by an estimated 20 cm. The course menu lists every position to check.
+- Ground heights, wood outlines and some 670 trunks are real, from open data of the City of Copenhagen. The trees you see from most tees and around baskets 8 and 18 are placed by eye from photos and a video (`seen.js`). All other stems, tree heights, the lanes through the woods and most tees and baskets are estimates.
+- 6 baskets and 11 tees are surveyed points in OpenStreetMap. The rest comes from the club's drawn map, good to about 6 m and 14 m at worst. Eight more tees and baskets are placed from photos (`MARKED` in `seen.js`), good to a few metres. Baskets 4, 14 and 15 have a winter spot from November to March. Hole 8 has its wooden gate, with estimated sizes. Baskets 8 and 18 stand on plinths, measured by eye in photos, and basket 14 is a little low, by an estimated 20 cm. The course menu lists every position to check.
 - Only short grass is calibrated. Other surfaces are ordered sensibly around it.
 
 ## Licence

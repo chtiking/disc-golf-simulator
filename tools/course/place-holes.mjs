@@ -3,7 +3,7 @@
 // points replace the drawn ones, and pull their neighbours along. 3. Lines that would run through a tree of the city's register give way.
 // 4. Every tee that nobody surveyed slides along its line to the official length.
 import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-import { HOLES, MANDOS, PONDS, GRAVEL, ASPHALT, OB } from '../../archive/course18-data/mapdata.js'; import { ORIGIN, GRAVEL as OG, ASPHALT as OA, ROADS as OR } from '../../site/course/js/osm.js'; import { TRUNKS } from '../../site/course/js/city.js';
+import { HOLES, MANDOS, PONDS, GRAVEL, ASPHALT, OB, BENCHES, GATE, STONES, MOUNDS } from '../../archive/course18-data/mapdata.js'; import { ORIGIN, GRAVEL as OG, ASPHALT as OA, ROADS as OR } from '../../site/course/js/osm.js'; import { TRUNKS } from '../../site/course/js/city.js'; import { MARKED } from '../../site/course/js/seen.js';
 // OpenStreetMap nodes tagged disc_golf=basket or tee, 2026-12-29, (c) OpenStreetMap contributors, Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/. Each one is the only drawn point near it.
 const SURVEY = { B16: [55.6414594, 12.5164874], B17: [55.642025, 12.5165752], B5: [55.6425753, 12.515958], B14: [55.6438769, 12.5163358], B4: [55.6437176, 12.5165353], B1: [55.6423323, 12.518769], T18yellow: [55.6423769, 12.5166877], T16yellow: [55.6425861, 12.514953], T7white: [55.6436432, 12.5149781], T7yellow: [55.6438326, 12.5152419], T15white: [55.6436705, 12.5162286], T15yellow: [55.6435038, 12.5162302], T10yellow: [55.643337, 12.518469], T10red: [55.6431957, 12.5185475], T3white: [55.6436555, 12.5187512], T5white: [55.6427029, 12.517888], T5yellow: [55.6426869, 12.5174673] };
 const metres = ([la, lo]) => [(lo - ORIGIN.lon) * 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), -(la - ORIGIN.lat) * 111320];
@@ -19,7 +19,7 @@ const drawn = (key) => { const h = HOLES[+key.match(/\d+/)[0] - 1]; return key[0
 const pull = Object.entries(SURVEY).map(([k, g]) => { const m = metres(g), a = use(T, drawn(k)); return { k, a, m, r: [m[0] - a[0], m[1] - a[1]] }; });
 /** Map pixel to metres, moved by what the surveyed points nearby say. */
 const place = (p) => { const a = use(T, p); let w = 0.5, x = 0, z = 0; for (const q of pull) { const k = Math.exp(-((q.a[0] - a[0]) ** 2 + (q.a[1] - a[1]) ** 2) / (2 * 40 ** 2)); w += k; x += k * q.r[0]; z += k * q.r[1]; } return [a[0] + x / w, a[1] + z / w]; };
-const r1 = (p) => p.map((v) => Math.round(v * 10) / 10), at = (k) => (SURVEY[k] ? metres(SURVEY[k]) : place(drawn(k))), len = (l) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
+const r1 = (p) => p.map((v) => Math.round(v * 10) / 10), at = (k) => MARKED[k] || (SURVEY[k] ? metres(SURVEY[k]) : place(drawn(k))), len = (l) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
 const bend = (p) => { const q = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const c = p[i], n = p[i + 1], e = i === p.length - 2 ? n : [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2], o = q.at(-1); for (let k = 1; k <= 8; k++) { const u = k / 8; q.push([0, 1].map((j) => (1 - u) ** 2 * o[j] + 2 * u * (1 - u) * c[j] + u * u * e[j])); } } return p.length === 2 ? p : q; };
 /** The smallest move of the ends that nobody surveyed, 6 m at most, that lets the lines of a hole pass between the trunks and brings surveyed tees nearer
  * to their official length. That is as far as the drawing is off on average. */
@@ -33,21 +33,23 @@ function giveWay(lines, fixed, m) {
 }
 const out = HOLES.map((h) => {
   const o = { n: h.n, par: h.par, ...(h.parWhite ? { parWhite: h.parWhite } : {}), m: h.m, basket: at(`B${h.n}`), tee: {}, via: {}, ...(h.dz ? { dz: r1(place(h.dz)) } : {}), survey: [] }; if (SURVEY[`B${h.n}`]) o.survey.push('basket');
+  if (h.winter) { const s = place(h.basket), w = place(h.winter); o.winter = r1(MARKED[`W${h.n}`] || [0, 1].map((i) => o.basket[i] + w[i] - s[i])); } // as far from the summer spot as on the drawing
   if (h.n === 13) { const B = [-87.3, -143.3]; o.basket = B; for (const t in h.m) { const d = h.m[t], s = 0.44 * Math.sin(Math.PI * d / 68); o.tee[t] = [B[0] + 0.4037 * d - 0.9149 * s, B[1] + 0.9149 * d + 0.4037 * s]; } } // already played and reviewed: stays where it was
   else {
-    const lines = Object.fromEntries(Object.keys(h.m).map((t) => [t, [at(`T${h.n}${t}`), ...(h.via?.[t] || []).map(place), o.basket]])), fixed = (k) => SURVEY[k === 'basket' ? `B${h.n}` : `T${h.n}${k}`];
+    const lines = Object.fromEntries(Object.keys(h.m).map((t) => [t, [at(`T${h.n}${t}`), ...(MARKED[`V${h.n}`] || (h.via?.[t] || []).map(place)), o.basket]])), fixed = (k) => ((q) => SURVEY[q] || MARKED[q])(k === 'basket' ? `B${h.n}` : `T${h.n}${k}`);
     const slide = () => { for (const t in lines) if (!fixed(t)) for (let k = 0, p = lines[t]; k < 14; k++) { const e = h.m[t] - len(bend(p)), u = [p[1][0] - p[0][0], p[1][1] - p[0][1]], l = Math.hypot(...u); p[0] = [p[0][0] - u[0] / l * e * 0.9, p[0][1] - u[1] / l * e * 0.9]; } };
-    slide(); const moved = giveWay(lines, fixed, h.m); slide(); o.basket = lines.white.at(-1); if (moved) console.log(`hole ${h.n} gives way:`, moved);
-    for (const t in lines) { const p = lines[t]; if (fixed(t)) o.survey.push(t); o.tee[t] = p[0]; if (p.length > 2) o.via[t] = p.slice(1, -1).map(r1); console.log(String(h.n).padStart(2), t.padEnd(6), 'official', h.m[t], 'here', len(bend(p)).toFixed(0), fixed(t) ? 'surveyed tee' : '', fixed('basket') ? 'surveyed basket' : ''); }
+    slide(); const moved = giveWay(lines, fixed, h.m), via = (t) => MARKED[`V${h.n}${t}`] || MARKED[`V${h.n}`]; for (const t in lines) if (via(t)) lines[t] = [lines[t][0], ...via(t), lines[t].at(-1)]; slide(); o.basket = lines.white.at(-1); if (moved) console.log(`hole ${h.n} gives way:`, moved);
+    for (const t in lines) { const p = lines[t]; if (SURVEY[`T${h.n}${t}`]) o.survey.push(t); o.tee[t] = p[0]; if (p.length > 2) o.via[t] = p.slice(1, -1).map(r1); console.log(String(h.n).padStart(2), t.padEnd(6), 'official', h.m[t], 'here', len(bend(p)).toFixed(0), fixed(t) ? 'surveyed tee' : '', fixed('basket') ? 'surveyed basket' : ''); }
   }
   o.basket = r1(o.basket); for (const t in o.tee) o.tee[t] = h.n === 13 ? o.tee[t].map((v) => +v.toFixed(4)) : r1(o.tee[t]); return o;
 });
 // A mando drawn within 4 m of a trunk in the city's register is that tree. Any other has to stand clear of the line on its closed
 // side: where the drawing puts it too close, it gives way.
 const turnOf = Math.atan2(T[1][0], T[0][0]) * 180 / Math.PI, across = (a, b, p, d) => { const r = [b[0] - a[0], b[1] - a[1]], k = r[0] * d[1] - r[1] * d[0], q = [p[0] - a[0], p[1] - a[1]], t = (q[0] * d[1] - q[1] * d[0]) / k; return t >= 0 && t <= 1 ? (q[0] * r[1] - q[1] * r[0]) / k : null; };
-const mandos = MANDOS.map(([n, x, y, a]) => { const deg = Math.round((n === 8 && x === 1076 ? 240 : a) + turnOf), d = [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)], drawn = place([x, y]), real = TRUNKS.map((t) => [Math.hypot(t[0] - drawn[0], t[1] - drawn[1]), t]).sort((a, b) => a[0] - b[0])[0], p = real[0] < 4 ? [0, 1].map((i) => real[1][i] + d[i] * 0.25) : drawn, h = out[n - 1], room = Object.keys(h.tee).flatMap((t) => { const l = bend([h.tee[t], ...(h.via[t] || []), h.basket]); return l.slice(1).map((b, i) => across(l[i], b, p, d)).filter((v) => v !== null && v > -12); }), push = room.length ? Math.max(0, 3 - Math.min(...room)) : 0; if (real[0] < 4) console.log(`mando on hole ${n} is a registered tree ${real[0].toFixed(1)} m away`); if (push) console.log(`mando on hole ${n} moved ${push.toFixed(1)} m off the line`); return [n, ...r1([p[0] - d[0] * push, p[1] - d[1] * push]), deg]; });
+const mandos = MANDOS.map(([n, x, y, a]) => { const deg = Math.round(a + turnOf), d = [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)], drawn = MARKED[`A${n}`] || place([x, y]), real = TRUNKS.map((t) => [Math.hypot(t[0] - drawn[0], t[1] - drawn[1]), t]).sort((a, b) => a[0] - b[0])[0], p = real[0] < 4 ? [0, 1].map((i) => real[1][i] + d[i] * 0.25) : drawn, h = out[n - 1], room = Object.keys(h.tee).flatMap((t) => { const l = bend([h.tee[t], ...(h.via[t] || []), h.basket]); return l.slice(1).map((b, i) => across(l[i], b, p, d)).filter((v) => v !== null && v > -12); }), push = room.length && !MARKED[`A${n}`] ? Math.max(0, 3 - Math.min(...room)) : 0; if (real[0] < 4) console.log(`mando on hole ${n} is a registered tree ${real[0].toFixed(1)} m away`); if (push) console.log(`mando on hole ${n} moved ${push.toFixed(1)} m off the line`); return [n, ...r1([p[0] - d[0] * push, p[1] - d[1] * push]), deg]; });
 const ob = OB.map(({ line, holes, side }) => ({ line: line.flatMap((b, i) => { if (!i) return [b]; const a = line[i - 1], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 50); return Array.from({ length: k }, (_, j) => [0, 1].map((c) => a[c] + (b[c] - a[c]) * (j + 1) / k)); }).map((p) => { const q = use(T, p), [d, on] = nearest([...OG, ...OA, ...OR], q); return d < 7 ? on : q; }).filter((q, i, l) => !i || i === l.length - 1 || nearest([[l[i - 1], l[i + 1]]], q)[0] > 0.1).map(r1), holes, side }));
 const lake = curve(PONDS[3].path.replace('Z', ''), 14).map(place).map((p) => p.map(Math.round).join(',')).join(' ');
+const benches = BENCHES.map(place).map(r1), stones = STONES.map((d) => curve(d, 14).map(place).map(r1)), mounds = MOUNDS.map(([x, y, r]) => [...(MARKED[`M${x}`] || r1(place([x, y]))), +(r * Math.hypot(T[0][0], T[1][0]) / 1000).toFixed(1)]);
 const rms = (l) => Math.sqrt(l.reduce((s, d) => s + d * d, 0) / l.length).toFixed(1), away = pull.map((q) => Math.hypot(...q.r)); console.log('paths fit to', rms(used.map((s) => s[2])), 'm,', used.length, 'of', samples.length, 'samples; surveyed points sat', rms(away), 'm (worst', Math.max(...away).toFixed(1) + ') from the drawing; turned', turnOf.toFixed(1), 'degrees');
 // How far off is an unsurveyed point? Leave each surveyed one out and place it from the others.
 const loo = pull.map((q, i) => { const s = pull.splice(i, 1)[0], p = place(drawn(s.k)); pull.splice(i, 0, s); return Math.hypot(p[0] - s.m[0], p[1] - s.m[1]); }); console.log('left out and placed from the rest:', rms(loo), 'm, worst', Math.max(...loo).toFixed(1));
@@ -62,6 +64,10 @@ export const HOLES = [\n${out.map((h) => '  ' + JSON.stringify(h).replace(/"(\w+
 export const MANDOS = ${JSON.stringify(mandos).replace(/,/g, ', ')};
 /** The lake that hole 17 throws over is on the club map but not in OpenStreetMap. */
 export const LAKE = '${lake}';
+/** The wooden gate on hole 8. */
+export const GATE = ${JSON.stringify(r1(place(GATE)))};
+/** Benches, rows of stones by the ponds, and two artificial hills with the radius of their foot, all as the club map has them. */
+export const BENCHES = ${JSON.stringify(benches)}, STONES = ${JSON.stringify(stones)}, MOUNDS = ${JSON.stringify(mounds)};
 /** Lines that end the course, with the holes they count for (0: all) and the side that is in. Drawn lines that follow a path lie on the mapped path. */
 export const OB = ${JSON.stringify(ob).replace(/,/g, ', ')};
 `);

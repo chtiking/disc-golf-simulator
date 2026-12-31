@@ -31,7 +31,7 @@ export function train(p, key) { if (points(p) < 1 || p.skill[key] >= STEPS_MAX) 
 
 // --- Stars --------------------------------------------------------------------------------------------
 // The third star of each hole: [goal, metres]. Every one was within reach of a simulated player.
-export const GOALS = { 1: ['park', 10], 2: ['drive', 100], 3: ['park', 8], 4: ['long', 10], 5: ['park', 10], 6: ['clean'], 7: ['sharp'], 8: ['park', 15], 9: ['drive', 110], 10: ['clean'], 11: ['long', 12], 12: ['park', 6], 13: ['clean'], 14: ['sharp'], 15: ['park', 5], 16: ['drive', 105], 17: ['park', 8], 18: ['eagle'] };
+export const GOALS = { 1: ['park', 10], 2: ['drive', 100], 3: ['park', 8], 4: ['long', 10], 5: ['park', 10], 6: ['clean'], 7: ['sharp'], 8: ['clean'], 9: ['drive', 110], 10: ['clean'], 11: ['long', 12], 12: ['park', 6], 13: ['clean'], 14: ['sharp'], 15: ['park', 5], 16: ['drive', 105], 17: ['park', 8], 18: ['eagle'] };
 const GOAL = {
   park: [(m) => `First throw within ${m} m`, (r, m) => r.shots[0]?.left <= m],
   drive: [(m) => `First throw ${m} m or longer`, (r, m) => r.shots[0]?.far >= m && !r.shots[0].penalty],

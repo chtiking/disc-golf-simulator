@@ -1,6 +1,6 @@
 // The caddie: which disc, which grip and which shape of flight suits the next throw. No page in here, so the tests and the simulated players use it too.
 import { fly } from './physics.js';
-import { along, ground, pointAt } from './course.js';
+import { along, gate, ground, pointAt, toGate } from './course.js';
 import { params, remaining, ruling, THROW, Throw } from './sim.js';
 const RAD = Math.PI / 180;
 
@@ -35,7 +35,7 @@ export function* caddie({ who, bag, lie, hole, tee, wind, rho, wx }) {
   // Then between the trees: only the discs that get there, the rest cannot win.
   let best = null; const reach = Math.min(...found.map((p) => p.rough)), tried = []; for (const p of found.filter((p) => p.rough < reach + 12)) { p.cost = yield* cost(p); tried.push(p); if (!best || p.cost < best.cost) best = p; yield best; }
   // Nothing gets through? Then a short one to a better place on the fairway.
-  if (D > 24 && best.cost > toGo(from) - 0.6) { found.length = 0; for (const s of [3, 15, 28, 42]) for (const f of flown) if (Math.abs(f.hyzer) < 13) reachFor(f, pointAt(line, a.s + s)); for (const p of found) { p.cost = yield* cost(p); tried.push(p); if (p.cost < best.cost) best = p; yield best; } }
+  if (D > 24 && best.cost > toGo(from) - 0.6) { found.length = 0; const g = toGate(hole, lie), via = g ? [3, 9, 16].map((s) => [0, 1].map((k) => gate.p[k] + (gate.p[k] - lie[k]) / g.d * s)) : []; for (const at of [...[3, 15, 28, 42].map((s) => pointAt(line, a.s + s)), ...via]) for (const f of flown) if (Math.abs(f.hyzer) < 13) reachFor(f, at); for (const p of found) { p.cost = yield* cost(p); tried.push(p); if (p.cost < best.cost) best = p; yield best; } }
   // A gap that only a perfect throw finds is no advice: the best few are thrown a little wrong as well.
   tried.sort((x, y) => x.cost - y.cost); best = null; for (const p of tried.slice(0, 7)) { let sum = p.cost * 2; for (const [y, w, h] of [[1.6, 0, 0], [-1.6, 0, 0], [0, 0.05, 3], [0, -0.05, -3]]) { sum += yield* cost({ ...p, yaw: p.yaw + y * RAD, power: Math.min(1, p.power + w), hyzer: p.hyzer + h }); yield best || p; } p.cost = sum / 6; if (!best || p.cost < best.cost) best = p; }
   if (best) for (const [y, w, h, l] of [[1.5, 0, 0, 0], [-1.5, 0, 0, 0], [0, 0.04, 0, 0], [0, -0.04, 0, 0], [0, 0, 4, 0], [0, 0, -4, 0], [0, 0, 0, 2], [0, 0, 0, -2]]) { const p = { ...best, yaw: best.yaw + y * RAD, power: Math.min(1, best.power + w), hyzer: best.hyzer + h, lift: best.lift + l }; let sum = (yield* cost(p)) * 2; for (const e of [1.6, -1.6]) { sum += yield* cost({ ...p, yaw: p.yaw + e * RAD }); yield best; } for (const e of [0.05, -0.05]) { sum += yield* cost({ ...p, power: Math.min(1, p.power + e), hyzer: p.hyzer + e * 60 }); yield best; } p.cost = sum / 6; if (p.cost < best.cost - 0.004) best = p; }

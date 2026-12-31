@@ -6,7 +6,7 @@ layout(std140) uniform Frame {
   vec4 uCam, uSunD, uSunC, uWind, uWave[4], uWx, uSea, uFog, uCloud, uSplit, uL0P, uL0C, uL1P, uL1C, uL2P, uL2C, uPG, uPG2, uRes, uGlow, uBox;
 };
 // uCam xyz + time | uSunD direction of the key light (sun or moon) | uSunC irradiance, w cloud shadow strength
-// uWind direction xz, speed, gust | uWave k, amplitude, phase, skew | uWx wet, puddle, snow (m), rain | uSea leaves on, autumn, fresh green, frost
+// uSplit reach of the three shadow maps, layer of the far one | uWind direction xz, speed, gust | uWave k, amplitude, phase, skew | uWx wet, puddle, snow (m), rain | uSea leaves on, autumn, fresh green, frost
 // uRes size of the drawn picture, z sharper textures because frames add up | uFog density, height falloff, mist noise, night 0..1 | uCloud offset xy, cover, softness | uPG probe grid x0 z0 step nx | uPG2 nz, levels, sky ambient scale, frame
 #define T uCam.w
 #define PI 3.14159265
@@ -48,7 +48,9 @@ export const LIGHT = `
 uniform sampler2DArrayShadow uShadow; uniform sampler2D uSHr, uSHg, uSHb, uSkySH, uEnv; ` + CLOUDFN + `
 const vec2 PD[8] = vec2[8](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893));
 float cloudShade(vec3 P){ if (uSunD.y < .02) return 1. - .85 * smoothstep(.35, .9, uCloud.z); vec2 km = (P.xz + uSunD.xz / uSunD.y * 1500.) * .001; return mix(1., exp(-column(km) * 5.), uSunC.w); }
-float shadowTap(vec3 P, int c, float bias){ vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.; return texture(uShadow, vec4(s.xy, float(c), s.z - bias)); }
+/** The far shadows are drawn into two layers in turn. */
+float layer(int c){ return c == 2 ? uSplit.w : float(c); }
+float shadowTap(vec3 P, int c, float bias){ vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.; return texture(uShadow, vec4(s.xy, layer(c), s.z - bias)); }
 
 #ifndef TAPS
 #define TAPS 8
@@ -56,7 +58,7 @@ float shadowTap(vec3 P, int c, float bias){ vec4 q = uSh[c] * vec4(P, 1.); vec3 
 float sunVis(vec3 P, vec3 N, vec2 fc){
   float d = distance(P, uCam.xyz); int c = d < uSplit.x ? 0 : d < uSplit.y ? 1 : 2; if (d > uSplit.z) return .55;
   float tx = c == 0 ? uSplit.x : c == 1 ? uSplit.y : uSplit.z; tx = tx * 2. / float(textureSize(uShadow, 0).x); P += N * tx * (1.4 + float(c) * .4); vec4 q = uSh[c] * vec4(P, 1.); vec3 s = q.xyz * .5 + .5; if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
-  float a = noi(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / float(textureSize(uShadow, 0).x); mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, float(c), s.z - .0004)); v /= float(TAPS);
+  float a = noi(fc) * 6.283, r = (c == 0 ? 2.6 : 1.7) / float(textureSize(uShadow, 0).x); mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a)); float v = 0.; for (int i = 0; i < TAPS; i++) v += texture(uShadow, vec4(s.xy + m * PD[i] * r, layer(c), s.z - .0004)); v /= float(TAPS);
   if (c < 2) { float e = c == 0 ? uSplit.x : uSplit.y, k = smoothstep(e * .85, e, d); if (k > 0.) v = mix(v, shadowTap(P + N * .1, c + 1, .0006), k); } return v; }
 struct SH { vec4 r, g, b; };
 SH skySH(){ return SH(texelFetch(uSkySH, ivec2(0,0), 0), texelFetch(uSkySH, ivec2(1,0), 0), texelFetch(uSkySH, ivec2(2,0), 0)); }
