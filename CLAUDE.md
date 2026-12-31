@@ -94,6 +94,16 @@ The most photorealistic first-person disc golf game a browser can run: Valbypark
    - From the owner's photos, by eye, in `THINGS` (seen.js): the bench and the grey cabinet on hole 1, the log across hole 12, the lamps on holes 2 and 3. Three lamps are seen; the row of 16 along the road, 26 m apart, is assumed. Bench and logs stop a disc in the air, sliding and rolling (`bars` in course.js, `bar()` in sim.js); lamps, hedges and houses do not.
    - All of it is under 10,000 triangles. Left out because no source confirms them: a dinosaur at the Dinosaur Playground, what the Swedish Stone is.
 
+18. Chain shot. **Built on 2026-12-31 on branch `chain-shot`, waiting for a verdict.** Numbers in the code are estimates, set by eye on strips of pictures.
+   - `foresee` in follow.js flies the real throw ahead at the release, so the camera knows when and where the disc meets the chains. Nothing under 8 m gets slow time. The physics does not know about the camera.
+   - The ride: from 0.55 s of flight before the chains the camera closes in behind the disc while time slows to a sixth. A near miss gets a shorter and less slow one, and then the camera follows on. Camera and look are smoothed, so only their targets may move: never set them by hand, or the picture jumps.
+   - The chain shot: time nearly stands still, the camera turns around the side with more room, gold runs through the links from where the disc met them, and the basket rings its own note. It takes 1.9 s more than the ride.
+   - `special` decides who gets it: always an ace and 20 m or more, else distance, leaves, a narrow gap, an eagle and how many holes have passed since the last one.
+   - Simulated players who follow the caddie hole out from 8 m or more almost never: twice in 60 rounds. Players who aim at the chains do it 1 to 2 times a round (28 rounds) and see about one chain shot a round, a tenth of the hole-outs that are not tap-ins.
+   - Open: putts thrown exactly as the caddie suggests go in 2 times out of 54 from 3 to 6 m. Probably it aims to land at the basket, not in the chains; not checked and not changed.
+   - A tap ends the slow time. With reduced motion there is neither ride nor slow time nor gold.
+   - The picture between two steps of the physics is mixed from both (`fl.s`): one step is 12 cm, which jerks in slow time. Rules and landing use `fl.th.s`.
+
 ## Next steps
 
 - Get the owner's verdict on the 18 holes and on the range.
