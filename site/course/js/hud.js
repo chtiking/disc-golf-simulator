@@ -102,8 +102,8 @@ function drawTrail(g, e, w, h, f) {
 }
 /** The disc of your best round: a thin pale trail while it flies, its name for a moment, and a mark where it came to rest. */
 function drawRival(g, e, w, h, s) {
-  const { p, fly, t } = s.rival, [x, y, z] = project(e, p, w, h), seen = z > 0.6 && x > -20 && x < w + 20 && y > 0 && y < h; g.globalAlpha = 0.75; if (fly) drawTrail(g, e, w, h, { trail: s.rival.trail(), color: GOLD, fat: 0.7 });
-  if (seen && z < 70) { g.globalAlpha = fly ? M.clamp(3 - t, 0, 1) : 0.9; if (g.globalAlpha > 0 && (fly || !s.cine)) words(g, 'Best round', x, y - 20, 14); } g.globalAlpha = 1;
+  const { p, fly, t } = s.rival, [x, y, z] = project(e, p, w, h), seen = z > 0.6 && x > -20 && x < w + 20 && y > 0 && y < h; g.globalAlpha = 0.75 * s.near; if (fly) drawTrail(g, e, w, h, { trail: s.rival.trail(), color: GOLD, fat: 0.7 });
+  if (seen && z < 70) { g.globalAlpha = s.near * (fly ? M.clamp(3 - t, 0, 1) : 0.9); if (g.globalAlpha > 0 && (fly || !s.cine)) words(g, 'Best round', x, y - 20, 14); } g.globalAlpha = 1;
 }
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; let bits = [];
 /** 0 clears what is still falling. */
@@ -119,14 +119,14 @@ function drawGauge(s, bare) {
 
 /** The map alone, for the pause screen. */
 export const drawMapOnly = (s) => { sheet($('#hud')); drawGauge(); drawMap(s); };
-/** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. */
+/** Once a frame, after the picture. e is the camera that drew it; s is null when only the picture should show. s.near: 1, and 0 while the camera rides in behind the disc and nothing drawn on top may be in the way. */
 export function drawHud(e, s, line) {
-  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (line) drawTrail(g, e, w, h, line); if (!s) return; if (s.rival) drawRival(g, e, w, h, s); if (s.fly) drawTrail(g, e, w, h, s.fly); if (bits.length) drawBits(g, s.dt, h);
+  const [g, w, h] = sheet($('#hud')); drawGauge(s?.shot, s?.bare); if (line) drawTrail(g, e, w, h, line); if (!s) return; if (s.rival && s.near > 0) drawRival(g, e, w, h, s); if (s.fly) { g.globalAlpha = s.near; drawTrail(g, e, w, h, s.fly); g.globalAlpha = 1; } if (bits.length) drawBits(g, s.dt, h);
   if (s.bare) { /* without help you see the park and the wind, nothing else */ } else if (s.pull?.line) flightLine(g, e, w, h, s.pull.line, s.pull.onZone); else if (s.shot) flightLine(g, e, w, h, s.shot.line, s.shot.onZone); else if (s.aim) { g.globalAlpha = 0.7; flightLine(g, e, w, h, s.aim.line, false, s.aim.note); g.globalAlpha = 1; } if (s.hold) drawPull(g, w, h, s.pull, s.t, s.bare); if (!s.map) return; const B = C.hole.basket;
-  const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
+  const from = s.cine ? e.cam : [s.me.x, 0, s.me.z], far = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]), pinned = (p, way, near, text, col, sign) => { g.globalAlpha = s.near * C.smooth(near, near * 2, far(p)); if (g.globalAlpha > 0) pin(g, e, w, h, p, way, text, col, sign); g.globalAlpha = 1; };
   const top = [B[0], C.foot(C.hole) + 1.5, B[1]]; pinned(top, -1, 4, `${far(top).toFixed(0)} m`, CORAL, (x, y) => { basketSign(g, x, y, 15, SHADE); basketSign(g, x, y, 13, CORAL); });
   for (const m of C.mandos) if (m.hole === C.hole.n) { // the tree to pass, and on which side
-    const p = [m.p[0], C.ground(...m.p) + 2.7, m.p[1]], [x, y, z] = project(e, p, w, h), d = far(p); if (z < 0.5 || d > 90 || x < 0 || x > w || y < 0) continue; const r = Math.sign(m.dir[0] * e.right[0] + m.dir[1] * e.right[2]) || 1; g.globalAlpha = C.smooth(90, 60, d) * C.smooth(2, 5, d); arrow(g, x + r * 12, y, r > 0 ? 0 : Math.PI, CORAL, 8); words(g, `Pass ${r > 0 ? 'right' : 'left'}`, x, y - 20, 17, CORAL); g.globalAlpha = 1;
+    const p = [m.p[0], C.ground(...m.p) + 2.7, m.p[1]], [x, y, z] = project(e, p, w, h), d = far(p); if (z < 0.5 || d > 90 || x < 0 || x > w || y < 0) continue; const r = Math.sign(m.dir[0] * e.right[0] + m.dir[1] * e.right[2]) || 1; g.globalAlpha = s.near * C.smooth(90, 60, d) * C.smooth(2, 5, d); arrow(g, x + r * 12, y, r > 0 ? 0 : Math.PI, CORAL, 8); words(g, `Pass ${r > 0 ? 'right' : 'left'}`, x, y - 20, 17, CORAL); g.globalAlpha = 1;
   }
   if (s.cine) return; // the camera is with the disc
   if (s.fly) { const [x, y, z] = project(e, s.fly.p, w, h), t = `${s.fly.far.toFixed(0)} m`; if (z > 0.1 && x > 0 && x < w && y > 0 && y < h) { g.beginPath(); g.arc(x, y, 15, 0, 6.2832); g.lineWidth = 2.5; g.strokeStyle = s.fly.color; g.stroke(); words(g, t, x, y + 30); } else pin(g, e, w, h, s.fly.p, 1, t, s.fly.color, (a, b) => discSign(g, a, b, 13, s.fly.color)); }

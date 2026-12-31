@@ -10,7 +10,7 @@ export function initAudio() {
 /** Runs f when sound may be heard. A phone wakes it only once the finger has left the screen: a note that would come late then is left out. */
 const awake = (f, asked = performance.now()) => { if (!ac || !on) return; if (ac.state === 'running') f(); else ac.resume().then(() => { if (performance.now() - asked < 400) f(); }).catch(() => {}); };
 /** The note of hole n, as if somebody touched its chain. */
-export const ring = (n) => awake(() => song.strike(TUNE[n - 1][0], 0.5));
+export const ring = (n, force = 0.5) => awake(() => song.strike(TUNE[n - 1][0], force));
 /** Plays a round as a tune. score: throws over par for each hole, null where nobody played. each(i) is called with every note, also when the sound is off. */
 export function tune(score, each) { hush(); let t = 0.5; score.forEach((d, i) => { if (d === null) return; timers.push(setTimeout(() => { each(i); awake(() => song.tell(TUNE[i][0], d)); }, t * 1000)); t += TUNE[i][1] * BEAT; }); }
 export function hush() { timers.forEach(clearTimeout); timers = []; }
